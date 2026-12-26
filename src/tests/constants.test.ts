@@ -101,6 +101,8 @@ describe('RCS_REFERENCE (MIT Lincoln Laboratory, Examples of Radar Cross Section
     expect(byId.ship).toBeGreaterThanOrEqual(1e4);
     expect(byId['stealth-jet']).toBeLessThan(byId.fighter);
     expect(byId.bird).toBeGreaterThan(byId.insect);
+    expect(byId.boat).toBe(2);
+    expect(byId.drone).toBe(0.03);
   });
   it('alle Werte positiv und eindeutige IDs', () => {
     const ids = new Set(RCS_REFERENCE.map((r) => r.id));

@@ -621,7 +621,7 @@ export interface RcsReference {
 
 /** Herkunft der Werte in {@link RCS_REFERENCE}, für Tabellen und Fußnoten. */
 export const RCS_SOURCE_NOTE =
-  'nach MIT Lincoln Laboratory, Introduction to Radar Systems; Stealth-Jet, Drohne und kleines Schiff sind Annahmen';
+  'nach MIT Lincoln Laboratory, Introduction to Radar Systems; Drohne nach Messungen von Ezuma u. a. (arXiv 1911.05926); Stealth-Jet ist eine Annahme';
 
 /**
  * Typische monostatische Radarquerschnitte in m² (Mikrowellenbereich).
@@ -630,9 +630,13 @@ export const RCS_SOURCE_NOTE =
  * Radarquerschnitt, Tafel „Examples of Radar Cross Sections“. Dort steht:
  * Insekt 10⁻⁵–10⁻⁴, Vogel 10⁻³–10⁻², Mensch 1, einmotoriges Flugzeug 1,
  * viersitziger Jet 2, großer Jäger 6, mittlerer Verkehrsjet 40, Jumbo 100,
- * Pkw und Kleinlaster 100–200, Schiff mit 5000 t im L-Band 10⁴ m².
+ * Pkw und Kleinlaster 100–200, offenes Boot 0,02, Sportboot 2, Kajütboot 10,
+ * Schiff mit 5000 t im L-Band 10⁴ m².
  *
- * Annahme: Stealth-Jet, Drohne und kleines Schiff stehen nicht in dieser Tafel.
+ * Drohne: Ezuma, Funderburk, Güvenc, arXiv 1911.05926. Drei Quadrocopter liegen
+ * im Mittel bei 0,031–0,038 m² (15 GHz) und 0,058–0,109 m² (25 GHz).
+ *
+ * Annahme: Für den Stealth-Jet gibt es keine amtliche oder begutachtete Zahl.
  */
 export const RCS_REFERENCE: readonly RcsReference[] = [
   {
@@ -654,14 +658,14 @@ export const RCS_REFERENCE: readonly RcsReference[] = [
     nameDE: 'Stealth-Jet',
     rcsM2: 0.005,
     rcsRangeM2: [0.001, 0.01],
-    descriptionDE: 'Annahme nach öffentlichen Schätzungen: 0,001–0,01 m²'
+    descriptionDE: 'Annahme: 0,001–0,01 m², Größenordnung nicht belegt'
   },
   {
     id: 'drone',
     nameDE: 'Drohne (klein)',
-    rcsM2: 0.1,
-    rcsRangeM2: [0.01, 0.1],
-    descriptionDE: 'Annahme für Quadrocopter: 0,01–0,1 m²'
+    rcsM2: 0.03,
+    rcsRangeM2: [0.03, 0.1],
+    descriptionDE: 'Quadrocopter, gemessen bei 15 und 25 GHz: 0,03–0,1 m²'
   },
   { id: 'human', nameDE: 'Mensch', rcsM2: 1, descriptionDE: 'ca. 1 m²' },
   {
@@ -695,9 +699,10 @@ export const RCS_REFERENCE: readonly RcsReference[] = [
   },
   {
     id: 'boat',
-    nameDE: 'Schiff (klein)',
-    rcsM2: 1000,
-    descriptionDE: 'Annahme für Kutter und Segelboot mit Reflektor'
+    nameDE: 'Boot (klein)',
+    rcsM2: 2,
+    rcsRangeM2: [0.02, 10],
+    descriptionDE: 'offenes Boot 0,02 m², Sportboot 2 m², Kajütboot 10 m²'
   },
   { id: 'ship', nameDE: 'Schiff (groß)', rcsM2: 1e4, descriptionDE: '5000 t: ca. 10⁴ m² im L-Band' }
 ] as const;

@@ -13,8 +13,8 @@
  *
  * - **POCSAG** (ITU-R M.584-2): Präambel 576 Bit, danach Stapel („batch") aus
  *   einem Synchronisationswort und acht Rahmen zu je zwei Codewörtern —
- *   17 Codewörter zu 32 Bit = 544 Bit. Übertragungsraten 512, 1200 und
- *   2400 bit/s.
+ *   17 Codewörter zu 32 Bit = 544 Bit. Die Empfehlung kennt 512, 1200 und
+ *   2400 bit/s, die TR BOS für die Alarmierung nur 512 und 1200 bit/s.
  * - **ZVEI-Tonfolgeruf** (TR BOS): fünf Töne zu je 70 ms.
  * - **TETRA** (ETSI EN 300 392-2): Träger 25 kHz, vier Zeitschlitze je
  *   TDMA-Rahmen, 18 Rahmen bilden einen Multirahmen von 1,02 s.
@@ -45,8 +45,8 @@ export const POCSAG_CODEWORD_BITS = 32;
 export const POCSAG_FRAMES_PER_BATCH = 8;
 /** Codewörter je Stapel: ein Synchronisationswort plus 8 × 2 Datenwörter. */
 export const POCSAG_BATCH_CODEWORDS = 1 + 2 * POCSAG_FRAMES_PER_BATCH;
-/** Übertragungsraten des Funkrufs in bit/s. */
-export const POCSAG_RATES_BPS = [512, 1200, 2400] as const;
+/** Übertragungsraten des Funkrufs in bit/s (TR BOS, Januar 2026, S. 10). */
+export const POCSAG_RATES_BPS = [512, 1200] as const;
 
 /** Zahl der Töne einer ZVEI-Tonfolge. */
 export const ZVEI_TONE_COUNT = 5;
@@ -121,8 +121,6 @@ export interface AlertPath {
   /** Einordnung für den Hinweiskasten */
   noteDE: string;
   source: string;
-  /** Grund, falls eine Angabe noch an keiner Primärquelle belegt ist */
-  pruefung?: string;
 }
 
 /** Die drei Alarmierungswege im Vergleich. */
@@ -140,14 +138,14 @@ export const ALERT_PATHS: Record<AlertVariant, AlertPath> = {
   pocsag: {
     id: 'pocsag',
     label: 'Digital: POCSAG-Funkruf (2-m-Band)',
-    carrierDE: '2-m-Band, FSK mit ±4,5 kHz Hub, 512/1200/2400 bit/s',
+    carrierDE: '2-m-Band, 20-kHz-Raster, FSK mit ±4 kHz Hub, 512 oder 1200 bit/s',
     payloadDE: 'Präambel 576 Bit, danach Stapel zu 544 Bit mit Adresse und Textmeldung.',
     noteDE:
       'POCSAG überträgt Stichwort und Adresse als Text. Es ist außerordentlich robust und ' +
       'wird vielerorts weiter parallel zum Digitalfunk betrieben, weil ein zweiter, ' +
       'unabhängiger Weg im Ernstfall zählt.',
-    source: 'ITU-R M.584-2',
-    pruefung: 'Hub ±4,5 kHz: M.584-2 nennt für POCSAG keinen Hub, die TR BOS lag nicht vor.'
+    source:
+      'ITU-R M.584-2; TR BOS „Geräte für die digitale Funkalarmierung“ (Januar 2026), S. 10 und 21'
   },
   tetra: {
     id: 'tetra',

@@ -87,7 +87,18 @@ Diese Seite dokumentiert für jeden Datensatz und jedes Rechenmodell der Anwendu
 | N. K. Nikolova, *Antenna Engineering*, McMaster University, Lectures 3, 9 und 13 | Fernfeld mit drei Bedingungen (Gl. 3.53–3.55), kurzer Dipol (Gl. 9.1, 9.10), Gitterkeulen (Gl. 13.31, 13.44) | `utils/antennaMath.ts`, `widgets/NearFarFieldModel.ts`, `widgets/DipoleCurrentModel.ts` |
 | Haus/Melcher, *Electromagnetic Fields and Energy* (MIT), Kap. 12.4 | Strom und Ladung am mittengespeisten Dipol | `widgets/DipoleCurrentModel.ts` |
 | NIST Digital Library of Mathematical Functions, 10.6.1, 10.12.4, 10.74(iv) | Besselfunktionen | `utils/modulationMath.ts` |
-| Skolnik, *Introduction to Radar Systems* (3. Aufl.) und *Radar Handbook* | Radargleichung, Doppler, Eindeutigkeit | `utils/radar.ts`, `data/constants.ts` |
+| MIT Lincoln Laboratory, *Introduction to Radar Systems*, Vorträge „The Radar Equation“, „Clutter Rejection“ und „Pulse Compression“ | Radargleichung mit Verlusten, Blindgeschwindigkeit, gestaffelte PRF, Auflösung c/(2B) | `utils/radar.ts`, `widgets/BlindSpeedModel.ts` |
+| NPTEL, *CW and FM-CW Radars*, Gl. (3.18) | Schwebungsfrequenz des FMCW-Radars | `utils/radar.ts` |
+| C. Allen, *Radar Pulse Compression* (University of Kansas, 2006); A. W. Doerry, SAND2017-4042, S. 33 | Kompressionsgewinn B·τ; erster Nebenzipfel −13,26 dB | `utils/radar.ts`, `widgets/PulseCompressionModel.ts` |
+| Skolnik, *Introduction to Radar Systems*, 3. Aufl. 2001 (gelesen: nur das Inhaltsverzeichnis) | Paragrafen zum Weiterlesen | `utils/radar.ts`, `content/radar/` |
+| Ezuma u. a., arXiv 1911.05926 | Radarquerschnitt kleiner Drohnen bei 15 und 25 GHz | `data/constants.ts` (`RCS_REFERENCE`) |
+| TR BOS, *Geräte für die digitale Funkalarmierung* (Januar 2026), S. 10 und 21 | POCSAG mit ±4 kHz Hub, 512 und 1200 bit/s | `widgets/BosAlarmChainModel.ts` |
+| FCC, AM Query und FM Query (26.12.2026); 47 CFR 73.211 | Mittlere Sendeleistung und Klassengrenze in den USA | `data/applications.json` |
+| HFCC, Sendeplan B26 (22.12.2026) | Trägerleistung auf Kurzwelle | `data/applications.json` |
+| ČTÚ, Übersicht der Fernsehsender; ITU-R BT.2383-5 | Strahlungsleistung von DVB-T | `data/applications.json` |
+| DLR: Thoelert u. a. 2019, Steigenberger u. a. 2019 und 2024 | Sendeleistung von GPS auf L1, L2 und L5 | `data/applications.json` |
+| ITU-R M.2176-0, M.2057-1; ICAO Annex 10 Vol. III; ICAO APAC, Frequency List No. 1 | VHF-Datenfunk, Kfz-Radar, Kurzwelle im Flugfunk, Funkfeuer | `data/applications.json` |
+| Datenblätter und Handbücher: Becker, Collins, Sailor, Furuno, Icom, Nautel, Norsat, Decatur, Stalker, FEIG, InnoSenT, Rohde & Schwarz | Leistung einzelner Geräte | `data/applications.json` |
 | Balanis, *Antenna Theory*; ITU-R BS.1195, F.699 | Antennendiagramme und Kennwerte | `data/antennas.ts`, `utils/antennaMath.ts` |
 | Gunn & East (1954), Oguchi (Proc. IEEE 71/9, 1983), Ippolito (NASA Propagation Effects Handbook) | Schneedämpfung | `utils/atmosphericAttenuation.ts` |
 | Semtech AN1200.22 | LoRa/CSS | `data/modulation.ts` |
@@ -128,7 +139,7 @@ Die Lichtgeschwindigkeit ist seit der Neudefinition des Meters (1983) keine Mess
 
   Die Klasse N hat in keinem dieser Bereiche Zugang. **Nutzungsbestimmung 13** weist den Amateurfunkdienst über Satelliten in 47–47,2 GHz, 134–136 GHz und 248–250 GHz als **primären**, in 76–81 GHz, 136–141 GHz und 241–248 GHz als **sekundären** Funkdienst aus; 122,25–123 GHz ist dort nicht genannt und kennt daher keinen Satellitenbetrieb. Die vier Zeilen 36 bis 39 (76–77,5, 77,5–78, 78–79, 79–81 GHz) tragen denselben Status und dieselben Grenzen und sind deshalb zu einem Band zusammengefasst; ebenso die Zeilenpaare 41/42 und 43/44 mit `status: 'gemischt'`.
 - **Unsicherheiten / bewusste Auslassungen:**
-  - **4-m-Band:** kein Band der AFuV, sondern eine jahrweise verlängerte Duldungsregelung (zuletzt 70,150–70,210 MHz, 25 W ERP, 12 kHz, horizontale Polarisation, nur Klasse A) — befristet bis **31.12.2025**. Eine Fortführung war am 2026-09-08 nicht veröffentlicht; im Datensatz als `Annahme:` gekennzeichnet, `status: 'duldung'`.
+  - **4-m-Band:** kein Band der AFuV, sondern eine jahrweise verlängerte Duldungsregelung (zuletzt 70,150–70,210 MHz, 25 W ERP, 12 kHz, horizontale Polarisation, nur Klasse A) — befristet bis **31.12.2025**. Eine Fortführung war am 2026-09-08 nicht veröffentlicht und steht auch nicht in den Amtsblättern 22 bis 24/2026; im Datensatz als `Annahme:` gekennzeichnet, `status: 'duldung'`.
   - **6-m-Band, Klasse E:** Die Duldungsregelung (BNetzA-Verfügung 105/2024, gültig bis 31.12.2025) wurde nicht verlängert; der Datensatz führt 6 m deshalb nur für die Klasse A.
   - **Nicht aufgenommen:** allein die lfd. Nr. 45 („> 275 GHz“). Die Anlage 1 weist dort weder Status noch Leistungsgrenze aus; Nutzungsbestimmung 14 nennt die Teilbereiche 444–453 GHz, 510–546 GHz, 711–730 GHz, 909–926 GHz, 945–951 GHz und Frequenzen oberhalb von 956 GHz, in denen der Amateurfunkdienst keinen Störungsschutz beanspruchen kann. Der Dateikopf nennt diese Auslassung.
   - **Segmente der Millimeterbänder:** Der IARU-R1-µWave-Bandplan war über den Proxy nur in Ausschnitten zu beschaffen. Belegt übernommen sind das Schmalband-Aktivitätszentrum 47 088,000 MHz (6 mm) und das Schmalbandsegment 134,928–134,930 GHz mit höchstens 2,7 kHz Bandbreite (2 mm); für 4 mm, 2,5 mm und 1,2 mm führt der Datensatz je ein Sammelsegment „alle Betriebsarten“ statt erfundener Anruffrequenzen.
@@ -233,7 +244,8 @@ Die Lichtgeschwindigkeit ist seit der Neudefinition des Meters (1983) keine Mess
 
 - **Quelle:** VO Funk, ETSI-Normen, nationale Zuweisungstabellen (BNetzA, FCC). Jeder Eintrag trägt genau eines von zwei Feldern: `quelle` nennt die gelesene Quelle mit Fundstelle, `pruefung` den Grund, warum ein Wert offen ist.
 - **Leistungsart:** `stage` trennt abgestrahlte Leistung, Leistung am Sender und Aufnahmeleistung. `reference` nennt bei abgestrahlter Leistung den Bezug: EIRP, ERP oder EMRP. Bei Lang- und Mittelwelle gilt EMRP (BS.561-2); ein Zuschlag von 2,15 dB entfällt dort. `measure` kennzeichnet Hüllkurvenspitze (PEP) und Impulsspitze.
-- **Offen:** 26 Einträge tragen `pruefung`. Ist nur ein Teil der Werte belegt, steht die Quelle dieses Teils im selben Satz.
+- **Offen:** Nur `ham-4m` trägt `pruefung`: Das Band ist derzeit nicht freigegeben, der Text der letzten Verfügung lag nicht vor.
+- **Beispielwerte:** Wo es keinen belegten Durchschnitt gibt, steht ein benannter Sender oder ein benanntes Gerät. Der Kontext am Wert sagt, welches. Bei WiGig (60 GHz) fehlt der übliche Wert, weil keine Quelle ihn nennt.
 - **Grenzen aus den USA:** Bei See- und Flugfunk stammen Leistungsgrenzen aus 47 CFR 80.215 und 87.131. Der Kontext nennt das.
 - **Stand:** Werte gelten für Europa/Deutschland (ITU-Region 1), sofern nicht anders vermerkt.
 - **Unsicherheiten:** Zuweisungen unterscheiden sich je Region; hier stehen nur echte Frequenz**bereiche** (`minHz !== maxHz`). Einzelfrequenzen gehören in `transmitters.json`.
@@ -242,7 +254,7 @@ Die Lichtgeschwindigkeit ist seit der Neudefinition des Meters (1983) keine Mess
 
 - **Quelle:** Betreiberangaben und Fachveröffentlichungen.
 - **Unsicherheiten:**
-  - **Belege:** 19 Einträge nennen ihre gelesene Quelle im Feld `quelle`, `allouis-162` trägt `pruefung` (ITU 2000 kW gegen 800 kW).
+  - **Belege:** Alle Einträge nennen ihre gelesene Quelle im Feld `quelle`. Bei `allouis-162` ist es eine Fachmeldung, die die Behörde ANFR wiedergibt; deren eigene Mitteilung war nicht abrufbar. Die ITU-Liste vom 6. März 2026 führt noch 2000 kW.
   - **Nauen** (500 kW) ist eine Größenordnung aus Sekundärquellen, im `notes`-Feld gekennzeichnet.
   - **Zeitzeichensender:** Das BIPM-Verzeichnis (Time Signals 2025) nennt Frequenz, Ort und Sendezeit, aber keine Leistung. Die Leistungen stammen von den Betreibern und aus der ITU-R-Liste vom 6. März 2026, für BPC aus einem Fachaufsatz.
   - **NAA Cutler** steht mit 679 kW abgestrahlter Leistung (`powerType: 'radiated'`), gemessen von der US Navy 1997. Am Antenneneingang sind das bei 74,9 % Wirkungsgrad rund 907 kW.
@@ -275,8 +287,8 @@ Die Lichtgeschwindigkeit ist seit der Neudefinition des Meters (1983) keine Mess
 
 ### `data/constants.ts` und `data/propagation.ts` — Konstanten und Ausbreitung
 
-- **Quelle:** CODATA 2018 (NIST) für die Naturkonstanten; ITU-R P.368, P.372, P.1239 für Bodenwelle, Rauschen und Ionosphäre; MIT Lincoln Laboratory für die RCS-Referenztabelle.
-- **Annahmen:** Die Radarquerschnitte von Stealth-Jet, Drohne und kleinem Schiff stehen nicht in dieser Quelle.
+- **Quelle:** CODATA 2018 (NIST) für die Naturkonstanten; ITU-R P.368, P.372, P.1239 für Bodenwelle, Rauschen und Ionosphäre; MIT Lincoln Laboratory für die RCS-Referenztabelle, Ezuma u. a. für die Drohne.
+- **Annahme:** Für den Radarquerschnitt des Stealth-Jets gibt es keine amtliche oder begutachtete Zahl.
 - **Unsicherheiten:** Ionosphärische Kennwerte (Schichthöhen, Elektronendichten, MUF-Faktoren) sind **typische Tages-/Nachtwerte**, keine Vorhersage; die Anwendung kennzeichnet die zugehörigen Darstellungen als „schematisch". Der Radiohorizont nutzt den Standard-k-Faktor 4/3. Die LUF rechnet nach P.533-14, 5.3.2. Die Empfehlung nennt das Verfahren für Strecken über 7000 km; die Anwendung benutzt es auch für kürzere (Annahme). Eine sporadische E-Schicht zeichnet `charts/skyWaveRays.ts` mit 10 MHz kritischer Frequenz (Annahme: kräftige Sommerwolke; ITU-R P.534 beschreibt foEs nur über Auftretenswahrscheinlichkeiten).
 
 ### `utils/fieldStrength.ts`, `widgets/EmWaveModel.ts` — Grundlagenkapitel (EIRP/ERP, Feldstärke, EM-Welle)
@@ -334,7 +346,7 @@ Redaktionelle Strukturdaten ohne externe Quelle: Navigationsbaum (48 Knoten), Th
 | Nebel/Wolken P.840-9 | Double-Debye | Flüssigwassergehalt als Eingabe |
 | Schnee | Nassschnee ≈ Regen gleicher Wasseräquivalent-Rate, Trockenschnee nach Gunn & East | stetiges Modell über die Temperaturschwelle |
 | FSPL P.525 | freier Raum, Fernfeld | keine Boden-, Bebauungs- oder Vegetationsverluste |
-| Radargleichung (Skolnik) | monostatisches Pulsradar | Systemverluste als Eingabe, Standard 0 dB |
+| Radargleichung (MIT Lincoln Laboratory) | monostatisches Pulsradar | Systemverluste als Eingabe, Standard 0 dB |
 | Fresnel / Messerschneide P.526 | einzelnes ideales Hindernis | keine Mehrfachbeugung |
 | Bodenwellenreichweite im Ausbreitungs-Widget | — | dokumentierte Faustregel (log-Interpolation typischer Reichweiten), **kein** Ausbreitungsmodell; im Widget als „schematisch" gekennzeichnet |
 | Ionosphären-Widget (MUF, Skip) | — | Sekantengesetz und typische Tages-/Nachtfaktoren; als „schematisch" gekennzeichnet |

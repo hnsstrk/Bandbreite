@@ -3,7 +3,7 @@
    * Radargleichung und Radarquerschnitt: links die Reichweite über der
    * Sendeleistung, rechts Ziele vom Insekt bis zum Schiff. Ein gewähltes Ziel
    * setzt σ und verschiebt damit die Gerade. Rechnung in RadarRangeModel.ts
-   * (Formeln aus $lib/utils/radar, Skolnik Gl. 1.7).
+   * (Formeln aus $lib/utils/radar, MIT Lincoln Laboratory, „The Radar Equation“).
    */
   import RadarRangeChart from '$lib/components/charts/RadarRangeChart.svelte';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
@@ -71,7 +71,7 @@
   footnote="Gerechnet für {formatFrequency(RADAR_RANGE_FREQUENCY_HZ, 1)} (S-Band, IEEE Std 521) und {formatNumber(
     RADAR_RANGE_LOSS_DB,
     0
-  )} dB Systemverluste nach Skolnik, Gl. 1.7. Radarquerschnitte {RCS_SOURCE_NOTE}; breite Striche zeigen die Spanne."
+  )} dB Systemverluste. Radarquerschnitte {RCS_SOURCE_NOTE}; breite Striche zeigen die Spanne."
   stacked
   interactive
 >

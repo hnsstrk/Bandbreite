@@ -2,8 +2,8 @@
  * Logik des Blindgeschwindigkeits-Widgets: Bei welchen Radialgeschwindigkeiten
  * hält ein MTI-Radar ein bewegtes Ziel für stehend?
  *
- * Grundlage: v_b = n·λ·PRF/2 (Skolnik, Introduction to Radar Systems, 3. Aufl.,
- * §3.2/§3.3). Die Formeln stehen in `$lib/utils/radar`.
+ * Grundlage: v_b = n·λ·PRF/2 (MIT Lincoln Laboratory, „Clutter Rejection“,
+ * Folien 14 und 18; Skolnik, 3. Aufl., §3.2 und §3.3). Die Formeln stehen in `$lib/utils/radar`.
  */
 import {
   calculateBlindSpeed,
@@ -101,7 +101,8 @@ export function filterResponse(velocityMs: number, blindSpeedMs: number): number
 
 /**
  * Antwort bei Staffelung von Impuls zu Impuls: Die Leistungen beider
- * Pulsabstände mitteln sich, √((a₁² + a₂²)/2) (Skolnik, §3.3).
+ * Pulsabstände mitteln sich, √((a₁² + a₂²)/2). Eigene Herleitung: Beide Abstände
+ * wechseln sich ab, jeder trägt die Hälfte zur mittleren Ausgangsleistung bei.
  */
 export function staggeredResponse(
   velocityMs: number,

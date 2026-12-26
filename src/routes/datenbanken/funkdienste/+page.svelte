@@ -31,8 +31,8 @@
         <h3>Abgestrahlt</h3>
         <p>
           Leistung mal Antennengewinn. EIRP bezieht sich auf einen Kugelstrahler, ERP auf den Halbwellendipol. ERP ist
-          für die gemeinsame Achse mit +2,15 dB in EIRP umgerechnet. Auf Lang- und Mittelwelle gilt die EMRP. Sie bleibt
-          ohne Zuschlag.
+          für die gemeinsame Achse mit +2,15 dB in EIRP umgerechnet. Für Lang-, Mittel- und Kurzwelle steht hier die
+          Trägerleistung am Sender.
         </p>
       </section>
       <section>

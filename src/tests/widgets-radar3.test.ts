@@ -220,7 +220,7 @@ describe('Pulskompression', () => {
     expect(Math.abs(matchedFilterAmplitude(0.5))).toBeCloseTo(2 / Math.PI, 9);
   });
 
-  it('der erste Nebenzipfel liegt bei −13,26 dB (Skolnik: −13,2 dB)', () => {
+  it('der erste Nebenzipfel liegt bei −13,26 dB (SAND2017-4042, S. 33)', () => {
     expect(matchedFilterDb(FIRST_SIDELOBE_AT)).toBeCloseTo(FIRST_SIDELOBE_DB, 2);
     expect(matchedFilterDb(0)).toBeCloseTo(0, 9);
     expect(matchedFilterDb(1, -40)).toBe(-40);

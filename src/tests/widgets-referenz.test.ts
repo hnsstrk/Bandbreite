@@ -87,7 +87,7 @@ describe('Doppler-Widget (Skolnik §3.1: f_d = 2·v·f/c)', () => {
   });
 });
 
-describe('FMCW-Widget (Skolnik §3.3)', () => {
+describe('FMCW-Widget (NPTEL, Gl. 3.18)', () => {
   it('B = 1 GHz, T = 50 µs, R = 100 m → f_b = 13,34 MHz, ΔR = 15 cm', () => {
     const r = computeFmcw(100, 1e9, 50e-6, C);
     expect(r.beatHz / 1e6).toBeCloseTo(13.34, 1);

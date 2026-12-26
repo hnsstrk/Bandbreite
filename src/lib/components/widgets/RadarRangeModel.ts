@@ -2,8 +2,8 @@
  * Rechenmodell des Widgets „Radargleichung interaktiv".
  *
  * Gerechnet wird ausschließlich mit den Funktionen aus `$lib/utils/radar`
- * (Radargleichung nach Skolnik, Introduction to Radar Systems, 3. Aufl.,
- * Gl. 1.7); hier wird nur die Wirkung der vierten Wurzel als Kennzahl aufbereitet.
+ * (Radargleichung nach MIT Lincoln Laboratory, „The Radar Equation“, Folie 10);
+ * hier wird nur die Wirkung der vierten Wurzel als Kennzahl aufbereitet.
  */
 import { frequencyToWavelength } from '$lib/utils/calculations';
 import {
@@ -29,7 +29,10 @@ export const RADAR_RANGE_LIMITS = {
  */
 export const RADAR_RANGE_FREQUENCY_HZ = 2.8e9;
 
-/** Systemverluste L in dB — Skolnik nennt 3 bis 10 dB als üblichen Bereich. */
+/**
+ * Systemverluste L in dB. Annahme; das Flughafenradar im Beispiel des MIT Lincoln
+ * Laboratory hat 8 dB („The Radar Equation“, Folie 29).
+ */
 export const RADAR_RANGE_LOSS_DB = 6;
 
 /** Exponent der Reichweite in der Radargleichung: R ∝ (…)^(1/4). */

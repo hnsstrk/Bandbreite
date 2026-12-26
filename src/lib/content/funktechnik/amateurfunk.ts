@@ -84,7 +84,7 @@ export const SECTIONS: ArticleSection[] = [
         kind: 'callout',
         tone: 'warning',
         title: 'Was offen bleibt',
-        text: 'Zwei Punkte sind zeitkritisch statt gesichert: Der 6-m-Zugang der Klasse E beruhte auf einer Duldungsregelung, die zum 31.12.2025 auslief und nicht verlängert wurde. Für das 4-m-Band (70,150 bis 70,210 MHz) gab es zuletzt eine bis 31.12.2025 befristete Duldung für die Klasse A; eine Nachfolgeregelung war zum Stand dieser Prüfung nicht veröffentlicht. Beide Angaben sind vor jeder praktischen Nutzung im Amtsblatt der Bundesnetzagentur zu prüfen.'
+        text: 'Zwei Punkte sind zeitkritisch statt gesichert: Der 6-m-Zugang der Klasse E beruhte auf einer Duldungsregelung, die zum 31.12.2025 auslief und nicht verlängert wurde. Für das 4-m-Band (70,150 bis 70,210 MHz) gab es zuletzt eine bis 31.12.2025 befristete Duldung für die Klasse A; eine Nachfolgeregelung steht auch in den Amtsblättern 22 bis 24/2026 nicht. Beide Angaben sind vor jeder praktischen Nutzung im Amtsblatt der Bundesnetzagentur zu prüfen.'
       }
     ]
   },

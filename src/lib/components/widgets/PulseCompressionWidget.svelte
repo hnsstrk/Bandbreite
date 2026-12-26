@@ -42,7 +42,7 @@
 <WidgetFrame
   title="Pulskompression: Chirp und angepasstes Filter"
   description="Zwei Ziele im Abstand von einem Kilometer. Oben ihre Echos: lange Wellenzüge mit steigender Frequenz, die sich überlappen. Unten der Ausgang des angepassten Filters auf derselben Entfernungsachse: zwei schmale Spitzen. Daneben eine Lupe in Dezibel mit der Breite 1 durch B und dem ersten Nebenzipfel."
-  footnote="Die Schwingungen im Echo sind schematisch. Beide Ziele sind gleich stark und einzeln gezeichnet. Ungewichteter Chirp nach Skolnik, §6.5; der Filterausgang dauert 2τ."
+  footnote="Die Schwingungen im Echo sind schematisch. Beide Ziele sind gleich stark und einzeln gezeichnet. Ungewichteter Chirp (Skolnik, 3. Aufl., §6.5); der Filterausgang dauert 2τ."
 >
   {#snippet children(stageWidth)}
     <div class="stage" class:stage--split={stageWidth >= SIDE_BY_SIDE}>

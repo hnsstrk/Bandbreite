@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Radar-Reichweite nach der Radargleichung (Skolnik, Gl. 1.7), dazu Echo, Doppler und Puls. */
+  /** Radar-Reichweite nach der Radargleichung (MIT Lincoln Laboratory), dazu Echo, Doppler und Puls. */
   import ChartFrame from '$lib/components/charts/ChartFrame.svelte';
   import RadarRangeChart from '$lib/components/charts/RadarRangeChart.svelte';
   import { DOUBLING_POWER_FACTOR } from '$lib/components/charts/radarRangeData';
@@ -95,7 +95,7 @@
     { symbol: 'L', meaning: 'Systemverluste', value: formatPowerDb(calc.values.l) },
     { symbol: 'P_r', meaning: 'Leistung des Echos aus der Entfernung R', value: 'Tabelle „Echo“' }
   ]}
-  source="Skolnik, Introduction to Radar Systems, Gl. 1.7"
+  source="MIT Lincoln Laboratory, Introduction to Radar Systems, „The Radar Equation“, Folie 10"
 >
   {#snippet presets()}
     <PresetChips

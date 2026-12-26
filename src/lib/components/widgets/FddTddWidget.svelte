@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
-   * FDD und TDD im Zeit-Frequenz-Bild: oben zwei Blöcke mit Duplexabstand,
-   * unten ein Träger mit Slot-Muster und Schutzzeit. Rechnung in FddTddModel.ts
-   * (Bandgrenzen aus $lib/data/mobileNetworks).
+   * FDD und TDD als Zeit-Frequenz-Feld: links zwei durchgehende Bänder, rechts
+   * ein Band mit wechselnder Richtung. Rechnung in FddTddModel.ts (Bandgrenzen
+   * aus $lib/data/mobileNetworks).
    */
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
   import Select from '$lib/components/ui/Select.svelte';
@@ -10,14 +10,13 @@
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
   import { formatDistance, formatFixed, formatFrequency, formatNumber, formatPercentage } from '$lib/utils/formatting';
+  import FddTddField, { type FieldBlock } from './FddTddField.svelte';
   import {
-    blockWidthHz,
-    duplexGapHz,
+    duplexSegments,
     duplexSpacingHz,
     findBand,
     guardRangeM,
     guardTimeS,
-    isReversedDuplex,
     patternString,
     periodDurationS,
     slotDurationS,
@@ -32,21 +31,11 @@
     TDD_BANDS
   } from './FddTddModel';
 
-  const W = 800;
-  const H = 330;
-  const PLOT_X = 76;
-  const PLOT_W = W - PLOT_X - 16;
-  /** Oberkante und Höhe der Frequenzachse des FDD-Bildes */
-  const FDD_TOP = 34;
-  const FDD_H = 118;
-  /** Oberkante und Höhe der Slot-Zeile des TDD-Bildes */
-  const TDD_TOP = 238;
-  const TDD_H = 50;
-  const KIND_COLOR = {
-    D: 'var(--color-series-1)',
-    S: 'var(--color-series-7)',
-    U: 'var(--color-series-3)'
-  } as const;
+  const SIDE_BY_SIDE = 760;
+  const MS = 1e3;
+  const MHZ = 1e6;
+  /** Kurze Muster erscheinen zweimal, damit der Wechsel sichtbar wird. */
+  const REPEAT_UP_TO = 6;
 
   let fddBandId = $state<string>(FDD_TDD_DEFAULTS.fddBandId);
   let tddBandId = $state<string>(FDD_TDD_DEFAULTS.tddBandId);
@@ -63,15 +52,36 @@
   const guardS = $derived(guardTimeS(guardSymbols, scsHz));
   const periodS = $derived(periodDurationS(pattern, scsHz));
 
-  /** Frequenzachse des FDD-Bildes: etwas Rand über und unter den Blöcken */
-  const fMin = $derived(Math.min(fddBand.uplinkMinHz, fddBand.downlinkMinHz));
-  const fMax = $derived(Math.max(fddBand.uplinkMaxHz, fddBand.downlinkMaxHz));
-  const span = $derived(Math.max(1, (fMax - fMin) * 1.18));
-  const base = $derived(fMin - (fMax - fMin) * 0.09);
-  const yFreq = (hz: number) => FDD_TOP + FDD_H - ((hz - base) / span) * FDD_H;
-
-  const slotW = $derived(PLOT_W / Math.max(1, pattern.length));
-  const guardFraction = $derived(guardSymbols / SYMBOLS_PER_SLOT);
+  const shown = $derived(pattern.length <= REPEAT_UP_TO ? [...pattern, ...pattern] : pattern);
+  const slotMs = $derived(slotDurationS(scsHz) * MS);
+  const durationMs = $derived(shown.length * slotMs);
+  const fddBlocks = $derived.by((): FieldBlock[] => [
+    {
+      direction: 'dl',
+      fromMs: 0,
+      toMs: durationMs,
+      minMhz: fddBand.downlinkMinHz / MHZ,
+      maxMhz: fddBand.downlinkMaxHz / MHZ,
+      text: 'Downlink, ohne Pause'
+    },
+    {
+      direction: 'ul',
+      fromMs: 0,
+      toMs: durationMs,
+      minMhz: fddBand.uplinkMinHz / MHZ,
+      maxMhz: fddBand.uplinkMaxHz / MHZ,
+      text: 'Uplink, ohne Pause'
+    }
+  ]);
+  const tddBlocks = $derived(
+    duplexSegments(shown, guardSymbols).map((segment): FieldBlock => ({
+      direction: segment.direction,
+      fromMs: segment.from * slotMs,
+      toMs: segment.to * slotMs,
+      minMhz: tddBand.downlinkMinHz / MHZ,
+      maxMhz: tddBand.downlinkMaxHz / MHZ
+    }))
+  );
 
   const ms = (seconds: number) => `${formatFixed(seconds * 1000, 3)} ms`;
   const us = (seconds: number) => `${formatFixed(seconds * 1e6, 1)} µs`;
@@ -79,104 +89,45 @@
 
 <WidgetFrame
   title="FDD und TDD im Zeit-Frequenz-Bild"
-  description="Oben das Frequenzduplex: zwei getrennte Blöcke für Uplink und Downlink, beide über die ganze Zeit belegt, dazwischen der Duplexabstand. Unten das Zeitduplex: ein einziger Träger, dessen Zeitschlitze abwechselnd Downlink, Sonderslot und Uplink tragen."
-  footnote="Bandgrenzen nach 3GPP TS 36.101 Tab. 5.5-1 und TS 38.101-1; Numerologie (14 Symbole je Slot, Slotdauer 1 ms bei 15 kHz) nach TS 38.211 §4.3, Slot-Format und Sonderslot nach TS 38.213 §11.1. Die Schutzzeit begrenzt die Zellgröße, weil das letzte Downlink-Symbol den entferntesten Teilnehmer erreichen und dessen Antwort zurücklaufen muss."
-  stacked
+  description="Zwei Zeit-Frequenz-Felder mit derselben Zeitachse. Beim Frequenzduplex liegen Downlink und Uplink als zwei durchgehende Bänder übereinander, getrennt durch den Duplexabstand. Beim Zeitduplex wechselt die Richtung in einem einzigen Band von Zeitschlitz zu Zeitschlitz."
+  footnote="Bandgrenzen nach 3GPP TS 36.101 Tab. 5.5-1 und TS 38.101-1; Numerologie (14 Symbole je Slot, Slotdauer 1 ms bei 15 kHz) nach TS 38.211 §4.3, Slot-Format und Sonderslot nach TS 38.213 §11.1, Aufteilung des Sonderslots als typisches Beispiel. Beide Frequenzachsen haben ihren eigenen Maßstab. Die Schutzzeit begrenzt die Zellgröße, weil das letzte Downlink-Symbol den entferntesten Teilnehmer erreichen und dessen Antwort zurücklaufen muss."
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <text x="8" y="20" class="chart-axis-text" font-weight="600">
-      FDD · {fddBand.band} ({fddBand.nameDE}) — Duplexabstand {formatFrequency(spacingHz, 0)}
-    </text>
-
-    <!-- Frequenzachse -->
-    <line x1={PLOT_X} y1={FDD_TOP} x2={PLOT_X} y2={FDD_TOP + FDD_H} class="chart-axis-line" />
-    <line x1={PLOT_X} y1={FDD_TOP + FDD_H} x2={PLOT_X + PLOT_W} y2={FDD_TOP + FDD_H} class="chart-axis-line" />
-
-    {#each [{ min: fddBand.downlinkMinHz, max: fddBand.downlinkMaxHz, label: 'Downlink', color: KIND_COLOR.D }, { min: fddBand.uplinkMinHz, max: fddBand.uplinkMaxHz, label: 'Uplink', color: KIND_COLOR.U }] as block (block.label)}
-      <rect
-        x={PLOT_X}
-        y={yFreq(block.max)}
-        width={PLOT_W}
-        height={Math.max(6, yFreq(block.min) - yFreq(block.max))}
-        fill={block.color}
-        opacity="0.3"
-        stroke={block.color}
-      />
-      <text x={PLOT_X + 8} y={(yFreq(block.min) + yFreq(block.max)) / 2 + 4} class="chart-axis-text">
-        {block.label} · {formatFrequency(block.min, 0)} bis {formatFrequency(block.max, 0)} ({formatFrequency(
-          blockWidthHz(block.min, block.max),
-          0
-        )})
-      </text>
-      <text x={PLOT_X - 8} y={yFreq(block.max) + 4} text-anchor="end" class="chart-legend-text">
-        {formatNumber(block.max / 1e6, 0)}
-      </text>
-      <text x={PLOT_X - 8} y={yFreq(block.min) + 4} text-anchor="end" class="chart-legend-text">
-        {formatNumber(block.min / 1e6, 0)}
-      </text>
-    {/each}
-
-    <!-- Duplexabstand zwischen den unteren Kanten -->
-    <line
-      x1={PLOT_X + PLOT_W - 60}
-      y1={yFreq(fddBand.uplinkMinHz)}
-      x2={PLOT_X + PLOT_W - 60}
-      y2={yFreq(fddBand.downlinkMinHz)}
-      stroke="var(--color-marker)"
-      stroke-width="2"
-    />
-    <text
-      x={PLOT_X + PLOT_W - 54}
-      y={(yFreq(fddBand.uplinkMinHz) + yFreq(fddBand.downlinkMinHz)) / 2 + 4}
-      class="chart-legend-text"
-    >
-      Δf = {formatFrequency(spacingHz, 0)}
-    </text>
-    <text x={PLOT_X} y={FDD_TOP + FDD_H + 18} class="chart-legend-text">
-      Zeit → beide Richtungen senden gleichzeitig; die Duplexweiche im Gerät trennt sie.
-    </text>
-    <text x={PLOT_X} y={FDD_TOP + FDD_H + 33} class="chart-legend-text">
-      Lücke zwischen den Blöcken: {formatFrequency(duplexGapHz(fddBand), 0)}{isReversedDuplex(fddBand)
-        ? ' · Downlink liegt unter dem Uplink'
-        : ''}
-    </text>
-
-    <text x="8" y={TDD_TOP - 22} class="chart-axis-text" font-weight="600">
-      TDD · {tddBand.band} ({tddBand.nameDE}) — Muster {patternString(pattern)} bei {formatNumber(scsHz / 1000, 0)} kHz Unterträgerabstand
-    </text>
-
-    {#each pattern as kind, index (index)}
-      {@const x = PLOT_X + index * slotW}
-      <rect
-        {x}
-        y={TDD_TOP}
-        width={slotW - 2}
-        height={TDD_H}
-        fill={KIND_COLOR[kind]}
-        opacity="0.3"
-        stroke={KIND_COLOR[kind]}
-      />
-      <text x={x + slotW / 2 - 1} y={TDD_TOP + TDD_H / 2 + 5} text-anchor="middle" class="chart-axis-text">
-        {kind}
-      </text>
-      {#if kind === 'S'}
-        <rect
-          x={x + (slotW - 2) * (1 - guardFraction) * 0.7}
-          y={TDD_TOP}
-          width={(slotW - 2) * guardFraction}
-          height={TDD_H}
-          fill="var(--color-ink-faint)"
-          opacity="0.55"
+  {#snippet children(stageWidth)}
+    <ul class="names">
+      <li><span class="swatch"></span>Downlink: Basisstation sendet</li>
+      <li><span class="swatch swatch--ul"></span>Uplink: Gerät sendet</li>
+    </ul>
+    <div class="stage" class:stage--split={stageWidth >= SIDE_BY_SIDE}>
+      <div>
+        <FddTddField
+          title="FDD in {fddBand.band}: zwei Bänder, gleichzeitig"
+          blocks={fddBlocks}
+          {durationMs}
+          edgesMhz={[fddBand.downlinkMinHz, fddBand.downlinkMaxHz, fddBand.uplinkMinHz, fddBand.uplinkMaxHz].map(
+            (hz) => hz / MHZ
+          )}
+          spacing={{
+            from: fddBand.uplinkMinHz / MHZ,
+            to: fddBand.downlinkMinHz / MHZ,
+            label: formatFrequency(spacingHz, 0)
+          }}
         />
-      {/if}
-    {/each}
-    <line x1={PLOT_X} y1={TDD_TOP + TDD_H} x2={PLOT_X + PLOT_W} y2={TDD_TOP + TDD_H} class="chart-axis-line" />
-    <text x={PLOT_X - 8} y={TDD_TOP + TDD_H / 2 + 4} text-anchor="end" class="chart-legend-text"> ein Träger </text>
-    <text x={PLOT_X} y={TDD_TOP + TDD_H + 18} class="chart-legend-text">
-      Slot {ms(slotDurationS(scsHz))} · Periode {ms(periodS)} · Schutzzeit im Sonderslot (grau) {us(guardS)} — Zellgrenze
-      {formatDistance(guardRangeM(guardS), 1)}
-    </text>
-  </svg>
+      </div>
+      <div>
+        <FddTddField
+          title="TDD in {tddBand.band}: ein Band, abwechselnd"
+          blocks={tddBlocks}
+          {durationMs}
+          edgesMhz={[tddBand.downlinkMinHz / MHZ, tddBand.downlinkMaxHz / MHZ]}
+          slots={{ names: shown, slotMs }}
+        />
+      </div>
+    </div>
+    <p class="note">
+      D ist ein Zeitschlitz für den Downlink, U einer für den Uplink. S ist der Sonderslot dazwischen: Seine Lücke ist
+      die Schutzzeit von {us(guardS)}, in der niemand sendet.
+    </p>
+  {/snippet}
 
   {#snippet dataTable()}
     <table>
@@ -200,6 +151,7 @@
         <tr><th>Anteil Sonderslot</th><td>{formatPercentage(shares.special * 100, 0)}</td></tr>
         <tr><th>Anteil Uplink</th><td>{formatPercentage(shares.ul * 100, 0)}</td></tr>
         <tr><th>Slotdauer</th><td>{ms(slotDurationS(scsHz))}</td></tr>
+        <tr><th>Periode</th><td>{ms(periodS)}</td></tr>
         <tr><th>Symboldauer</th><td>{us(symbolDurationS(scsHz))}</td></tr>
         <tr><th>Schutzzeit</th><td>{us(guardS)}</td></tr>
         <tr><th>Zellgrenze aus der Schutzzeit</th><td>{formatDistance(guardRangeM(guardS), 1)}</td></tr>
@@ -259,22 +211,23 @@
       value={formatFrequency(spacingHz, 0)}
       hint="fest verdrahtet, keine Umverteilung möglich"
       emphasis="hero"
-      tone="success"
       copyable={false}
     />
     <ResultCard
       label="Aufteilung {patternString(pattern)}"
-      value="{formatPercentage(shares.dl * 100, 0)} DL"
-      hint="{formatPercentage(shares.ul * 100, 0)} UL, {formatPercentage(shares.special * 100, 0)} Sonderslot"
+      value="{formatPercentage(shares.dl * 100, 0)} Downlink"
+      hint="{formatPercentage(shares.ul * 100, 0)} Uplink, {formatPercentage(shares.special * 100, 0)} Sonderslot"
       copyable={false}
     />
     <ResultCard
       label="Schutzzeit → Zellgrenze"
       value={formatDistance(guardRangeM(guardS), 1)}
       hint="{us(guardS)} bei {formatNumber(guardSymbols, 0)} Symbolen"
-      tone={guardRangeM(guardS) < 5000 ? 'warning' : 'neutral'}
       copyable={false}
     />
+  {/snippet}
+
+  {#snippet note()}
     <Callout tone="info" title="Was jedes Verfahren teuer macht">
       FDD braucht ein gepaartes Spektrum und im Gerät eine Duplexweiche, die zwei Blöcke im Abstand von {formatFrequency(
         spacingHz,
@@ -285,3 +238,51 @@
     </Callout>
   {/snippet}
 </WidgetFrame>
+
+<style>
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .stage--split {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stage > div {
+    min-width: 0;
+  }
+
+  .names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-sm);
+  }
+
+  .names li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .swatch {
+    width: 0.875rem;
+    height: 0.875rem;
+    background-color: var(--color-series-1);
+  }
+
+  .swatch--ul {
+    background-color: var(--color-series-2);
+  }
+
+  .note {
+    margin: 0.5rem 0 0;
+    font-size: var(--font-size-sm);
+    color: var(--color-ink-muted);
+  }
+</style>

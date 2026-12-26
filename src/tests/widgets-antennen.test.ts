@@ -14,6 +14,7 @@ import {
   dipoleSamples,
   feedCurrentFraction,
   feedImpedanceNote,
+  isShortDipole,
   peakCurrent,
   rawCurrent,
   rawVoltage,
@@ -33,6 +34,23 @@ describe('DipoleCurrentModel: stehende Welle auf dem Draht', () => {
     expect(rawVoltage(0.25, 0.5)).toBeCloseTo(1, 12);
     expect(rawVoltage(0, 0.5)).toBeCloseTo(0, 12);
     expect(rawVoltage(0.5, 0.5)).toBe(0);
+  });
+
+  it('gibt beiden Dipolhälften entgegengesetzte Spannung', () => {
+    // Herleitung: Aus jωρ = −dI/dz folgt die Ladung aus der Ableitung des Stroms.
+    // Der Strom ist gerade in z, seine Ableitung also ungerade. Die Spannung muss
+    // ihr folgen — geprüft über die numerische Ableitung von rawCurrent.
+    const STEP = 1e-6;
+    for (const length of [0.1, 0.5, 0.8, 1, 1.25, 1.5]) {
+      for (const share of [0.15, 0.4, 0.7, 0.95]) {
+        const z = (share * length) / 2;
+        const slope = (at: number) =>
+          (rawCurrent(at + STEP, length) - rawCurrent(at - STEP, length)) / (2 * STEP);
+        expect(rawVoltage(z, length)).toBeCloseTo(-slope(z) / (2 * Math.PI), 6);
+        expect(rawVoltage(-z, length)).toBeCloseTo(-slope(-z) / (2 * Math.PI), 6);
+        expect(rawVoltage(-z, length)).toBeCloseTo(-rawVoltage(z, length), 12);
+      }
+    }
   });
 
   it('liefert für den λ/2-Dipol vollen und für den Ganzwellendipol keinen Speisestrom', () => {
@@ -66,6 +84,12 @@ describe('DipoleCurrentModel: stehende Welle auf dem Draht', () => {
     expect(feedImpedanceNote(0.5)).toContain('Strombauch');
     expect(feedImpedanceNote(1)).toContain('Stromknoten');
     expect(feedImpedanceNote(0.85)).toContain('Bauch und Knoten');
+    // Kurze Dipole haben ihr Strommaximum ebenfalls in der Mitte, aber keine 73 Ω.
+    expect(feedImpedanceNote(0.1)).toContain('kapazitiv');
+    expect(feedImpedanceNote(0.1)).not.toContain('73');
+    expect(feedImpedanceNote(0.3)).toContain('weniger als 73 Ω');
+    expect(isShortDipole(0.1)).toBe(true);
+    expect(isShortDipole(0.5)).toBe(false);
   });
 
   it('nennt sinnvolle Reglergrenzen und Sprungmarken', () => {

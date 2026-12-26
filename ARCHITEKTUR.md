@@ -2,9 +2,9 @@
 
 Gemeinsame Referenz zur eindeutigen Identifikation aller Elemente. Jedes Element hat eine **ID** in eckigen Klammern (z. B. `[C-FSPL]`), die wir zur Kommunikation verwenden. Bestehende IDs bleiben stabil, auch wenn eine Datei umgebaut oder aufgeteilt wurde.
 
-**Stand:** September 2026, nach dem Rework in sieben Wellen (siehe `docs/REWORK-2026-09.md`); Welle 7 hat das Erscheinungsbild auf den Datenblatt-Stil und volle Seitenbreite umgestellt.
+**Stand:** Dezember 2026, nach dem Umbau aller Seiten und Diagramme. Anlass und Entscheidungen stehen in `docs/NEUBAU-2026-12.md`, die Vorgeschichte in `docs/REWORK-2026-09.md`.
 
-**Keine Zeilenzahlen mehr.** Sie waren nie länger als bis zum nächsten Formatierungslauf gültig. Stattdessen gilt die Regel „**max. 300 Zeilen je Komponente**", und `[T-CONV-RULES]` (`src/tests/conventions.test.ts`) setzt sie maschinell durch — zusammen mit „nur Tokens, keine Hex-Farben" und „Trailing Slash in der Navigations-Registry".
+**Keine Zeilen- und Dateizahlen je Ordner.** Sie veralten mit jeder Änderung. Stattdessen gilt „**max. 300 Zeilen je Komponente**". `[T-CONV-RULES]` (`src/tests/conventions.test.ts`) prüft das maschinell, zusammen mit „nur Tokens, keine Hex-Farben" und „Trailing Slash in der Navigations-Registry".
 
 ---
 
@@ -20,9 +20,12 @@ Die folgenden fünf Komponenten sind die **Kernidee der Anwendung**. Sie dürfen
 
 Diese Kombination — Spektrum oben, darunter die Werkzeuge — ist das Herzstück. Erweiterungen sind willkommen, aber der Kern bleibt unangetastet.
 
-> **Der Schutz gilt dem Verhalten und dem Erscheinungsbild, nicht der Dateigrenze.** Nach Freigabe des Besitzers (2026-09-08) sind `[C-SPECTRUM]` und `[C-FREQCONV]` intern in Unterkomponenten und Module aufgeteilt worden — pixelgleich nachgewiesen (0 abweichende Pixel auf `/konverter/frequenz/`, 0,03–0,04 % auf `/spektrum/`, ausschließlich an Ziffern des deutschen Zahlenformats; alle 47 Bandrechtecke mit Δ = 0,00 px). **Die Unterkomponenten und Logikmodule stehen unter demselben Schutz wie ihre Mutterkomponente:** `[C-SPECWAVEAX]`, `[C-SPECFREQAX]`, `[C-SPECROWS]`, `[C-SPECMARK]`, `[C-SPECZOOM]`, `[C-SPECBANDS]`, `[C-SPECCURLOGIC]`, `[C-SPECFMT]`, `[C-FREQPRESETS]`, `[C-FREQFORMULA]`.
+> **Der Schutz gilt dem Verhalten und dem Erscheinungsbild, nicht der Dateigrenze.** Er umfasst auch die Bausteine, aus denen die fünf bestehen:
+>
+> - Spektrum: alle Dateien in `spectrum/` und `spectrumBands.ts`
+> - Konverter: `[C-FIELDPAIR]` und `[C-UNITFIELD]`
 
-> **Entschieden `[C-BANDINFO]` (E0, 2026-09-08):** `converters/BandInfo.svelte` ist auf `[R-KONV-FREQ]` (`/konverter/frequenz/`) eingebunden — gekoppelt an dieselbe `frequencyHz` wie `[C-FREQCONV]`. Der Schutz der Komponente bleibt bestehen (unverändert einbinden, nicht ändern). Auf `[R-SPEK]` übernimmt weiterhin `[C-BANDSIDE]` (`BandDetailSidebar.svelte`) die Rolle beim Klick auf ein Band.
+> **Umbau Dezember 2026:** Die fünf Kernelemente wurden nach freigegebenen Entwürfen neu gezeichnet. Ihre Funktionen blieben erhalten. `[C-BANDINFO]` steht jetzt auf `[R-SPEK]` und auf `[R-KONV-FREQ]`; die frühere Seitenleiste auf `[R-SPEK]` ist entfallen.
 
 ---
 
@@ -30,158 +33,216 @@ Diese Kombination — Spektrum oben, darunter die Werkzeuge — ist das Herzstü
 
 Quelle der Wahrheit ist `NAV_TREE` in `[D-NAV]` (`src/lib/data/navigation.ts`). Alle Routen enden auf `/` (`trailingSlash: 'always'`), alle Seiten sind prerendered (`adapter-static`, `strict: true`).
 
-**52 Navigationsknoten** (davon einer `hidden`) + **4 Lernpfad-Detailseiten** = **56 echte Seiten**, dazu **4 Redirects**. Der Produktions-Build schreibt 60 `index.html`.
+| Bestand | Anzahl |
+|---|---|
+| Navigationsknoten, davon einer `hidden` | 48 |
+| Detailseiten der Lernpfade | 4 |
+| **Seiten insgesamt** | **52** |
+| Weiterleitungen (308) | 8 |
+
+**Der Baum bestimmt, wohin eine Seite gehört, nicht ihre Adresse.** Vier Seiten stehen deshalb in einem anderen Bereich, als ihr Pfad vermuten lässt. Sie sind mit ⤷ markiert. Die Adressen blieben, damit alte Links gelten.
 
 ```
 bandbreite.online-resources.de
 │
-├── /                              Portalseite (Einstieg, Suche, Listen)   [R-HOME]
+├── /                                       Startseite                              [R-HOME]
 │
-├── /spektrum/                     Spektrum-Dashboard (Kernseite)          [R-SPEK]
-│   ├── /anwendungen/              Anwendungen im Spektrum                 [R-SPEK-APP]
-│   ├── /sendeleistungen/          Sendeleistungen über der Frequenz       [R-SPEK-POW]
-│   ├── /daempfung/                308 → /wissen/wellenausbreitung/…       [R-SPEK-DAEMPF]
-│   ├── /ionosphaere/              308 → /wissen/wellenausbreitung/…       [R-SPEK-ION]
-│   └── /explorer/                 308 → /spektrum/                        [R-SPEK-EXP]
+├── Spektrum
+│   └── /spektrum/                          Spektrum mit Werkzeugen (Kernseite)     [R-SPEK]
 │
-├── /rechner/                      Rechner-Hub (9 Rechner)                 [R-RECH]
-│   ├── /fspl/                     Freiraumdämpfung                        [R-FSPL]
-│   ├── /link-budget/              Link-Budget-Analyse                     [R-LINK]
-│   ├── /radar/                    Radar-Reichweite                        [R-RADAR]
-│   ├── /kanalkapazitaet/          Kanalkapazität (Shannon-Hartley)        [R-KANAL]
-│   ├── /skin-tiefe/               Skin-Tiefe                              [R-SKIN]
-│   ├── /fresnel/                  Fresnel-Zone                            [R-FRESN]
-│   ├── /antennengewinn/           Parabolgewinn, Keulenbreite, Fernfeld   [R-ANTGAIN]
-│   ├── /radiohorizont/            Radiohorizont und k-Faktor              [R-HORIZ]
-│   └── /dezibel/                  Pegel, Verhältnisse, Pegelkette         [R-DEZ]
+├── Nachschlagen
+│   └── /datenbanken/                       Bereichsseite mit Schnellreferenz       [R-DB]
+│       ├── /datenbanken/frequenzbaender/   Frequenzbänder                          [R-DB-FREQ]
+│       ├── /datenbanken/funkdienste/       Funkanwendungen                         [R-DB-DIENST]
+│       ├── /datenbanken/sender/            Senderdatenbank                         [R-DB-SEND]
+│       ├── ⤷ /wissen/funktechnik/notfrequenzen/   Notfrequenzen                    [R-WISS-FUNK-NOT]
+│       ├── ⤷ /wissen/mathematik/           Formelsammlung                          [R-WISS-MATH]
+│       ├── ⤷ /wissen/glossar/              Glossar, 92 Begriffe                    [R-WISS-GLOS]
+│       └── /datenbanken/historie/          Fernmeldegeschichte                     [R-DB-HIST]
 │
-├── /konverter/                    Konverter-Hub                           [R-KONV]
-│   └── /frequenz/                 Frequenz ↔ Wellenlänge + Bandzuordnung  [R-KONV-FREQ]
+├── Rechnen
+│   └── /rechner/                           Bereichsseite                           [R-RECH]
+│       ├── Umrechnen
+│       │   ├── ⤷ /konverter/frequenz/      Frequenz und Wellenlänge                [R-KONV-FREQ]
+│       │   └── /rechner/dezibel/           Dezibel und Pegel                       [R-DEZ]
+│       ├── Funkstrecke
+│       │   ├── /rechner/fspl/              Freiraumdämpfung                        [R-FSPL]
+│       │   ├── /rechner/link-budget/       Link-Budget                             [R-LINK]
+│       │   ├── /rechner/fresnel/           Fresnel-Zone                            [R-FRESN]
+│       │   └── /rechner/radiohorizont/     Radiohorizont                           [R-HORIZ]
+│       ├── Antenne und Radar
+│       │   ├── /rechner/antennengewinn/    Antennengewinn                          [R-ANTGAIN]
+│       │   └── /rechner/radar/             Radar-Reichweite                        [R-RADAR]
+│       └── Signal und Material
+│           ├── /rechner/kanalkapazitaet/   Kanalkapazität                          [R-KANAL]
+│           └── /rechner/skin-tiefe/        Skin-Tiefe                              [R-SKIN]
 │
-├── /wissen/                       Wissens-Hub                             [R-WISS]
-│   ├── /lernpfade/                Vier geführte Lernpfade                 [R-WISS-LERN]
-│   │   └── /[slug]/               Detailseite je Pfad (4 Seiten)          [R-WISS-LERN-DET]
-│   ├── /grundlagen/               Kapitel-Hub Grundlagen                  [R-WISS-GRUND]
-│   │   ├── /em-wellen/            E-/H-Feld, λ = c/f, Nah-/Fernfeld       [R-WISS-GRUND-EMW]
-│   │   ├── /dezibel/              Logarithmische Pegel, dBm/dBW/dBµV      [R-WISS-GRUND-DB]
-│   │   └── /leistung-und-pegel/   EIRP/ERP, Leistungsdichte, Feldstärke   [R-WISS-GRUND-PEG]
-│   ├── /wellenausbreitung/        Wellenausbreitung                       [R-WISS-WELL]
-│   │   ├── /ionosphaere/          Ionosphärische Ausbreitung              [R-WISS-WELL-ION]
-│   │   └── /daempfung/            Atmosphärische Dämpfung                 [R-WISS-WELL-DAEMPF]
-│   ├── /funktechnik/              Kapitel-Hub Funk & Fernmeldetechnik     [R-WISS-FUNK]
-│   │   ├── /funkdienste/          ITU-Funkdienste und Frequenzplan        [R-WISS-FUNK-DIENST]
-│   │   ├── /amateurfunk/          Bandplan, Klassen, Betriebsarten        [R-WISS-FUNK-AFU]
-│   │   ├── /mobilfunk/            1G bis 6G, Bänder, Duplex               [R-WISS-FUNK-MOBIL]
-│   │   ├── /rundfunk/             LW/MW/KW/UKW/DAB+/DVB-T2                [R-WISS-FUNK-RUND]
-│   │   ├── /seefunk/              UKW-Kanäle, GMDSS, Seegebiete           [R-WISS-FUNK-SEE]
-│   │   ├── /flugfunk/             8,33-kHz-Raster, Navigationsbänder      [R-WISS-FUNK-FLUG]
-│   │   ├── /bos/                  BOS-Funk analog → TETRA                 [R-WISS-FUNK-BOS]
-│   │   ├── /satellitenfunk/       Bahnklassen, Bänder, Systeme            [R-WISS-FUNK-SAT]
-│   │   └── /notfrequenzen/        Not-, Anruf- und Sicherheitsfrequenzen  [R-WISS-FUNK-NOT]
-│   ├── /modulation/               Analoge und digitale Modulation         [R-WISS-MOD]
-│   ├── /antennen/                 Antennen-Grundlagen                     [R-WISS-ANT]
-│   ├── /mathematik/               HF-Mathematik                           [R-WISS-MATH]
-│   ├── /radar/                    Kapitel-Hub Radartechnik                [R-WISS-RAD]
-│   │   ├── /grundlagen/           Laufzeit, Radargleichung, RCS, PRF      [R-WISS-RAD-GRUND]
-│   │   ├── /verfahren/            Puls/CW/FMCW, MTI, CFAR, Phased Array   [R-WISS-RAD-VERF]
-│   │   └── /sekundaerradar/       SSR Modus A/C/S, ADS-B, TCAS            [R-WISS-RAD-SSR]
-│   ├── /glossar/                  92 Begriffe in 7 Kategorien             [R-WISS-GLOS]
-│   └── /frequenzbaender/          308 → /datenbanken/frequenzbaender/     [R-WISS-FREQ]
+├── Verstehen
+│   └── /wissen/                            Bereichsseite                           [R-WISS]
+│       ├── /wissen/lernpfade/              Vier Lernpfade                          [R-WISS-LERN]
+│       │   └── /wissen/lernpfade/[slug]/   Detailseite je Pfad (4 Seiten)          [R-WISS-LERN-DET]
+│       ├── /wissen/grundlagen/             Kapitelübersicht Grundlagen             [R-WISS-GRUND]
+│       │   ├── …/em-wellen/                Elektromagnetische Wellen               [R-WISS-GRUND-EMW]
+│       │   ├── …/dezibel/                  Dezibel und Pegel                       [R-WISS-GRUND-DB]
+│       │   └── …/leistung-und-pegel/       Leistung, EIRP und Feldstärke           [R-WISS-GRUND-PEG]
+│       ├── /wissen/wellenausbreitung/      Wellenausbreitung                       [R-WISS-WELL]
+│       │   ├── …/ionosphaere/              Ionosphärische Ausbreitung              [R-WISS-WELL-ION]
+│       │   └── …/daempfung/                Atmosphärische Dämpfung                 [R-WISS-WELL-DAEMPF]
+│       ├── /wissen/antennen/               Antennen                                [R-WISS-ANT]
+│       ├── /wissen/modulation/             Modulation                              [R-WISS-MOD]
+│       ├── /wissen/radar/                  Kapitelübersicht Radartechnik           [R-WISS-RAD]
+│       │   ├── …/grundlagen/               Radar-Grundlagen                        [R-WISS-RAD-GRUND]
+│       │   ├── …/verfahren/                Radarverfahren                          [R-WISS-RAD-VERF]
+│       │   └── …/sekundaerradar/           Sekundärradar                           [R-WISS-RAD-SSR]
+│       └── /wissen/funktechnik/            Kapitelübersicht Funkdienste            [R-WISS-FUNK]
+│           ├── …/funkdienste/              Frequenzplan und Zuweisung              [R-WISS-FUNK-DIENST]
+│           ├── …/rundfunk/                 Rundfunk                                [R-WISS-FUNK-RUND]
+│           ├── …/mobilfunk/                Mobilfunk                               [R-WISS-FUNK-MOBIL]
+│           ├── …/amateurfunk/              Amateurfunk                             [R-WISS-FUNK-AFU]
+│           ├── …/seefunk/                  Seefunk                                 [R-WISS-FUNK-SEE]
+│           ├── …/flugfunk/                 Flugfunk                                [R-WISS-FUNK-FLUG]
+│           ├── …/satellitenfunk/           Satellitenfunk                          [R-WISS-FUNK-SAT]
+│           └── …/bos/                      BOS-Funk                                [R-WISS-FUNK-BOS]
 │
-├── /datenbanken/                  Datenbanken-Hub                         [R-DB]
-│   ├── /frequenzbaender/          Bänder-Datenbank                        [R-DB-FREQ]
-│   ├── /funkdienste/              Frequenzzuweisungen, filterbar          [R-DB-DIENST]
-│   ├── /sender/                   Senderdatenbank                         [R-DB-SEND]
-│   └── /historie/                 Fernmeldegeschichte                     [R-DB-HIST]
+├── Fußzeile
+│   ├── /service/quellen/                   Quellen & Stand                         [R-SERV-QUELL]
+│   └── /service/sitemap/                   Sitemap                                 [R-SERV-MAP]
 │
-└── /service/                      Service-Hub                             [R-SERV]
-    ├── /sitemap/                  Vollständige Sitemap                    [R-SERV-MAP]
-    ├── /quellen/                  Quellen, Stand, Unsicherheiten          [R-SERV-QUELL]
-    └── /suche/                    Ergebnisseite (hidden)                  [R-SUCHE]
+└── /suche/                                 Ergebnisseite (hidden)                  [R-SUCHE]
 ```
 
-`[R-SUCHE]` trägt im Knoten das Flag `hidden: true`: die Seite existiert, ist verlinkbar und prerendert, bleibt aber aus Mega-Menü, Hub-Listen, Kapitelnavigation und Suchindex heraus. In `[R-SERV-MAP]` erscheint sie, damit die Übersicht vollständig bleibt.
+`[R-SUCHE]` trägt im Knoten das Flag `hidden: true`. Die Seite ist verlinkbar und prerendert, fehlt aber in Menü, Bereichsseiten, Kapitelblättern und Suchindex. Nur `[R-SERV-MAP]` führt sie auf.
 
-`[R-WISS-LERN-DET]` sind bewusst **keine** Navigationsknoten: die vier Detailseiten entstehen über `entries()` aus `LEARNING_PATHS` (`[D-LEARN]`), damit Mega-Menü und Kapitelblättern nicht mit vier weiteren Einträgen überladen werden.
+`[R-WISS-LERN-DET]` sind bewusst **keine** Navigationsknoten. Die vier Detailseiten entstehen über `entries()` aus `LEARNING_PATHS` (`[D-LEARN]`); Menü und Sitemap holen sie sich über `entriesOf()` aus `[C-NAVROWS]`.
 
-### Redirects
+### Weiterleitungen
 
-| alt | neu | Mechanismus |
-|---|---|---|
-| `/spektrum/ionosphaere/` | `/wissen/wellenausbreitung/ionosphaere/` | `redirect(308)` — Umzug unter Wellenausbreitung (E2) |
-| `/spektrum/daempfung/` | `/wissen/wellenausbreitung/daempfung/` | `redirect(308)` — Umzug unter Wellenausbreitung (E2) |
-| `/spektrum/explorer/` | `/spektrum/` | `redirect(308)` — der Explorer ist im Dashboard aufgegangen |
-| `/wissen/frequenzbaender/` | `/datenbanken/frequenzbaender/` | `redirect(308)` — Umzug in den Datenbank-Bereich |
+Alle acht antworten mit `redirect(308)` in `+page.ts`. Die ID links steht für die alte Adresse.
+
+| ID | alt | neu | Grund |
+|---|---|---|---|
+| `[R-SPEK-ION]` | `/spektrum/ionosphaere/` | `/wissen/wellenausbreitung/ionosphaere/` | Umzug, September 2026 |
+| `[R-SPEK-DAEMPF]` | `/spektrum/daempfung/` | `/wissen/wellenausbreitung/daempfung/` | Umzug, September 2026 |
+| `[R-SPEK-EXP]` | `/spektrum/explorer/` | `/spektrum/` | im Spektrum aufgegangen |
+| `[R-WISS-FREQ]` | `/wissen/frequenzbaender/` | `/datenbanken/frequenzbaender/` | Umzug in die Datenbanken |
+| `[R-SPEK-APP]` | `/spektrum/anwendungen/` | `/datenbanken/funkdienste/` | zusammengeführt, Dezember 2026 |
+| `[R-SPEK-POW]` | `/spektrum/sendeleistungen/` | `/datenbanken/funkdienste/` | zusammengeführt, Dezember 2026 |
+| `[R-KONV]` | `/konverter/` | `/rechner/` | Bereichsseite mit nur einem Eintrag entfallen |
+| `[R-SERV]` | `/service/` | `/service/quellen/` | Bereichsseite entfallen, Ziele stehen in der Fußzeile |
 
 ### Was zeigen die Seiten?
 
-**`[R-SPEK]` Spektrum-Dashboard** — Kernseite: `[C-SPECTRUM]`, `[C-FREQCONV]`, `[C-POWCONV]`, `[C-RANGE]`, `[C-BANDSIDE]`, `[C-RELTOP]`. Klick auf ein Band setzt die Frequenz für **alle** Werkzeuge (seit E3 auch für den Frequenzkonverter).
+**`[R-SPEK]` Spektrum** — die Kernseite, von oben nach unten:
 
-Aufbau seit Welle 7 (von oben nach unten): `h1` „Elektromagnetisches Spektrum", ein `sr-only`-Hinweis zum Bandklick, dann **direkt** `[C-SPECTRUM]` — ohne Kartenrahmen, ohne Zwischenüberschrift und ohne Beschreibungsabsatz. Darunter das zweispaltige Raster (ab 64 rem 55/45): links die Werkzeugspalte `[C-FREQCONV]`, `[C-POWCONV]`, `[C-RANGE]`, rechts `[C-BANDSIDE]` (ohne Frequenz nur eine einzeilige Aufforderung statt eines großen Platzhalters). Abgeschlossen wird die Seite von einer einzeiligen Weiter-Zeile mit den Unterseiten aus `getHubChildren('/spektrum/')` und `[C-RELTOP]`. Die früheren Grundlagen-Kacheln und Linkkarten sind entfallen; Abstände durchgehend 0,75 rem.
+1. `[C-SPECTRUM]` über die volle Breite
+2. „Umrechnen": `[C-FREQCONV]`, `[C-POWCONV]` und `[C-RANGE]` nebeneinander
+3. „Bandtafel": `[C-BANDINFO]` mit allen Namen der Frequenz, daneben Kennwerte `[C-BANDFACTS]` und Anwendungen `[C-BANDAPPS]` des gewählten Bandes
+4. `[C-RELTOP]`
 
-**`[R-HOME]` Portalseite** — Einstieg unter `/` (E1): `h1` mit einem Satz Lead (kein `[C-HERO]` mehr), Suchfeld über die volle Breite (öffnet die Command-Palette über `layout/searchDialog.svelte.ts`), die fünf Bereiche aus `NAV_GROUPS` als Linkzeilen `[C-PORTAREAS]`, „Interaktiv lernen" und „Werkzeuge" als Definitionslisten `[C-PORTTILES]`, die Lernpfade als Liste `[C-PORTPATHS]` und ein einzeiliger Fußtext zu Quellen und Haftungsausschluss. **Keine Kacheln** — alles sind dichte Listen mit 1-px-Trennlinien. Kein zweites Dashboard — `[R-SPEK]` bleibt unverändert.
+Alle Werkzeuge teilen sich eine Frequenz. `?f=<Hertz>` setzt den Startwert, sonst gelten 100 MHz.
 
-**Hub-Seiten** (`[R-RECH]`, `[R-KONV]`, `[R-WISS]`, `[R-DB]`, `[R-SERV]`, `[R-WISS-FUNK]`, `[R-WISS-GRUND]`, `[R-WISS-RAD]`) — **Linklisten** aus `getHubChildren()`: `[C-HUBLIST]` rendert Name und Beschreibung je Zeile, getrennt durch 1-px-Linien, ab 64 rem zweispaltig. Die Einträge stammen direkt aus `[D-NAV]` und laufen nie auseinander. `[R-WISS]` ergänzt eine Schnellreferenz aus vier Datenblatt-Tabellen, `[R-WISS-GRUND]` eine nummerierte Schrittliste, `[R-WISS-RAD]` Lernziele und Einordnung.
+**`[R-HOME]` Startseite** — `h1` mit einem Satz und dem Suchfeld `[C-PORTSEARCH]`, darunter der Spektrumstreifen `[C-PORTSPEC]`, die Bereiche `[C-PORTAREAS]` und die Lernpfade `[C-PORTPATHS]`. Jede Seite steht genau einmal.
 
-**Rechnerseiten** — jeweils `[C-HERO]` + Rechnerkomponente + `[C-RELTOP]`. Der Rechner hält seinen Zustand in der URL (`?f=…`), siehe `[U-URL]`.
+**`[R-DB-DIENST]` Funkanwendungen** — ersetzt drei frühere Seiten: die Datenbank der Anwendungen, „Anwendungen im Spektrum" und „Sendeleistungen". Ein Diagramm zeigt jede Anwendung als Balken über ihrem Frequenzbereich, auf der Höhe ihrer Leistung. Die Liste darunter folgt demselben Filter. Bausteine: `[C-APPDB]`.
 
-**Wissen-Kapitel** — Inhalt liegt als Daten in `src/lib/content`. Die meisten Kapitel rendern ihn vollständig über `[C-ARTLAY]` im **Datenbetrieb** (die Routendatei ist zweistellig kurz); `[R-WISS-MOD]`, `[R-WISS-ANT]` und die Funktechnik-Kapitel mit eigenen Fachwidgets nutzen den **Markup-Betrieb**, weil sie ihre Widgets frei zwischen den Abschnitten platzieren. Registrierte Widgets kommen über ihre ID aus `[C-WIDGREG]` und sind per `?w=<id>` direkt verlinkbar.
+**Bereichsseiten** (`[R-RECH]`, `[R-WISS]`, `[R-WISS-FUNK]`, `[R-DB]`) — `[C-HUBPAGE]` mit den Einträgen aus `getHubChildren()`. `[R-DB]` ergänzt die Schnellreferenz `[C-QUICKREF]`. `[R-WISS-GRUND]` und `[R-WISS-RAD]` sind Kapitelübersichten mit eigenem Text aus `src/lib/content`.
+
+**Rechnerseiten** — eine Komponente auf dem Gerüst `[C-CALCSHELL]` und `[C-RELTOP]`. Der Rechner hält seinen Zustand in der URL (`?f=…`), siehe `[U-URL]`.
+
+**Wissen-Kapitel** — der Inhalt liegt als Daten in `src/lib/content`, `[C-ARTLAY]` rendert ihn im Artikelraster. Zwei Betriebsarten:
+
+- **Datenbetrieb:** Die Routendatei übergibt nur den Artikel.
+- **Markup-Betrieb:** `[R-WISS-MOD]`, `[R-WISS-ANT]` und die Funktechnik-Kapitel setzen ihre Fachbausteine selbst zwischen die Abschnitte.
 
 **Datenbank-Seiten** — Tabelle plus Filter; die Daten kommen unverändert aus `src/lib/data`.
 
-**`[R-SUCHE]` Ergebnisseite** — liest `?q=` clientseitig, gruppiert alle Treffer nach Typ, bietet Filter-Chips mit Zählern, den Frequenz-Modus und Vorschläge für den Nulltrefferfall.
+**`[R-SUCHE]` Ergebnisseite** — liest `?q=` clientseitig, gruppiert alle Treffer nach Typ und bietet Filter mit Zählern, den Frequenz-Modus und Vorschläge für den Nulltrefferfall.
 
 ---
 
 ## Komponenten
 
 Alle Komponenten liegen unter `src/lib/components/`. Pfadangaben sind relativ dazu.
-Regel: **max. 300 Zeilen** je Komponente; Logik wandert in eine gleichnamige `.svelte.ts` bzw. `.ts`.
+Regel: **max. 300 Zeilen** je Komponente; Logik wandert in eine `.svelte.ts` bzw. `.ts` daneben.
 
-### Spektrum (12 Komponenten + 6 Logikmodule)
+### Spektrum (`spectrum/`)
 
-Die Bausteine der Kernseite. Liegen aus historischen Gründen direkt in `components/`.
+Die Bausteine der Kernseite, mitgeschützt mit `[C-SPECTRUM]`.
 
-- **`[C-SPECTRUM]`** — `SpectrumOverview.svelte` — **geschützt**
-  Vollständiges EM-Spektrum (ELF–Gamma), logarithmisch, mit Zoom/Pan, Reihen für ITU/IEEE/NATO/Zivil und Marker. Seit dem Kern-Refactor nur noch Bühne und Komposition.
-  Props: `frequencyHz?`, `showLabels?`, `onBandClick?`, `selectedBandId?`
-- **`[C-SPECWAVEAX]`** — `SpectrumWavelengthAxis.svelte` — obere Wellenlängenachse und vertikale Gitterlinien.
-- **`[C-SPECROWS]`** — `SpectrumRows.svelte` — Bandreihen als `rect`-Elemente mit Tooltip-/Klick-Handlern und `aria-label`.
-- **`[C-SPECMARK]`** — `SpectrumMarker.svelte` — Markerlinie und Markerpunkte zur aktuellen Frequenz.
-- **`[C-SPECFREQAX]`** — `SpectrumFrequencyAxis.svelte` — untere Frequenzachse mit dualer λ-Beschriftung.
-- **`[C-SPECSTATE]`** — `spectrumState.svelte.ts` — nur noch `$state`/`$derived` und Handler; ruft die reinen Funktionen der folgenden vier Module auf und re-exportiert deren öffentliche API unverändert.
-- **`[C-SPECZOOM]`** — `spectrumZoom.ts` — Log-Domäne, `zoomedDomain`, `panOffsetKeepingCenter/Stepped/CenteredOn`, `frequencyTicks`, `wavelengthTicks`, `MIN_ZOOM`/`MAX_ZOOM`.
-- **`[C-SPECBANDS]`** — `spectrumBands.ts` — `EXTENDED_EM_BANDS`, Reihenfolge/Beschriftung der Reihen, `calcBandRect`, `bandRects`, `rowY`, Layoutmaße, Farbverlauf des sichtbaren Lichts.
-- **`[C-SPECCURLOGIC]`** — `spectrumCursor.svelte.ts` — `createSpectrumCursor({ xScale, innerWidth })`: Mausposition → Frequenz → Etiketten.
-- **`[C-SPECFMT]`** — `spectrumFormat.ts` — Kurzformate der Achsen (Einheitenleitern EHz…fm, deutsche Ziffern über `formatFixed`).
-- **`[C-SPECCTRL]`** — `SpectrumControls.svelte` — Bedienleiste (Reihen, Ansicht, Zoom, Sprünge).
-- **`[C-SPECCUR]`** — `SpectrumCursor.svelte` — Fadenkreuz mit Frequenz- und Wellenlängenetikett.
-- **`[C-SPECLEG]`** — `SpectrumLegend.svelte` — Legende der Bandreihen.
-- **`[C-SPECTIP]`** — `SpectrumTooltip.svelte` — Tooltip am Band.
-- **`[C-BANDSIDE]`** — `BandDetailSidebar.svelte` · Logik `bandDetail.ts`
-  Seitenleiste zum gewählten Band: Grenzen, Wellenlänge, Ausbreitung, Dienste, Anwendungen.
-  Props: `frequencyHz?`, `selectedBand?`
-- **`[C-BANDSERV]`** — `BandServiceList.svelte` — Dienste- und Anwendungsliste der Seitenleiste.
-- **`[C-BANDTAGS]`** — `BandTagGroups.svelte` — Bandbezeichnungen (ITU/IEEE/NATO/Zivil) als Etikettengruppen.
-- **`[C-BANDLOGIC]`** — `bandDetail.ts` — Aufbereitung der Banddaten (ohne DOM, getestet in `[T-BANDDET]`).
+- **`[C-SPECTRUM]`** — `spectrum/SpectrumOverview.svelte` — **geschützt**
+  Vollständiges Spektrum von 3 Hz bis 30 ZHz: Ablesung, Bedienleiste, Diagramm. Die Frequenz lässt sich im Diagramm ziehen.
+  Props: `frequencyHz` (`$bindable`), `onchoose?`
+- **`[C-SPECFIG]`** — `spectrum/SpectrumFigure.svelte` — das Diagramm mit den Reihen ITU, IEEE, NATO, Funkdienste und Ausbreitung. Props: `frequencyHz` (`$bindable`), `view`, `onchoose?`
+- **`[C-SPECCTRL]`** — `spectrum/SpectrumControls.svelte` — Reihen ein- und ausblenden, Ausschnitt wählen, zoomen.
+- **`[C-SPECREAD]`** — `spectrum/SpectrumReadout.svelte` — Ablesung über dem Diagramm: Frequenz, Wellenlänge, Band.
+- **`[C-SPECSTRIP]`** — `spectrum/SpectrumStrip.svelte` · `stripLayout.ts` — Übersichtsstreifen des ganzen Spektrums. Derselbe Streifen steht auf Startseite, Spektrum und Frequenzrechner.
+- **`[C-IEEEROW]`** — `spectrum/IeeeRow.svelte` — Reihe der IEEE-Bänder mit Hinweis unter 3 MHz. Verwendet im Übersichtsstreifen und im Diagramm der Funkanwendungen.
+- **`[C-SPECPLACE]`** — `spectrum/SpectrumPlace.svelte` — Lage einer Frequenz auf dem Streifen, ohne Bedienung. Props: `frequencyHz`
+- **`[C-SPECPROP]`** — `spectrum/PropagationRow.svelte` — Reihe der Ausbreitungsarten.
+- **`[C-BANDFACTS]`** — `spectrum/BandFacts.svelte` — Kennwerte des gewählten Bandes. Props: `frequencyHz`, `band`
+- **`[C-BANDAPPS]`** — `spectrum/BandApplications.svelte` — Anwendungen im gewählten Band. Props: `band`, `frequencyHz`
+- **`[C-SPECSTATE]`** — `spectrum/spectrumView.svelte.ts` — `SpectrumView`: Ausschnitt, sichtbare Reihen, Zoom (`zoomAround()`).
+- **`[C-SPECDATA]`** — `spectrum/spectrumData.ts` — Reihen, Vorgaben für den Ausschnitt und Nachschlagen: `bandsAt()`, `mainBand()`, `bandHeading()`.
+- **`[C-SPECLAYOUT]`** — `spectrum/figureLayout.ts` — Höhen der Reihen, Treffer unter dem Zeiger, Hinweistexte.
+- **`[C-SPECBANDS]`** — `spectrumBands.ts` — `EXTENDED_EM_BANDS` und der Farbverlauf des sichtbaren Lichts.
 
-### Layout (8 Komponenten + 3 Logikmodule)
+### Funkanwendungen (`applications/`)
 
-- **`[C-HEADER]`** — `layout/Header.svelte` — Kopfzeile: Logo, Mega-Menü-Auslöser, `[C-SEARCHTRIG]`, `[C-THEME]`, `[C-MOBILE]`. Props: `onsearch`
-- **`[C-MEGA]`** — `layout/MegaMenu.svelte` — Aufklappmenü einer `NavGroup` aus `[D-NAV]`. Props: `group`, `open`, `onclose`
-- **`[C-MOBILE]`** — `layout/MobileMenu.svelte` — Schublade für schmale Viewports. Props: `open`, `close`, `onsearch`
-- **`[C-MOBILEGRP]`** — `layout/MobileMenuGroup.svelte` — aufklappbare Gruppe innerhalb der Schublade.
+- **`[C-APPDB]`** — `applications/ApplicationExplorer.svelte` — Bedienung, Diagramm und Liste von `[R-DB-DIENST]`. Props: `view`
+- **`[C-APPCTRL]`** — `applications/ApplicationControls.svelte` — Suche, Kategorie, Ausschnitt.
+- **`[C-APPFIG]`** — `applications/ApplicationFigure.svelte` — Balken über Frequenz und Leistung; Zustand `applicationScene.svelte.ts`, Lage der Balken `applicationLayout.ts`.
+- **`[C-APPLIST]`** — `applications/ApplicationList.svelte` — sortierbare Liste. Props: `view`, `onshow`
+- **`[C-APPPANEL]`** — `applications/ApplicationFacts.svelte` — Angaben zu einem Eintrag; Texte aus `applicationText.ts`. Props: `entry`, `onshow`, `onclose`, `onlist`
+- **`[C-APPKEY]`** — `applications/PowerKey.svelte` · `applications/PowerShape.svelte` — Zeichenerklärung der drei Balkenformen.
+- **`[C-APPLOGIC]`** — `applications/applicationView.svelte.ts` (`ApplicationView`, liest und schreibt die URL) · `applications/applicationModel.ts` (Leistung lesen, suchen, sortieren)
+
+Die Form des Balkens sagt, was die Leistung bedeutet:
+
+- **gefüllt:** abgestrahlte Leistung
+- **offen:** Leistung am Sender, ohne Antenne
+- **schraffiert oder gestrichelt:** Wert wird noch geprüft (Feld `pruefung`)
+
+### Zeichenbausteine (`plot/`)
+
+Gemeinsame Bausteine aller Diagramme und Szenen. Import über `$lib/components/plot`. Regeln, Props und Beispiele stehen in **`src/lib/components/plot/README.md`**.
+
+| ID | Datei | Zweck |
+|---|---|---|
+| `[C-PLOT]` | `plot/Plot.svelte` · `frame.svelte.ts` | SVG in echten CSS-Pixeln; `plotFrame()` rechnet Breite, Höhe und Ränder |
+| `[C-STAGE]` | `plot/Stage.svelte` | gemeinsamer Aufbau von `[C-CHARTFRAME]` und `[C-WIDGFRAME]`; nicht direkt verwenden |
+| `[C-AXIS]` | `plot/Axis.svelte` · `plot/FrequencyAxis.svelte` · `ticks.ts` | Achsen mit Gitter; Frequenzachse mit Wellenlänge |
+| `[C-SERIES]` | `plot/Series.svelte` · `plot/Marks.svelte` | Kurven und benannte Punkte |
+| `[C-CURSOR]` | `plot/Cursor.svelte` · `plot/Threshold.svelte` · `plot/Dimension.svelte` · `pointerValue.ts` | eingestellter Wert, Schwelle, Maßlinie |
+| `[C-BANDROW]` | `plot/BandRow.svelte` · `plot/LaneRow.svelte` · `lanes.ts` | Bänder in einer Reihe oder in Spuren |
+| `[C-OVERVIEW]` | `plot/Overview.svelte` · `plot/WindowHandle.svelte` · `domainWindow.ts` | Übersicht mit verschiebbarem Ausschnitt |
+| `[C-LABEL]` | `plot/Label.svelte` · `plot/Tooltip.svelte` · `labels.ts` · `measureText.svelte.ts` | Beschriftung ohne Überlappung, Formelzeichen mit Tiefstellung |
+| `[C-PLOTFMT]` | `plot/format.ts` | Kurzformate: `shortFrequency()`, `shortLength()`, `shortPower()`, `shortNumber()` |
+| `[C-PLOTCOL]` | `plot/colors.ts` | `MARKER`, `SERIES`, `REST`, `orderedColors()` |
+
+### Layout (`layout/`)
+
+Der Kopf besteht aus zwei flachen Zeilen von zusammen 80 px und bleibt beim Rollen stehen. Zeile 1 zeigt die vier Bereiche, Zeile 2 die Seiten des aktuellen Bereichs.
+
+- **`[C-HEADER]`** — `layout/Header.svelte` — setzt die Zeilen zusammen. Props: `onsearch`
+- **`[C-HEADERROW]`** — `layout/HeaderRow.svelte` — Zeile 1: Name, Bereiche aus `NAV_AREAS`, „Alle Seiten", `[C-SEARCHTRIG]`, `[C-THEME]`.
+- **`[C-SECTIONROW]`** — `layout/SectionRow.svelte` — Zeile 2: Seiten des Bereichs, in einem Kapitel dessen Unterseiten, dazu `[C-SECTIONSMENU]`.
+- **`[C-SECTIONSMENU]`** — `layout/SectionsMenu.svelte` · `pageSections.svelte.ts` — „Auf dieser Seite": Abschnitte der Seite, der aktuelle ist markiert.
+- **`[C-PATHROW]`** — `layout/PathRow.svelte` — ersetzt Zeile 2, solange ein Lernpfad aktiv ist **und** die Seite zu ihm gehört: Schritt, Lernziel, Zurück, Weiter, Erledigt, Verlassen.
+- **`[C-ALLPAGES]`** — `layout/AllPages.svelte` — Tafel „Alle Seiten", auf schmalen Schirmen das ganze Menü. Props: `open`, `pathname`
+- **`[C-NAVROWS]`** — `layout/navRows.ts` — `entriesOf()`, `sectionRow()`, `areaCurrent()`: welche Einträge in welcher Zeile stehen.
+- **`[C-HEADERLOGIC]`** — `layout/headerLogic.svelte.ts` — `HeaderSheets` (höchstens ein Blatt offen), Tastatur- und Fokusführung.
 - **`[C-PALETTE]`** — `layout/CommandPalette.svelte`
-  Command-Palette (Strg/⌘ + K): Volltextsuche über Seiten, Widgets, Bänder, Dienste, Sender und Glossar, dazu ein Frequenz-Modus („2,4 GHz" → passende Bänder, Dienste, Rechner-Deep-Links) und am Ende „Alle Ergebnisse zeigen →" auf `[R-SUCHE]`.
+  Command-Palette (Strg/⌘ + K): Suche über Seiten, Widgets, Bänder, Dienste, Sender und Glossar. Dazu ein Frequenz-Modus („2,4 GHz" ergibt passende Bänder, Dienste und Rechner) und der Weg zu allen Treffern auf `[R-SUCHE]`.
   Props: `open` (`$bindable`)
-- **`[C-CMDLOGIC]`** — `layout/commandPalette.svelte.ts` — Trefferaufbereitung, Frequenzaktionen, Deep-Link-Ziele, `allResultsItem()`.
-- **`[C-SEARCHDLG]`** — `layout/searchDialog.svelte.ts` — gemeinsamer Öffnungszustand der Palette (Header, Portal-Suchfeld, Tastenkürzel).
-- **`[C-SEARCHTRIG]`** — `layout/SearchTrigger.svelte` — Schaltfläche/Feld, das die Palette öffnet. Props: `onopen`, `compact?`
+- **`[C-CMDLOGIC]`** — `layout/commandPaletteLogic.svelte.ts` — Trefferaufbereitung, Frequenzaktionen, Deep-Link-Ziele, zuletzt Gewähltes.
+- **`[C-SEARCHDLG]`** — `layout/searchDialog.svelte.ts` — gemeinsamer Öffnungszustand der Palette.
+- **`[C-SEARCHTRIG]`** — `layout/SearchTrigger.svelte` — Schaltfläche, die die Palette öffnet. Props: `onopen`
 - **`[C-THEME]`** — `layout/ThemeToggle.svelte` — hell / dunkel / System, Präferenz in `localStorage`.
-- **`[C-FOOTER]`** — `layout/Footer.svelte` — Fußzeile.
-- **`[C-HEADERLOGIC]`** — `layout/header.svelte.ts` — DOM-nahe Helfer des Kopfbereichs: `isActiveGroup()`, `focusLeaves()`, `watchDesktopWidth()`, `columnOf()`, `megaMenuKeydown()` (Pfeil-, Spalten- und Escape-Navigation).
+- **`[C-FOOTER]`** — `layout/Footer.svelte` — Fußzeile mit `FOOTER_NODES`.
 
-### UI-Bibliothek (26 Komponenten + 3 Module)
+Brotkrümel gibt es nicht mehr sichtbar. Suchmaschinen bekommen sie weiter als JSON-LD aus `[C-META]`.
+
+### UI-Bibliothek (`ui/`)
 
 Die Bausteine des Design-Systems. Details, Props-Tabellen und Beispiele: **`STYLE_GUIDE.md`**.
 Regel: Diese Komponenten verwenden **nur Tokens**, keine festen Farbwerte.
@@ -192,120 +253,117 @@ Regel: Diese Komponenten verwenden **nur Tokens**, keine festen Farbwerte.
 | `[C-ICONS]` | `ui/icons.ts` | Icon-Katalog (Pfaddaten), Typ `IconName` | — |
 | `[C-BTN]` | `ui/Button.svelte` | Schaltfläche oder Link | `variant?`, `size?`, `href?`, `icon?`, `iconOnly?`, `pressed?`, `loading?` |
 | `[C-BADGE]` | `ui/Badge.svelte` | Statusetikett | `tone?`, `variant?`, `dot?`, `icon?` |
-| `[C-CARD]` | `ui/Card.svelte` | flache Karte (1-px-Linie, kein Schatten; verschachtelt rahmenlos), optional verlinkt | `title?`, `subtitle?`, `href?`, `icon?`, `tone?`, `muted?` |
+| `[C-MATHTEXT]` | `ui/MathText.svelte` | Text mit tiefgestellten Formelzeichen aus `[U-SUBSCRIPT]` | `text` |
 | `[C-SECHEAD]` | `ui/SectionHeader.svelte` | Abschnittsüberschrift mit Anker | `title`, `level?`, `id?`, `eyebrow?`, `description?` |
 | `[C-CALLOUT]` | `ui/Callout.svelte` | Hinweis-, Warn-, Formelkasten | `tone?`, `title?`, `source?`, `collapsible?` |
 | `[C-SELECT]` | `ui/Select.svelte` | Auswahlfeld | `label?`, `value`, `options`, `error?`, `onchange?` |
 | `[C-SLIDER]` | `ui/Slider.svelte` | Schieberegler, linear oder logarithmisch | `label`, `value`, `min`, `max`, `scale?`, `format?` |
 | `[C-NUMIN]` | `ui/NumberInput.svelte` | Zahlenfeld mit Einheitenwahl, Regler und Presets | `label`, `value`, `unit?`, `units?`, `min?`, `max?`, `slider?`, `presets?` |
-| `[C-NUMLOGIC]` | `ui/numberInput.svelte.ts` | Parsen (Komma **und** Punkt), Skalen, `pickBestUnit()`, Grenzwertprüfung | — |
+| `[C-NUMLOGIC]` | `ui/numberInputLogic.svelte.ts` | Parsen (Komma **und** Punkt), Skalen, `pickBestUnit()`, Grenzwertprüfung | — |
 | `[C-NUMPRESET]` | `ui/NumberInputPresets.svelte` | Preset-Chips innerhalb von `[C-NUMIN]` | `presets`, `value`, `onselect` |
 | `[C-TABS]` | `ui/Tabs.svelte` | Reiterleiste mit Panel-Snippet | `tabs`, `active`, `panel`, `variant?` |
 | `[C-RESULT]` | `ui/ResultCard.svelte` | Ergebnisanzeige mit Kopierfunktion | `label`, `value`, `unit?`, `tone?`, `emphasis?`, `copyable?` |
 | `[C-FORMULA]` | `ui/FormulaBlock.svelte` | Formel als Unicode oder MathML, mit Zeichenlegende | `formula?`, `math?`, `alt?`, `variables?` |
 | `[C-HERO]` | `ui/PageHero.svelte` | Seitenkopf: `h1`, eine Zeile Lead, kleine Meta-Zeile — `kicker`, `icon`, `badge` und Aktionen bleiben als Props gültig, aber wirkungslos | `title`, `lead?`, `meta?` |
-| `[C-TOC]` | `ui/TableOfContents.svelte` | Sticky-Inhaltsverzeichnis mit Scrollspy | `items`, `sticky?`, `compactBelow?` |
+| `[C-TOC]` | `ui/TableOfContents.svelte` | nummerierter Inhalt am Kapitelanfang; beim Lesen übernimmt `[C-SECTIONSMENU]` | `items`, `title?` |
 | `[C-GOALS]` | `ui/LearningGoals.svelte` | Lernziel-Block eines Kapitels | `goals`, `title?`, `level?` |
-| `[C-RELLINK]` | `ui/RelatedLinks.svelte` | Freie Linkliste mit Trennlinien (keine Karten; `layout`/`columns` wirkungslos) | `items`, `layout?`, `columns?` |
 | `[C-RELTOP]` | `ui/RelatedTopics.svelte` | „Verwandte Themen" aus `[D-REL]` — kein Handpflege-Markup | `href`, `title?`, `max?` |
-| `[C-BREAD]` | `ui/Breadcrumb.svelte` | Brotkrümel aus `getBreadcrumbs()`, Startknoten ist `/` | `currentPath` |
 | `[C-META]` | `ui/Metadata.svelte` | Einzige Stelle für `<head>`: Titel, Description, canonical, og/twitter, JSON-LD-Breadcrumbs | `title?`, `description?`, `image?` |
 | `[C-TOOLTIP]` | `ui/InfoTooltip.svelte` | Begriffserklärung aus `[D-EXPLAIN]` | `title`, `short`, `detailed?` |
-| `[C-GLOSSTERM]` | `ui/GlossaryTerm.svelte` | Abbr-artiger Link auf einen Glossarbegriff (`[D-GLOSS]`), Kurzdefinition als Titel — angelegt, bewusst noch nirgends eingebaut | `id`, `label?` |
-| `[C-PROPMODE]` | `ui/PropagationModeIndicator.svelte` | Badge „Bodenwelle / Raumwelle / Sichtverbindung" | `frequencyHz`, `showLabel?` |
 | `[C-TXDB]` | `ui/TransmitterDatabase.svelte` | Senderdatenbank: Suche, Filter, Sortierung | `onSelectFrequency?` |
 | `[C-TXFILT]` | `ui/TransmitterFilters.svelte` | Filterleiste zu `[C-TXDB]` | `query`, `group`, `subtype`, `sortKey`, … |
 | `[C-TXDET]` | `ui/TransmitterDetails.svelte` | Detailkarte eines Senders | `transmitter`, `onclose` |
-| `[C-TXLOGIC]` | `ui/transmitterDatabase.svelte.ts` | Filter- und Sortierlogik (testbar, ohne DOM) | — |
+| `[C-TXLOGIC]` | `ui/transmitterDatabaseLogic.svelte.ts` | Filter- und Sortierlogik (testbar, ohne DOM) | — |
 
-### Rechner (28 Komponenten + 10 Logikmodule)
+### Rechner (`calculators/`)
 
-Jeder Rechner besteht aus einer schlanken Hauptkomponente, Eingabe-/Ergebnis-Unterkomponenten und einem Logikmodul `<name>.svelte.ts`, das Parameter-Spezifikation (`*_PARAMS`), Presets, Grenzwerte und die reine Rechenkette enthält. Die Logikmodule sind ohne DOM testbar.
+Alle neun Rechner stehen auf demselben Gerüst `[C-CALCSHELL]` und haben dazu ein Logikmodul `<name>.svelte.ts`, das Parameter-Spezifikation (`*_PARAMS`), Presets, Grenzwerte und die reine Rechenkette enthält. Die Logikmodule sind ohne DOM testbar.
+
+- **`[C-CALCSHELL]`** — `calculators/CalculatorShell.svelte` — Titel (Name aus `NAV_TREE`), Vorgaben, Ergebnisleiste `CalculatorResult`, Eingaben links, Diagramm rechts, Zusatzabschnitte, Formel und Verweise `CalculatorFormula`.
+  Props: `href`, `state`, `result`, `verdict?`, `readings`, `notice?`, `about`, `formulas`, `quantities`, `source` · Snippets: `presets`, `inputs`, `chart`, `children`
+- **`[C-CALCSTATE]`** — `calculators/calculatorState.svelte.ts` — `CalculatorState(*_PARAMS)`: Werte in der URL, `apply()`, `reset()`, `generation`
+- **`[C-CALCFIELD]`** — Eingaben des Gerüsts, alle in `calculators/`: `CalculatorField` (Regler, Zahlenfeld, Einheit), `CalculatorChoice`, `CalculatorToggle` und `CalculatorGroup`; `CalculatorSection` für Zusatzabschnitte mit eigenen Eingaben
 
 - **`[C-FSPL]`** — `calculators/FSPLCalculator.svelte` · Logik `fspl.svelte.ts`
   Freiraumdämpfung; Diagramm `[C-FSPLCHART]` mit Mehrfrequenz-Vergleich.
-  Props: `height?` · URL: `?f` (Hz), `?d` (m), `?multi`
+  URL: `?f` (Hz), `?d` (m), `?multi`
 - **`[C-LINKBUDGET]`** — `calculators/LinkBudgetCalculator.svelte` · Logik `linkBudget.svelte.ts`
-  Sender-, Pfad- und Empfängerabschnitt (`[C-LBTX]`, `[C-LBPATH]`, `[C-LBRX]`), Ergebnis `[C-LBRES]`, Visualisierung `[C-WATERFALL]`. Erde–Raum-Pfad mit Elevationswinkel.
+  Eingaben `[C-LBIN]`, Wetter `[C-LBATM]`, Bilanz `linkBudgetBalance.ts`, Wetterstufen `linkWeather.ts`, Pegelplan `[C-LEVELPLAN]`. Erde–Raum-Pfad mit Elevationswinkel.
   URL: `?pt,gt,lt,d,f,gr,lr,s,fade,misc,atm,path,el`
 - **`[C-RADAR]`** — `calculators/RadarRangeCalculator.svelte` · Logik `radarRange.svelte.ts`
-  Radargleichung mit Systemverlusten; Eingaben `[C-RADARIN]`, Ergebnisse `[C-RADAROUT]`, Impulsparameter `[C-RADARPULSE]` (Doppler, Auflösung, eindeutige Entfernung).
+  Radargleichung mit Systemverlusten; Eingaben `[C-RADARIN]`, Diagramm `[C-RADARCHART]`, Impulsparameter `[C-RADARPULSE]` (Doppler, Auflösung, eindeutige Entfernung).
   URL: `?f,pt,g,rcs,smin,l`
 - **`[C-CHANNEL]`** — `calculators/ChannelCapacityCalculator.svelte` · Logik `channelCapacity.svelte.ts`
-  Shannon-Hartley; Ergebnisse `[C-CAPRES]`, Diagramm `[C-SHANNON]`. URL: `?b` (Hz), `?snr` (dB)
+  Shannon-Hartley mit Vergleich der Modulationen; Diagramm `[C-SHANNON]`. URL: `?b` (Hz), `?snr` (dB)
 - **`[C-SKIN]`** — `calculators/SkinDepthCalculator.svelte` · Logik `skinDepth.svelte.ts`
-  Skin-Tiefe mit Gültigkeitsprüfung der Guter-Leiter-Näherung; Ergebnisse `[C-SKINRES]`, Diagramm `[C-SKINCHART]`. URL: `?f,sigma,eps`
+  Skin-Tiefe mit Gültigkeitsprüfung der Guter-Leiter-Näherung; Diagramm `[C-SKINCHART]`. URL: `?f,sigma,eps`
 - **`[C-FRESNEL]`** — `calculators/FresnelZoneCalculator.svelte` · Logik `fresnelZone.svelte.ts`
-  Fresnel-Radius, Hindernisfreiheit und Messerschneiden-Dämpfung; Diagramm `[C-FRESDIAG]`. URL: `?f,d,o`
+  Fresnel-Radius, Hindernisfreiheit und Messerschneiden-Dämpfung; Geländeschnitt `[C-FRESDIAG]`. URL: `?f,d,o,ha,ho,z2`
 - **`[C-ANTGAIN]`** — `calculators/AntennaGainCalculator.svelte` · Logik `antennaGain.svelte.ts`
-  Parabolgewinn, Halbwertsbreite, Wirkfläche, Fernfeldabstand, dBi ↔ dBd; Ergebnisse `[C-ANTGAINRES]`, Rissdarstellung `[C-ANTGAINDISH]`. URL: `?d,f,eta,g`
+  Parabolgewinn, Halbwertsbreite, Wirkfläche, Fernfeldabstand, dBi ↔ dBd; Richtdiagramm `[C-GAINPATTERN]`. URL: `?d,f,eta,g`
 - **`[C-HORIZON]`** — `calculators/RadioHorizonCalculator.svelte` · Logik `radioHorizon.svelte.ts`
-  Radiohorizont mit k-Faktor (Sub-/Standard-/Superrefraktion); Ergebnisse `[C-HORIZONRES]`, Erdkrümmungsskizze `[C-HORIZONDIAG]`. URL: `?h1,h2,k`
-- **`[C-DECIBEL]`** — `calculators/DecibelCalculator.svelte` · Logik `decibelCalculator.svelte.ts`
-  Verhältnisse (`[C-DBRATIO]`), Absolutpegel dBm/dBW/dBµV (`[C-DBLEVEL]`), sechsstufige Pegelkette (`[C-DBCHAIN]`) und Merkregeltabelle (`[C-DBMEMO]`). URL: `?c=20,-3,12,…`
+  Radiohorizont mit k-Faktor (Sub-/Standard-/Superrefraktion); Geländeschnitt `[C-HORIZONDIAG]`. URL: `?h1,h2,k`
+- **`[C-DECIBEL]`** — `calculators/DecibelCalculator.svelte` · Logik `decibelCalculatorLogic.svelte.ts`
+  Verhältnisse, Absolutpegel dBm/dBW/dBµV, sechsstufige Pegelkette (`[C-LEVELPLAN]`), Eingaben `[C-DBIN]` und Merkregeln `[C-DBMEMO]`. URL: `?l,z,r,c=20,-3,12,…`
 - **`[C-CALCACT]`** — `calculators/CalculatorActions.svelte` — „Link kopieren" und „Zurücksetzen". Props: `shareLink`, `canReset?`, `onreset`
-- **`[C-PRESETCHIP]`** — `calculators/PresetChips.svelte` · Logik `presetChips.svelte.ts` — Preset-Leiste. Props: `label`, `presets`, `value`, `onselect`
+- **`[C-PRESETCHIP]`** — `calculators/PresetChips.svelte` · Logik `presetChipsLogic.svelte.ts` — Preset-Leiste. Props: `label`, `presets`, `value`, `onselect`
 
-Unterkomponenten: `[C-LBTX]` `LinkBudgetTxSection`, `[C-LBPATH]` `LinkBudgetPathSection`, `[C-LBRX]` `LinkBudgetRxSection`, `[C-LBRES]` `LinkBudgetResults`, `[C-RADARIN]` `RadarRangeInputs`, `[C-RADAROUT]` `RadarRangeResults`, `[C-RADARPULSE]` `RadarPulseParameters`, `[C-CAPRES]` `ChannelCapacityResults`, `[C-SKINRES]` `SkinDepthResults`, `[C-ANTGAINRES]` `AntennaGainResults`, `[C-ANTGAINDISH]` `AntennaGainDish`, `[C-HORIZONRES]` `RadioHorizonResults`, `[C-HORIZONDIAG]` `RadioHorizonDiagram`, `[C-DBLEVEL]` `DecibelLevelSection`, `[C-DBRATIO]` `DecibelRatioSection`, `[C-DBCHAIN]` `DecibelChain`, `[C-DBMEMO]` `DecibelMemoTable`.
+Unterkomponenten: `[C-LBIN]` `LinkBudgetInputs`, `[C-LBATM]` `LinkBudgetAtmosphere`, `[C-RADARIN]` `RadarRangeInputs`, `[C-RADARPULSE]` `RadarPulseParameters`, `[C-DBIN]` `DecibelInputs`, `[C-DBMEMO]` `DecibelMemoTable`.
 
-### Konverter (9 Komponenten + 1 Logikmodul)
+### Konverter (`converters/`)
 
 - **`[C-FREQCONV]`** — `converters/FrequencyConverter.svelte` — **geschützt**
-  Frequenz ↔ Wellenlänge mit Presets und automatischer Einheitenwahl. Arbeitet seit E3 direkt auf dem `$bindable`-Prop; nur fremde Änderungen (Bandklick, Deep-Link) wechseln die Einheit über `pickBestUnit()`.
-  Props: `frequencyHz?` (`$bindable`)
-- **`[C-FREQPRESETS]`** — `converters/FrequencyPresets.svelte` — Schnellwahlleiste und Formel-Umschalter (Teil von `[C-FREQCONV]`, mitgeschützt).
-- **`[C-FREQFORMULA]`** — `converters/FrequencyFormula.svelte` — aufklappbarer Formelbereich mit c-Umschalter (mitgeschützt).
+  Frequenz ↔ Wellenlänge mit Vorgaben und automatischer Einheitenwahl. Arbeitet direkt auf dem `$bindable`-Prop; nur fremde Änderungen (Klick im Spektrum, Deep-Link) wechseln die Einheit über `pickBestUnit()`.
+  Props: `frequencyHz` (`$bindable`)
 - **`[C-POWCONV]`** — `converters/PowerConverter.svelte` — **geschützt**
-  W ↔ mW ↔ dBm ↔ dBW, gleiche Sync-Regel wie `[C-FREQCONV]`. Props: `powerWatt?` (`$bindable`)
+  Leistung in W und dBm, gleiche Regel für Einheiten wie `[C-FREQCONV]`. Props: `powerWatt` (`$bindable`)
 - **`[C-RANGE]`** — `converters/RangeCalculator.svelte` — **geschützt**
-  TX-Leistung + RX-Empfindlichkeit → theoretische Reichweite. Props: `frequencyHz`
-- **`[C-BANDINFO]`** — `converters/BandInfo.svelte` — **geschützt**, eingebunden auf `[R-KONV-FREQ]` (E0). Props: `frequencyHz?`
-- **`[C-ATMINPUT]`** — `converters/AtmosphericInputs.svelte` · Logik `atmosphericInputs.svelte.ts` — Reiter-Rahmen für die Atmosphärenparameter; schreibt `[S-ATMO]`.
-- **`[C-ATMTAB]`** — `converters/AtmosphericTab.svelte` — Temperatur, Druck, Wasserdampfdichte.
-- **`[C-PRECTAB]`** — `converters/PrecipitationTab.svelte` — Regen, Nebel, Schnee, Polarisation, Elevation.
+  Sendeleistung und Empfindlichkeit ergeben die theoretische Reichweite. Props: `frequencyHz`
+- **`[C-BANDINFO]`** — `converters/BandInfo.svelte` — **geschützt**
+  Alle Bandnamen einer Frequenz; auf `[R-SPEK]` wählbar, auf `[R-KONV-FREQ]` nur Anzeige. Props: `frequencyHz`, `currentId?`, `onchoose?`
+- **`[C-FIELDPAIR]`** — `converters/FieldPair.svelte` — Rahmen der Konverter: zwei gekoppelte Felder, Zusammenfassung, aufklappbare Details (mitgeschützt).
+- **`[C-UNITFIELD]`** — `converters/UnitField.svelte` — Zahlenfeld mit Einheit (mitgeschützt).
+- **`[C-ATMINPUT]`** — `converters/AtmosphericInputs.svelte` · Grenzen und Vorgaben `converters/atmosphericInputsLogic.svelte.ts` — Regen, Nebel, Schnee, Wasserdampf, Temperatur und Luftdruck ohne eigenen Rahmen; schreibt `[S-ATMO]`.
 
-### Charts & Visualisierungen (26 Komponenten + 8 Datenmodule)
+### Diagramme (`charts/`)
 
-`d3-scale` und `d3-shape` (kein `d3`-Metapaket, kein Chart.js) plus eigenes SVG. Alle Diagramme sitzen in `[C-CHARTFRAME]`, messen ihre Breite selbst und liefern eine `sr-only`-Datentabelle. Serienfarben kommen aus Tokens, nicht aus Hex-Werten. Die Datenaufbereitung liegt jeweils in einem `*Data.ts` neben der Komponente und ist ohne DOM testbar.
+`d3-scale` und `d3-shape` (kein `d3`-Metapaket, kein Chart.js), gezeichnet mit den Bausteinen aus `plot/`. Jedes Diagramm sitzt in `[C-CHARTFRAME]`. Die Datenaufbereitung liegt in einem Modul daneben und ist ohne DOM testbar.
 
 - **`[C-CHARTFRAME]`** — `charts/ChartFrame.svelte`
-  Rahmen für alle Diagramme, ohne Karte: Titel als kleine Caption, 1-px-Rahmen nur um die Zeichenfläche, Legende, horizontales Scrollen unter `minWidth`, Fußnote, Datentabelle für Screenreader.
-  Props: `title?`, `level?`, `description` (Pflicht), `width?` (`$bindable`), `minWidth?`, `legend?`, `dataTable?`, `footnote?`, `actions?`
-- **`[C-ATTEN]`** — `charts/AttenuationChart.svelte` · `attenuationChartData.ts`
-  Atmosphärische Dämpfung nach ITU-R P.676-13 (line-by-line), P.838-3, P.840. Legende `[C-ATTLEG]`, Tabelle `[C-ATTTAB]`, Tooltip `[C-ATTTIP]`.
-- **`[C-POWERDB]`** — `charts/PowerDbChart.svelte` · `powerDbData.ts`
-  Sendeleistung über Frequenz. Bedienung `[C-POWCTRL]`, Legende `[C-POWLEG]`, Tabelle `[C-POWTAB]`, Tooltip `[C-POWTIP]`.
-- **`[C-FSPLCHART]`** — `charts/FSPLChart.svelte` · `fsplChartData.ts` — FSPL über Distanz, optional mehrere Frequenzen.
-- **`[C-WATERFALL]`** — `charts/LinkBudgetWaterfall.svelte` · `waterfallData.ts` — Gewinne und Verluste entlang des Signalwegs.
-- **`[C-SHANNON]`** — `charts/ShannonLimitChart.svelte` — Shannon-Grenze über SNR.
-- **`[C-SKINCHART]`** — `charts/SkinDepthChart.svelte` — Skin-Tiefe über Frequenz je Medium.
-- **`[C-FRESDIAG]`** — `charts/FresnelZoneDiagram.svelte` — Schnitt durch die Fresnel-Zone mit Hindernis.
-- **`[C-APPOVER]`** — `charts/ApplicationOverlay.svelte` · `applicationOverlayData.ts` — Anwendungsbänder über dem Spektrum; Detailkarte `[C-APPDET]`.
-- **`[C-IONO]`** — `charts/IonosphericPropagation.svelte` · `ionosphericData.ts`
-  Ionosphärenschichten, MUF/LUF, Skip-Zone; Bühne `[C-IONOSCENE]`. Auch als Widget `ionospheric-propagation` registriert.
-- **`[C-WAVEPROP]`** — `charts/WavePropagationDiagram.svelte` · `wavePropagationData.ts`
-  Ausbreitungsmodi; Bedienung `[C-WPCTRL]`, Bühne `[C-WPSCENE]`, Pfade `[C-WPPATH]`, Legende `[C-WPLEG]`. Auch als Widget `wave-propagation-diagram` registriert.
-- **`[C-TIMELINE]`** — `charts/HistoricalTimeline.svelte` · `timelineData.ts` — Zeitleiste aller Meilensteine aus `[D-HIST]`; Detailpanel `[C-TIMEDET]`.
+  Rahmen für alle Diagramme, gebaut auf `[C-STAGE]`: Titel, Ablesung, Zeichenfläche, Regler, Fußnote, aufklappbare Wertetabelle.
+  Props: `description` (Pflicht), `title?`, `level?`, `interactive?`, `stacked?`, `footnote?` · Snippets: `readout`, `controls`, `dataTable`, `actions`.
+- **`[C-ATTEN]`** — `charts/AttenuationChart.svelte` · `charts/AttenuationPlot.svelte` · `charts/attenuationChartData.ts`
+  Atmosphärische Dämpfung nach ITU-R P.676-13 (line-by-line), P.838-3 und P.840. `AttenuationPlot` ist das gemeinsame Diagramm der Dämpfungsseite und des Widgets `attenuation-windows`; Tabelle `[C-ATTTAB]` `charts/AttenuationTable.svelte`.
+- **`[C-FSPLCHART]`** — `charts/FSPLChart.svelte` · `charts/fsplChartData.ts` — Freiraumdämpfung über der Entfernung, auf Wunsch für mehrere Frequenzen.
+- **`[C-LEVELPLAN]`** — `charts/LevelPlan.svelte` · `charts/levelPlan.ts` — Pegel entlang der Signalkette, breit `LevelPlanWide`, schmal `LevelPlanTall`, Wertetabelle `LevelPlanTable`; auch im Widget `decibel`.
+- **`[C-RADARCHART]`** — `charts/RadarRangeChart.svelte` · `charts/radarRangeData.ts` — Radarreichweite über der Sendeleistung; im Rechner und im Widget `radar-range`.
+- **`[C-SHANNON]`** — `charts/ShannonLimitChart.svelte` — Shannon-Grenze über dem Störabstand, Modulationen als Punkte.
+- **`[C-SKINCHART]`** — `charts/SkinDepthChart.svelte` — Skin-Tiefe über der Frequenz je Stoff, gestrichelt außerhalb der Näherung.
+- **`[C-GAINPATTERN]`** — `charts/GainPatternChart.svelte` — Gewinn eines Spiegels über dem Winkel mit Halbwertsbreite.
+- **`[C-FRESDIAG]`** — `charts/FresnelSection.svelte` — Fresnel-Zone im Geländeschnitt mit Erdkrümmung und Hindernis; auch im Widget `fresnel`.
+- **`[C-HORIZONDIAG]`** — `charts/HorizonSection.svelte` — Radiohorizont zweier Antennen. Beide Geländeschnitte zeichnen auf `charts/TerrainScene.svelte` · `charts/terrain.ts`.
+- **`[C-IONO]`** — `charts/IonosphericPropagation.svelte`, **`[C-WAVEPROP]`** — `charts/WavePropagationDiagram.svelte`
+  Dünne Hüllen um `[C-W-PROP]` mit anderer Startansicht. Bühnen: `charts/SkyWaveScene.svelte` und `charts/PropagationPaths.svelte`. Strahlengeometrie: `charts/skyWaveRays.ts`. Ionosphärenrechnung: `charts/ionosphericData.ts`.
+- **`[C-TIMELINE]`** — `charts/HistoricalTimeline.svelte` · `charts/timelineData.ts` — Zeitleiste aller Meilensteine aus `[D-HIST]`. Die Spuren zeichnet `charts/TimelineLanes.svelte`, auch für `[C-BOSTIME]` und `[C-MOBGEN]`.
+- **`[C-CURVENAMES]`** — `charts/CurveNames.svelte` · `charts/curveNames.ts` — setzt Kurvennamen neben die Kurve, wenn sich die Enden decken.
 
-Unterkomponenten: `[C-ATTLEG]` `AttenuationLegend`, `[C-ATTTAB]` `AttenuationTable`, `[C-ATTTIP]` `AttenuationTooltip`, `[C-POWCTRL]` `PowerDbControls`, `[C-POWLEG]` `PowerDbLegend`, `[C-POWTAB]` `PowerDbTable`, `[C-POWTIP]` `PowerDbTooltip`, `[C-APPDET]` `ApplicationDetails`, `[C-IONOSCENE]` `IonosphericScene`, `[C-WPCTRL]` `WavePropagationControls`, `[C-WPSCENE]` `WavePropagationScene`, `[C-WPPATH]` `WavePropagationPaths`, `[C-WPLEG]` `WavePropagationLegend`, `[C-TIMEDET]` `TimelineEventDetails`.
+### Funk & Fernmeldetechnik (`funk/`)
 
-### Funk & Fernmeldetechnik (26 Komponenten + 8 Logikmodule)
+Fachliche Bausteine der Kapitel unter `[R-WISS-FUNK]`. Szenen und Skalen nutzen die Bausteine aus `plot/`, Tabellen die Klasse `data-table`. Filter- und Skalenlogik liegt in Modulen und ist ohne DOM getestet.
 
-Fachliche Bausteine der Kapitel unter `[R-WISS-FUNK]` und der Funkdienst-Datenbank. Alle Balkendarstellungen sind **HTML/CSS statt SVG**: Die Segmente sind echte `<button>`-Elemente mit `aria-pressed` und vorgelesenem Frequenzbereich. Die Filter- und Skalenlogik liegt in `.svelte.ts`-Modulen und ist ohne DOM getestet.
-
-- **`[C-SERVBAR]`** — `funk/ServiceSpectrumBar.svelte` · `serviceSpectrum.svelte.ts`, `spectrumScale.svelte.ts` — Spektrumleiste der ITU-Funkdienste; Detailpanel `[C-SERVDET]`.
-- **`[C-AFUPLAN]`** — `funk/AmateurBandplan.svelte` · `amateurBandplan.svelte.ts` — Bandplan der 22 Amateurfunkbänder mit Betriebsartensegmenten, Klassenfilter, Leistungsgrenzen und Teilbereichen; Legende `[C-MODELEG]`.
-- **`[C-MOBGEN]`** — `funk/MobileGenerations.svelte` — 1G bis 6G als Vergleichskarten.
+- **`[C-SERVBAR]`** — `funk/ServiceSpectrumBar.svelte` · `serviceSpectrum.svelte.ts` — Spektrumleiste der ITU-Funkdienste; Detailpanel `[C-SERVDET]`.
+- **`[C-AFUPLAN]`** — `funk/AmateurBandplan.svelte` · `amateurBandplanLogic.svelte.ts` — Bandplan der 27 Amateurfunkbänder mit Betriebsartensegmenten, Klassenfilter, Leistungsgrenzen und Teilbereichen.
+- **`[C-MOBGEN]`** — `funk/MobileGenerations.svelte` — 1G bis 6G auf einer Zeitachse (weltweit, Deutschland) und als Kennwerttabelle.
 - **`[C-MOBTAB]`** — `funk/MobileBandTable.svelte` · `mobileBands.svelte.ts` — Bandtabelle mit Uplink/Downlink und Duplexart.
 - **`[C-DATARATE]`** — `funk/DataRateCalculator.svelte` — Datenrate aus Bandbreite, Modulation, MIMO-Strömen.
 - **`[C-CHANCONV]`** — `funk/ChannelConverter.svelte` · `broadcastChannels.svelte.ts` — Kanal ↔ Frequenz für DAB-Blöcke (mit Kennzeichnung „nicht in DE"), DVB-T2-Kanäle und UKW.
 - **`[C-SWTAB]`** — `funk/ShortwaveTable.svelte` — Kurzwellen-Rundfunkbänder.
 - **`[C-EMTAB]`** — `funk/EmergencyTable.svelte` · `emergencyFilter.svelte.ts` — Not-, Anruf- und Sicherheitsfrequenzen, filterbar nach Bereich und Zweck.
-- **`[C-APPDB]`** — `funk/ApplicationDatabase.svelte` · `applicationFilter.svelte.ts` — Datenbank der Frequenzzuweisungen: Volltext, Kategorie, Region, Frequenzbereich; Detailpanel `[C-APPPANEL]`.
 - **`[C-MARCONV]`** — `funk/MaritimeChannelConverter.svelte` — Seefunk: Kanal ↔ Frequenzpaar mit Nutzungsfilter.
 - **`[C-MARTAB]`** — `funk/MaritimeChannelTable.svelte` — UKW-Kanaltabelle (Verschachtelung 60/01/61/02 …).
 - **`[C-MARDIST]`** — `funk/MaritimeDistressTable.svelte` — Not- und Sicherheitsfrequenzen auf Grenz- und Kurzwelle.
 - **`[C-MARAREA]`** — `funk/MaritimeSeaAreas.svelte` — schematische Karte der vier GMDSS-Seegebiete.
+- **`[C-MARSAT]`** — `funk/MaritimeSatelliteReach.svelte` — Abdeckung geostationärer Satelliten nach geografischer Breite. Props: `polar`
 - **`[C-AVICALC]`** — `funk/AviationChannelCalculator.svelte` — 8,33-kHz-Kanalrechner in beide Richtungen.
 - **`[C-AVISCALE]`** — `funk/AviationChannelScale.svelte` — Frequenzlineal zum Kanalraster.
 - **`[C-AVITAB]`** — `funk/AviationBandTable.svelte` — filterbare Tabelle der Flugfunk- und Navigationsbereiche.
@@ -315,84 +373,125 @@ Fachliche Bausteine der Kapitel unter `[R-WISS-FUNK]` und der Funkdienst-Datenba
 - **`[C-SATBAND]`** — `funk/SatelliteBandTable.svelte` — Bänder der Erde–Weltraum-Strecke mit Up-/Downlink.
 - **`[C-SATSYS]`** — `funk/SatelliteSystemTable.svelte` — 10 Systeme von Inmarsat bis QO-100.
 - **`[C-SERVDET]`** — `funk/ServiceDetailPanel.svelte` — Props: `service`, `groupLabel`
-- **`[C-APPPANEL]`** — `funk/ApplicationDetailPanel.svelte` — Props: `application`
-- **`[C-MODELEG]`** — `funk/ModeLegend.svelte` — Legende der Betriebsarten.
+- **`[C-STACKTAB]`** — `funk/StackTable.svelte` — Rahmen für `data-table`: unter 768 px je Zeile ein Block, Spaltenname aus `data-label`.
 - **`[C-ORBITSCENE]`** — `funk/OrbitScene.svelte` — Bahnszene zum Orbit-Rechner.
-- **`[C-PANEL]`** — `funk/Panel.svelte` — flacher Abschnittsrahmen dieser Bausteine: Titel, Untertitel und Aktionen in einer Kopfzeile mit Trennlinie, **ohne** Karte und ohne Innenabstand, damit Tabellen die volle Breite nutzen. 14 Bausteine verwenden ihn seit Welle 7 statt `ui/Card`. Props: `title`, `subtitle?`, `actions?`, `footer?`.
+- **`[C-PANEL]`** — `funk/Panel.svelte` — flacher Abschnittsrahmen dieser Bausteine: Titel, Untertitel und Aktionen in einer Kopfzeile mit Trennlinie, **ohne** Karte und ohne Innenabstand, damit Tabellen die volle Breite nutzen. Props: `title`, `subtitle?`, `actions?`, `footer?`.
 
-> Die früheren Zweitfassungen `funk/ArticleLayout.svelte` und `funk/ContentSection.svelte` sind entfallen: Die Funktechnik-Kapitel werden von den Kapitelkomponenten unter `knowledge/` gerendert, `content/funktechnik/adapt.ts` übersetzt ihr Blockmodell auf das kanonische Modell aus `content/types.ts`. In `funk/` liegen ausschließlich fachliche Bausteine.
+> In `funk/` liegen ausschließlich fachliche Bausteine. Den Kapiteltext rendern die Komponenten unter `knowledge/`; `[K-FUNKADAPT]` übersetzt das Blockmodell der Funktechnik-Kapitel auf `[K-TYPES]`.
 
-### Portal und Hubs (5 Komponenten + 1 Modul)
+### Bereichsseiten und Startseite (`portal/`)
 
-- **`[C-PORTSEARCH]`** — `portal/PortalSearch.svelte` — Suchfeld der Startseite über die volle Breite; öffnet über `[C-SEARCHDLG]` dieselbe Palette wie Lupe und Strg + K.
-- **`[C-PORTAREAS]`** — `portal/PortalAreas.svelte` — die fünf Bereiche als Zeilen: Bereichsname links, drei bis vier Direkteinstiege punktgetrennt daneben.
-- **`[C-PORTTILES]`** — `portal/PortalTiles.svelte` — Definitionsliste für „Interaktiv lernen" und „Werkzeuge", ab 64 rem zweispaltig.
-- **`[C-PORTPATHS]`** — `portal/PortalLearningPaths.svelte` — die vier Lernpfade als Liste mit Stufe, Schrittzahl, Dauer und Fortschritt.
-- **`[C-HUBLIST]`** — `portal/HubList.svelte` — gemeinsame Einstiegsliste **aller Hubs** (`/rechner/`, `/konverter/`, `/wissen/`, `/datenbanken/`, `/service/`, `/wissen/funktechnik/`): `<dl>` mit Name als Link, Beschreibung daneben, 1-px-Trennlinien, volle Breite, ab 64 rem zweispaltig; `status: 'geplant'` erscheint ohne Link mit Vermerk. Props: `items`, `label`, `class?`.
-- **`[C-PORTCONTENT]`** — `portal/portalContent.ts` — leitet Bereichs- und Werkzeugeinträge aus `NAV_GROUPS`/`getHubChildren()` ab; nur die Anker der interaktiven Kapitel stehen als Daten darin.
+- **`[C-HUBPAGE]`** — `portal/HubPage.svelte` — gemeinsame Bereichsseite: Titel, Beschreibung und Einträge aus `[D-NAV]`. Props: `href`, `children?`
+- **`[C-HUBLIST]`** — `portal/HubList.svelte` — Einträge mit Beschreibung, nach `group` unter Zwischenüberschriften. Props: `items`, `label`
+- **`[C-PORTSEARCH]`** — `portal/PortalSearch.svelte` · `portal/portalSearch.ts` — Suchfeld der Startseite mit Vorschlägen beim Tippen.
+- **`[C-PORTSPEC]`** — `portal/PortalSpectrum.svelte` · `portal/portalSpectrum.ts` — Spektrumstreifen mit bekannten Beispielen; ein Klick öffnet `[R-SPEK]` an dieser Stelle.
+- **`[C-PORTAREAS]`** — `portal/PortalAreas.svelte` — die Bereiche mit ihren Seiten.
+- **`[C-PORTPATHS]`** — `portal/PortalLearningPaths.svelte` — die vier Lernpfade mit Schrittzahl, Dauer und Fortschritt.
+- **`[C-QUICKREF]`** — `portal/QuickReference.svelte` — Schnellreferenz auf `[R-DB]`: vier kurze Tabellen.
 
-### Lernpfade (4 Komponenten + 1 Modul)
+### Lernpfade (`learning/`)
 
-- **`[C-LEARNBAR]`** — `learning/LearningPathBar.svelte` — Pfad-Leiste unter dem Header (`+layout.svelte`); sichtbar nur, wenn ein Pfad aktiv **und** die aktuelle Route ein Schritt dieses Pfads ist: „Schritt 3 von 7", Lernziel, Balken, Zurück/Weiter/Erledigt/Verlassen.
-- **`[C-LEARNCARD]`** — `learning/LearningPathCard.svelte` — Datenzeile je Pfad statt Kachel (Titel, Lead, Stufe/Schritte/Dauer, Fortschrittsbalken, Starten/Fortsetzen).
-- **`[C-LEARNSTEPS]`** — `learning/LearningPathSteps.svelte` — nummerierte Schrittliste mit Lernziel, Status und Abhaken.
-- **`[C-LEARNMETER]`** — `learning/LearningMeter.svelte` — Fortschrittsbalken (`role="progressbar"`, `aria-valuetext`).
-- **`[C-LEARNPROG]`** — `learning/learningProgress.svelte.ts` — Runes-Klasse plus Singleton `learningProgress`; versioniertes `localStorage`-Schema `bandbreite:lernpfad`, alle Zugriffe in `try/catch`, Laden erst im `$effect` (sonst wiche das Client-Markup vom prerenderten ab).
+- **`[C-LEARNCARD]`** — `learning/LearningPathCard.svelte` — ein Pfad mit Einleitung, Schrittzahl, Dauer und Fortschritt. Props: `path`, `level?`
+- **`[C-LEARNSTEPS]`** — `learning/LearningPathSteps.svelte` — nummerierte Schrittliste mit Lernziel. Props: `path`
+- **`[C-LEARNDONE]`** — `learning/StepDoneCheckbox.svelte` — Kästchen „Erledigt", in der Schrittliste und in `[C-PATHROW]`. Props: `done`, `step`, `onchange`, `compact?`
+- **`[C-LEARNMETER]`** — `learning/LearningMeter.svelte` — Fortschrittsbalken (`role="progressbar"`). Props: `done`, `total`, `label`, `showCount?`
+- **`[C-LEARNPROG]`** — `learning/learningProgress.svelte.ts` — Runes-Klasse plus Singleton `learningProgress`; versioniertes `localStorage`-Schema `bandbreite:lernpfad`. Geladen wird erst im `$effect`, sonst wiche das Client-Markup vom prerenderten ab.
 
-### Wissen-Kapitel: Renderer (7 Komponenten + 3 Module)
+### Wissen-Kapitel: Renderer (`knowledge/`)
 
 Generischer Renderer für alle Kapitel. Der Inhalt ist Daten (`src/lib/content`), nicht Markup.
 
 - **`[C-ARTLAY]`** — `knowledge/ArticleLayout.svelte`
-  Kapitelrahmen ohne äußere Karte und **ohne Lesebreite**: `[C-HERO]`, `[C-GOALS]`, Sticky-`[C-TOC]` (13 rem breite Spalte), Abschnitte, Quellen, `[C-ARTPAG]`, `[C-RELTOP]`. Wertet `?w=<widgetId>` aus: scrollt zum Widget (bei `prefers-reduced-motion` ohne Animation) und setzt den Fokus.
-  Zwei Betriebsarten: **Datenbetrieb** mit `article` oder **Markup-Betrieb** mit `children` + `toc`.
-  Props: `article?`, `children?`, `href?`, `title?`, `kicker?`, `lead?`, `icon?`, `meta?`, `goals?`, `toc?`, `sources?`, `pagination?`
+  Kapitelrahmen im Zwölf-Spalten-Raster, siehe Konvention 5. Wertet `?w=<widgetId>` aus: rollt zum Widget und setzt den Fokus.
+  Zwei Betriebsarten: **Datenbetrieb** mit `article` oder **Markup-Betrieb** mit `children` und `toc`.
+  Props: `article?`, `children?`, `href?`, `title?`, `lead?`, `meta?`, `goals?`, `toc?`, `sources?`, `pagination?`; `kicker` und `icon` sind wirkungslos.
+- **`[C-ARTCOLS]`** — `knowledge/articleColumns.ts` — `layoutBlocks()` verteilt die Blöcke eines Abschnitts auf Text, Rand und volle Breite, allein nach Typ und Größe.
+- **`[C-ARTBANDS]`** — `knowledge/ArticleBands.svelte` · `knowledge/ArticleBand.svelte` — rendert diese Streifen. Props: `blocks`, `level`
 - **`[C-ARTSEC]`** — `knowledge/ArticleSection.svelte` — ein Abschnitt samt Unterabschnitten. Props: `section`, `level?`
-- **`[C-ARTBLOCK]`** — `knowledge/ArticleBlock.svelte` — bildet einen Blocktyp auf die UI-Komponente ab (Absatz, Liste, Formel, Callout, Tabelle, Definitionen, Karten, Widget, Frage); rendert Widgets als Sprungziel `#widget-<id>` und hebt sie nach einem Deep-Link kurz hervor. Props: `block`, `level`
+- **`[C-ARTHEAD]`** — `knowledge/ArticleHeading.svelte` — Abschnittsüberschrift mit Anker. Props: `title`, `id`, `level`, `description?`
+- **`[C-ARTBLOCK]`** — `knowledge/ArticleBlock.svelte` — bildet einen Blocktyp auf die UI-Komponente ab und rendert Widgets als Sprungziel `#widget-<id>`. Props: `block`, `level`
 - **`[C-ARTTAB]`** — `knowledge/ArticleTable.svelte` — Tabellenblock mit `.table-scroll`. Props: `block`
 - **`[C-ARTCARDS]`** — `knowledge/ArticleCards.svelte` — Kartenblock. Props: `block`, `level`
+- **`[C-ARTSIZES]`** — `knowledge/FormulaSizes.svelte` — Formelzeichen eines Streifens in der Randspalte. Props: `variables`
 - **`[C-ARTPAG]`** — `knowledge/ArticlePagination.svelte` — Zurück/Weiter aus den Geschwisterknoten in `[D-NAV]`. Props: `href`
 - **`[C-WIDGFRAME]`** — `knowledge/WidgetFrame.svelte`
-  Einheitlicher Rahmen für alle interaktiven Widgets — Titel als Caption, 1-px-Rahmen nur um die Bühne, keine Karte: Bühne, Reglerspalte, Ergebnisspalte, Play/Pause, Hinweis bei reduzierter Bewegung, `sr-only`-Datentabelle, Fußnote und — bei bekanntem Kontext — „Link zum Widget kopieren".
-  Props: `title`, `description`, `playable?`, `playing?`, `reducedMotion?`, `ontoggle?`, `controls?`, `results?`, `dataTable?`, `footnote?`, `stacked?`, `interactive?`
-- **`[C-WIDGREG]`** — `knowledge/widgetRegistry.ts` — `WIDGETS: Record<WidgetId, Component>` (14 als Content-Block gerenderte Widgets); re-exportiert den Metadatenkatalog `[D-WIDGETS]`. Inhalte referenzieren nur die ID.
+  Einheitlicher Rahmen für alle interaktiven Widgets, gebaut auf `[C-STAGE]`. Aufbau und Snippets: Konvention 6.
+  Props: `title`, `description` (Pflicht), `level?`, `playable?`, `playing?`, `reducedMotion?`, `ontoggle?`, `footnote?`, `stacked?`, `interactive?` · Snippets: `results`, `controls`, `note`, `dataTable`
+- **`[C-WIDGANCHOR]`** — `knowledge/WidgetAnchor.svelte` — Sprungziel für Widgets im Markup-Betrieb. Props: `id`, `children`
+- **`[C-WIDGREG]`** — `knowledge/widgetRegistry.ts` — `WIDGETS: Record<WidgetId, Component>` für die 35 Widgets, die als Block im Kapiteltext stehen. Inhalte nennen nur die ID.
 - **`[C-WIDGCTX]`** — `knowledge/widgetContext.ts` — `setWidgetId`/`getWidgetId` über den Svelte-Kontext; dadurch muss für Deep-Links keine Widget-Komponente angefasst werden.
-- **`[C-ANIMLOOP]`** — `knowledge/animationLoop.svelte.ts` — Klasse `AnimationLoop`: `requestAnimationFrame`-Schleife, die bei `prefers-reduced-motion`, verborgenem Tab oder Pause anhält.
+- **`[C-ANIMLOOP]`** — `knowledge/animationLoop.svelte.ts` — Klasse `AnimationLoop`: `requestAnimationFrame`-Schleife, die bei `prefers-reduced-motion`, verborgenem Tab oder Pause anhält. Sie startet erst auf Knopfdruck.
 
-### Interaktive Widgets (22 Komponenten + 13 Rechenmodelle)
+### Interaktive Widgets (`widgets/`)
 
-Jedes Widget besteht aus einem reinen Rechenmodell (`*Model.ts` / `*Options.ts`, ohne DOM, getestet) und einer Komponente, die `[C-WIDGFRAME]` füllt.
+Der Katalog `[D-WIDGETS]` führt **42 Widgets**. Jedes besteht aus einem Rechenmodell ohne DOM und einer Komponente, die den Rahmen füllt. Größere Widgets haben eigene Bühnen (`*Scene`, `*Plot`), die hier nicht einzeln stehen.
 
-| ID | Komponente | Modell | Kapitel |
-|---|---|---|---|
-| `[C-W-EMWAVE]` | `widgets/EmWaveWidget.svelte` | `EmWaveModel.ts` | `[R-WISS-GRUND-EMW]` |
-| `[C-W-FIELD]` | `widgets/FieldStrengthWidget.svelte` | `[U-FIELD]` | `[R-WISS-GRUND-PEG]` |
-| `[C-W-DB]` | `widgets/DecibelPlayground.svelte` | `DecibelModel.ts` → `[U-DECIBEL]` | `[R-WISS-GRUND-DB]`, `[R-WISS-MATH]` |
-| `[C-W-RADAR]` | `widgets/RadarPulseWidget.svelte` | `RadarPulseModel.ts` | `[R-WISS-RAD-GRUND]` |
-| `[C-W-RCS]` | `widgets/RcsComparisonWidget.svelte` | `RcsComparisonModel.ts` | `[R-WISS-RAD-GRUND]` |
-| `[C-W-DOPPLER]` | `widgets/DopplerWidget.svelte` | `DopplerModel.ts` | `[R-WISS-RAD-VERF]` |
-| `[C-W-BLIND]` | `widgets/BlindSpeedWidget.svelte` | `BlindSpeedModel.ts` | `[R-WISS-RAD-VERF]` |
-| `[C-W-FMCW]` | `widgets/FmcwWidget.svelte` | `FmcwModel.ts` | `[R-WISS-RAD-VERF]` |
-| `[C-W-SSR]` | `widgets/SsrInterrogationWidget.svelte` · `SsrCodePicker.svelte` | `SsrModel.ts` | `[R-WISS-RAD-SSR]` |
-| `[C-W-FRESNEL]` | `widgets/FresnelWidget.svelte` | `FresnelModel.ts` | `[R-WISS-WELL]` |
-| `[C-W-ATTWIN]` | `widgets/AttenuationWindowsWidget.svelte` | `AttenuationWindowsModel.ts` | `[R-WISS-WELL]` |
-| `[C-W-PROP]` | `widgets/PropagationSandbox.svelte` | `PropagationModel.ts` | `[R-WISS-WELL]`, `[R-WISS-MATH]`, `[R-WISS-WELL-ION]` |
-| `[C-W-MOD]` | `widgets/ModulationVisualizer.svelte` | `ModulationOptions.ts`, `[U-MODMATH]` | `[R-WISS-MOD]` |
-| `[C-W-MODWAVE]` | `widgets/ModulationWaveforms.svelte` | — (Bühne von `[C-W-MOD]`) | `[R-WISS-MOD]` |
-| `[C-W-MODSPEC]` | `widgets/ModulationSpectrum.svelte` | — (Bühne von `[C-W-MOD]`) | `[R-WISS-MOD]` |
-| `[C-W-CONST]` | `widgets/ConstellationDiagram.svelte` | `[U-MODMATH]` | `[R-WISS-MOD]` |
-| `[C-W-CARSON]` | `widgets/CarsonCalculator.svelte` | `[D-MODUL]` | `[R-WISS-MOD]` |
-| `[C-W-POLAR]` | `widgets/AntennaPolarPattern.svelte` | `AntennaPatternOptions.ts`, `[U-ANTMATH]` | `[R-WISS-ANT]` |
-| `[C-W-POLARPLOT]` | `widgets/AntennaPolarPlot.svelte` | — (Bühne von `[C-W-POLAR]`) | `[R-WISS-ANT]` |
-| `[C-W-PARAB]` | `widgets/ParabolicGainCalculator.svelte` | `[U-ANTMATH]`, `[D-ANT]` | `[R-WISS-ANT]` |
-| `[C-W-SWR]` | `widgets/SwrWidget.svelte` | `[U-ANTMATH]` | `[R-WISS-ANT]` |
+Alle Dateien liegen in `widgets/`, sofern kein anderer Ordner dabeisteht.
 
-**Der Katalog `[D-WIDGETS]` führt 45 Widgets**, alle mit Deep-Link (`?w=`) und Suchtreffer. Zwei Einbauarten, unterschieden über `embed`:
+| ID | Kennung | Komponente | Rechenmodell | Kapitel |
+|---|---|---|---|---|
+| `[C-W-EMWAVE]` | `em-wave` | `EmWaveWidget.svelte` | `EmWaveModel.ts` | `[R-WISS-GRUND-EMW]` |
+| `[C-W-NEARFAR]` | `near-far-field` | `NearFarFieldWidget.svelte` | `NearFarFieldModel.ts`, `[U-ANTMATH]` | `[R-WISS-GRUND-EMW]` |
+| `[C-W-POLLOSS]` | `polarization-loss` | `PolarizationLossWidget.svelte` | `PolarizationLossModel.ts` | `[R-WISS-GRUND-EMW]` |
+| `[C-W-DB]` | `decibel` | `DecibelPlayground.svelte` | `DecibelModel.ts` → `[U-DECIBEL]` | `[R-WISS-GRUND-DB]` |
+| `[C-W-LOGLIN]` | `log-linear` | `LogLinearWidget.svelte` | `LogLinearModel.ts` | `[R-WISS-GRUND-DB]` |
+| `[C-W-INVSQ]` | `inverse-square` | `InverseSquareWidget.svelte` | `InverseSquareModel.ts`, `[U-FIELD]` | `[R-WISS-GRUND-PEG]` |
+| `[C-W-PHASOR]` | `phasor` | `PhasorWidget.svelte` | `PhasorModel.ts` | `[R-WISS-MATH]` |
+| `[C-W-FOURIER]` | `fourier-synthesis` | `FourierSynthesisWidget.svelte` | `FourierSynthesisModel.ts` | `[R-WISS-MATH]` |
+| `[C-WAVEPROP]` | `wave-propagation-diagram` | `charts/WavePropagationDiagram.svelte` | wie `propagation-sandbox` | `[R-WISS-WELL]` |
+| `[C-W-PROP]` | `propagation-sandbox` | `PropagationWidget.svelte` (Hülle `PropagationSandbox.svelte`) | `PropagationModel.ts`, `charts/skyWaveRays.ts` | `[R-WISS-WELL]` |
+| `[C-W-FRESNEL]` | `fresnel` | `FresnelWidget.svelte` | `FresnelModel.ts` | `[R-WISS-WELL]` |
+| `[C-W-TWORAY]` | `two-ray` | `TwoRayWidget.svelte` | `TwoRayModel.ts` | `[R-WISS-WELL]` |
+| `[C-W-ATTWIN]` | `attenuation-windows` | `AttenuationWindowsWidget.svelte` | `AttenuationWindowsModel.ts` | `[R-WISS-WELL]` |
+| `[C-IONO]` | `ionospheric-propagation` | `charts/IonosphericPropagation.svelte` | wie `propagation-sandbox` | `[R-WISS-WELL-ION]` |
+| `[C-W-IONODAY]` | `ionosphere-day-night` | `IonosphereDayNightWidget.svelte` | `IonosphereDayNightModel.ts`, `[U-FOF2]` | `[R-WISS-WELL-ION]` |
+| `[C-W-RADAR]` | `radar-pulse` | `RadarPulseWidget.svelte` | `RadarPulseModel.ts` | `[R-WISS-RAD-GRUND]` |
+| `[C-W-RCS]` | `radar-range` | `RadarRangeWidget.svelte` | `RadarRangeModel.ts`, `RcsComparisonModel.ts` | `[R-WISS-RAD-GRUND]` |
+| `[C-W-DOPPLER]` | `doppler` | `DopplerWidget.svelte` | `DopplerModel.ts` | `[R-WISS-RAD-VERF]` |
+| `[C-W-BLIND]` | `blind-speed` | `BlindSpeedWidget.svelte` | `BlindSpeedModel.ts` | `[R-WISS-RAD-VERF]` |
+| `[C-W-FMCW]` | `fmcw` | `FmcwWidget.svelte` | `FmcwModel.ts` | `[R-WISS-RAD-VERF]` |
+| `[C-W-PULSECOMP]` | `pulse-compression` | `PulseCompressionWidget.svelte` | `PulseCompressionModel.ts` | `[R-WISS-RAD-VERF]` |
+| `[C-W-SSR]` | `ssr-interrogation` | `SsrInterrogationWidget.svelte` | `SsrModel.ts` | `[R-WISS-RAD-SSR]` |
+| `[C-W-MODES]` | `mode-s-frame` | `ModeSFrameWidget.svelte` | `ModeSFrameModel.ts` | `[R-WISS-RAD-SSR]` |
+| `[C-W-MOD]` | `modulation-visualizer` * | `ModulationVisualizer.svelte` | `ModulationLabModel.ts`, `ModulationOptions.ts`, `[U-MODMATH]` | `[R-WISS-MOD]` |
+| `[C-W-CARSON]` | `carson` * | `CarsonCalculator.svelte` | `[U-MODMATH]` | `[R-WISS-MOD]` |
+| `[C-W-OFDM]` | `ofdm` * | `OfdmWidget.svelte` | `OfdmModel.ts` | `[R-WISS-MOD]` |
+| `[C-W-POLAR]` | `antenna-pattern` * | `AntennaPolarPattern.svelte` | `AntennaPatternOptions.ts`, `[U-ANTMATH]` | `[R-WISS-ANT]` |
+| `[C-W-PARAB]` | `parabolic-gain` * | `ParabolicGainCalculator.svelte` | `[U-ANTMATH]` | `[R-WISS-ANT]` |
+| `[C-W-SWR]` | `swr` * | `SwrWidget.svelte` | `swrModel.ts`, `[U-ANTMATH]` | `[R-WISS-ANT]` |
+| `[C-W-DIPOLE]` | `dipole-current` * | `DipoleCurrentWidget.svelte` | `DipoleCurrentModel.ts` | `[R-WISS-ANT]` |
+| `[C-W-FLOW]` | `radio-service-flow` | `RadioServiceFlowWidget.svelte` | `RadioServiceFlowModel.ts` | `[R-WISS-FUNK-DIENST]` |
+| `[C-W-FMMUX]` | `fm-multiplex` | `FmMultiplexWidget.svelte` | `FmMultiplexModel.ts` | `[R-WISS-FUNK-RUND]` |
+| `[C-W-SFN]` | `dab-sfn` | `DabSfnWidget.svelte` | `DabSfnModel.ts` | `[R-WISS-FUNK-RUND]` |
+| `[C-W-CELL]` | `cell-reuse` | `CellReuseWidget.svelte` | `CellReuseModel.ts` | `[R-WISS-FUNK-MOBIL]` |
+| `[C-W-DUPLEX]` | `fdd-tdd` | `FddTddWidget.svelte` | `FddTddModel.ts` | `[R-WISS-FUNK-MOBIL]` |
+| `[C-W-MODEBW]` | `mode-bandwidth` | `ModeBandwidthWidget.svelte` | `ModeBandwidthModel.ts` | `[R-WISS-FUNK-AFU]` |
+| `[C-W-BANDOPEN]` | `amateur-band-openings` | `AmateurBandOpeningsWidget.svelte` | `AmateurBandOpeningsModel.ts`, `[U-FOF2]` | `[R-WISS-FUNK-AFU]` |
+| `[C-W-MARDUP]` | `maritime-duplex` | `MaritimeDuplexWidget.svelte` | `MaritimeDuplexModel.ts` | `[R-WISS-FUNK-SEE]` |
+| `[C-W-VOR]` | `vor-radial` | `VorWidget.svelte` | `VorModel.ts` | `[R-WISS-FUNK-FLUG]` |
+| `[C-W-LEO]` | `leo-pass` | `LeoPassWidget.svelte` | `LeoPassModel.ts`, `[U-ORBIT]` | `[R-WISS-FUNK-SAT]` |
+| `[C-W-BOSALARM]` | `bos-alarm-chain` | `BosAlarmChainWidget.svelte` | `BosAlarmChainModel.ts` | `[R-WISS-FUNK-BOS]` |
+| `[C-W-COSPAS]` | `cospas-sarsat-chain` | `CospasSarsatChainWidget.svelte` | `CospasSarsatModel.ts` | `[R-WISS-FUNK-NOT]` |
 
-- **`content` (14 IDs, in `[C-WIDGREG]` registriert)** — stehen als `widget`-Block in den Kapiteldaten und werden von `[C-ARTBLOCK]` gerendert: `radar-pulse`, `doppler`, `rcs-comparison`, `fmcw`, `blind-speed`, `ssr-interrogation`, `fresnel`, `decibel`, `attenuation-windows`, `propagation-sandbox`, `em-wave`, `field-strength`, `wave-propagation-diagram`, `ionospheric-propagation` (die letzten beiden liegen in `charts/`). Typ: `WidgetId`.
-- **`markup` (6 IDs, Typ `MarkupWidgetId`)** — stehen direkt in den Seitenkomponenten von `[R-WISS-MOD]` und `[R-WISS-ANT]` und tragen ihre Anker-ID (`widgetAnchorId`) dort von Hand: `modulation-visualizer`, `constellation`, `carson`, `antenna-pattern`, `parabolic-gain`, `swr`.
+**Zwei Einbauarten**, unterschieden über `embed` im Katalog:
+
+- **`content` (35 Kennungen, Typ `WidgetId`)** — stehen als `widget`-Block in den Kapiteldaten. `[C-ARTBLOCK]` rendert sie über `[C-WIDGREG]`.
+- **`markup` (7 Kennungen, Typ `MarkupWidgetId`)** — stehen direkt in den Seiten `[R-WISS-MOD]` und `[R-WISS-ANT]`. In der Tabelle sind sie mit * markiert.
 
 `CatalogWidgetId = WidgetId | MarkupWidgetId` ist der Schlüssel des Katalogs.
+
+**Bühnen mit eigener ID:**
+
+- `[C-W-MODWAVE]` `widgets/ModulationWaveforms.svelte` — Zeitverlauf im Modulationslabor
+- `[C-W-MODSPEC]` `widgets/ModulationSpectrum.svelte` — Spektrum im Modulationslabor
+- `[C-W-CONST]` `widgets/ConstellationDiagram.svelte` — I/Q-Ebene im Modulationslabor
+- `[C-W-POLARPLOT]` `widgets/AntennaPolarPlot.svelte` — Polardiagramm
+
+**Gemeinsame Zeichenhilfen der Szenen:**
+
+- `[C-W-SCENE]` `widgets/SceneLabel.svelte`, `widgets/Arrow.svelte` und `widgets/shapes.ts` — Beschriftung, Pfeile, Pfade
+- `[C-W-STEPS]` `widgets/StepChain.svelte` — Schrittfolge für Alarmierungs- und Rettungskette
+- `[C-W-DAYFMT]` `widgets/dayNightFormat.ts` und `widgets/bandOpeningRuns.ts` — Uhrzeiten und Zeitspannen im Tagesgang
 
 ### Seiteneigene Komponenten (`src/routes/`)
 
@@ -405,31 +504,31 @@ Jedes Widget besteht aus einem reinen Rechenmodell (`*Model.ts` / `*Options.ts`,
 
 ---
 
-## Datenmodule (`src/lib/data/`, 28 Module + 2 JSON)
+## Datenmodule (`src/lib/data/`)
 
 Statische Daten, Konstanten und Presets. Frequenzen durchgängig als Zahl **in Hertz**. Keine Magic Numbers in Komponenten. Herkunft und Unsicherheiten: `docs/DATENQUELLEN.md` und `[R-SERV-QUELL]`.
 
 | ID | Datei | Wichtigste Exporte | Umfang |
 |---|---|---|---|
-| `[D-NAV]` | `navigation.ts` | `NAV_TREE`, `NAV_GROUPS`, `SITE_URL`, `SITE_NAME`, `SITE_DESCRIPTION`, `pageMeta()`, `findNode()`, `getBreadcrumbs()`, `getHubChildren()`, `getSiblings()`, `getLiveNodes()`, `normalizeHref()`, `flattenNav()`, `isActivePath()` | **52 Knoten** (1 `hidden`), 5 Menügruppen mit 9 Spalten |
-| `[D-REL]` | `relations.ts` | `RELATIONS`, `getRelatedTopics()` | **51 Quellseiten** mit je 3–6 Verweisen, Rückverweise zur Laufzeit |
-| `[D-SEARCH]` | `searchIndex.ts` | `SEARCH_INDEX`, `LIVE_SEARCH_INDEX`, `SEARCH_GROUPS` | **414 Einträge in 7 Gruppen** (41 Seiten, 10 Werkzeuge, 45 Widgets, 72 Bänder, 105 Funkdienste, 37 Sender, 104 Glossareinträge) |
-| `[D-WIDGETS]` | `widgets.ts` | `WIDGET_META`, `WIDGET_ENTRIES`, `KNOWN_WIDGET_IDS`, `WIDGET_PARAM`, `widgetAnchorId()`, `widgetHref()`, `parseWidgetParam()`, `widgetLocations()`, `findWidget()` | **45 Widgets** (Schlüssel `CatalogWidgetId`) mit Bezeichnung, Beschreibung, Stichworten und Kapitel — **ohne** Komponentenimporte; `embed: 'markup'` kennzeichnet die sechs Widgets, die direkt in der Seitenkomponente stehen |
+| `[D-NAV]` | `navigation.ts` | `NAV_TREE`, `NAV_AREAS`, `FOOTER_NODES`, `SITE_URL`, `SITE_NAME`, `SITE_DESCRIPTION`, `pageMeta()`, `findNode()`, `getBreadcrumbs()`, `getHubChildren()`, `groupNodes()`, `getSiblings()`, `getLiveNodes()`, `normalizeHref()`, `flattenNav()`, `isActivePath()` | **48 Knoten** (1 `hidden`), 4 Bereiche |
+| `[D-REL]` | `relations.ts` | `RELATIONS`, `getRelatedTopics()` | **47 Quellseiten** mit je 3–6 Verweisen, Rückverweise zur Laufzeit |
+| `[D-SEARCH]` | `searchIndex.ts` | `SEARCH_INDEX`, `LIVE_SEARCH_INDEX`, `SEARCH_GROUPS` | **412 Einträge in 7 Gruppen** (37 Seiten, 10 Werkzeuge, 42 Widgets, 72 Bänder, 110 Funkdienste, 37 Sender, 104 Glossareinträge) |
+| `[D-WIDGETS]` | `widgets.ts` | `WIDGET_META`, `WIDGET_ENTRIES`, `KNOWN_WIDGET_IDS`, `WIDGET_PARAM`, `widgetAnchorId()`, `widgetHref()`, `parseWidgetParam()`, `widgetLocations()`, `findWidget()`, `WIDGET_ALIASES`, `widgetDetour()` | **42 Widgets** (Schlüssel `CatalogWidgetId`) mit Bezeichnung, Beschreibung, Stichworten und Kapitel — **ohne** Komponentenimporte; `embed: 'markup'` kennzeichnet die sieben Widgets, die direkt in der Seitenkomponente stehen |
 | `[D-LEARN]` | `learningPaths.ts` | `LEARNING_PATHS`, `LEVEL_LABELS`, `LEVEL_TONES`, `findLearningPath()`, `learningPathHref()`, `resolvePathSteps()`, `learningPathsForHref()` | **4 Pfade mit 30 Schritten** (8/7/8/7, je einer optional); `durationMin` ist als `Annahme:` gekennzeichnet |
 | `[D-GLOSS]` | `glossary.ts` | `GLOSSARY`, `GLOSSARY_SORTED`, `GLOSSARY_CATEGORIES`, `GLOSSARY_LETTERS`, `GLOSSARY_COVERED_TITLES` | **92 Begriffe in 7 Kategorien**, elf Kurztexte aus `[D-EXPLAIN]` eingebunden statt kopiert |
 | `[D-BANDS]` | `bands.ts` | `ITU_BANDS` (12), `IEEE_BANDS` (12), `NATO_BANDS` (15), `CIVILIAN_BANDS` (43), `DE_ALT_BANDS` (10), `US_ALT_BANDS` (11), `EU_NATO_BANDS` (13), `EM_BANDS` (7), `ALL_BANDS`, `getBandsForFrequency()`, `formatFrequencyRange()` | **123 Bänder** gesamt |
 | `[D-FREQBANDS]` | `frequencyBands.ts` | `ITU_FREQUENCY_BANDS` (12), `IEEE_FREQUENCY_BANDS` (13), `NATO_FREQUENCY_BANDS` (15), `AMATEUR_FREQUENCY_BANDS` (15), `BROADCAST_FREQUENCY_BANDS` (17), `ALL_FREQUENCY_BANDS`, `FREQUENCY_LIMITS`, `getBandByFrequency()`, `searchBands()` | **72 Bänder** mit Eigenschaften und Anwendungen |
-| `[D-SPECTRUM]` | `spectrum.ts` | `SPECTRUM_MIN_HZ`, `SPECTRUM_MAX_*`, `VISIBLE_LIGHT`, `CHART_*_RANGES` | Spektrumgrenzen und Chart-Bereiche. Der frühere zweite `EM_BANDS`-Export ist gelöscht (P1-5); verbindlich sind `EM_BANDS` aus `[D-BANDS]` und `EXTENDED_EM_BANDS` aus `[C-SPECBANDS]` |
+| `[D-SPECTRUM]` | `spectrum.ts` | `SPECTRUM_MIN_HZ`, `SPECTRUM_MAX_*`, `VISIBLE_LIGHT`, `CHART_*_RANGES` | Spektrumgrenzen und Chart-Bereiche. `EM_BANDS` gibt es nur in `[D-BANDS]`, die gezeichnete Reihe ist `EXTENDED_EM_BANDS` in `[C-SPECBANDS]` |
 | `[D-CONST]` | `constants.ts` | `SPEED_OF_LIGHT`, `BOLTZMANN_CONSTANT`, `PLANCK_CONSTANT`, `FREE_SPACE_IMPEDANCE`, `IONIZING_BOUNDARY_WAVELENGTH`, `EARTH_RADIUS_*`, `IONOSPHERIC_LAYERS` (4), `ATMOSPHERIC_ABSORPTION_PEAKS` (5), `SEAWATER_PENETRATION` (6), `RCS_REFERENCE` (12), `NOISE_TEMPERATURES` | physikalische Konstanten mit Quelle |
 | `[D-UNITS]` | `units.ts` | `FREQUENCY_UNITS`, `WAVELENGTH_UNITS`, `POWER_UNITS_WATT`, `POWER_UNITS_DB`, `DISTANCE_UNITS`, `ATTENUATION_UNITS`, `*_FACTORS`, `getUnitById()` | einzige Quelle der Umrechnungsfaktoren |
 | `[D-PRESETS]` | `presets.ts` | `FREQUENCY_CONVERTER_PRESETS`, `FSPL_FREQUENCY_PRESETS`, `FSPL_CHART_FREQUENCIES`, `DISTANCE_PRESETS_METERS`, `LINK_BUDGET_PRESETS`, `POWER_CHART_CATEGORY_*` | — |
 | `[D-EXPLAIN]` | `explanations.ts` | 23 `Explanation`-Objekte plus `fsplExplanations`, `linkBudgetExplanations`, `bandExplanations`, `atmosphericExplanations`, `spectrumExplanations` | Tooltiptexte |
-| `[D-PROP]` | `propagation.ts` | `PROPAGATION_MODES` (5), `FREQUENCY_BAND_PROPAGATION` (6), `LAYER_VISUALIZATIONS` (4), `PROPAGATION_SCENARIOS` (5), `horizonFactor()`, `horizonDistanceKm()`, `losDistanceKm()`, `calculateRadioHorizon()`, `calculateSkipDistance()`, `estimateMUF()` | Ausbreitung und Radiohorizont |
+| `[D-PROP]` | `propagation.ts` | `PROPAGATION_MODES` (5), `FREQUENCY_BAND_PROPAGATION` (6), `PROPAGATION_SCENARIOS` (5), `horizonFactor()`, `horizonDistanceKm()`, `losDistanceKm()`, `calculateRadioHorizon()`, `calculateSkipDistance()`, `estimateMUF()` | Ausbreitung und Radiohorizont |
 | `[D-ITU676]` | `itu676Lines.ts` | `O2_LINES` (44), `H2O_LINES` (35) | Linienkatalog ITU-R P.676-13 Annex 1 |
-| `[D-APPS]` | `applications.ts` + `applications.json` | `ALL_APPLICATIONS`, 12 Kategorielisten, `APPLICATIONS_BY_CATEGORY`, `CATEGORY_NAMES`, `getApplicationsForFrequency()` | **105 Frequenzzuweisungen** |
-| `[D-TX]` | `transmitters.ts` + `transmitters.json` | `ALL_TRANSMITTERS`, `TIME_SIGNAL_TRANSMITTERS`, `BROADCAST_TRANSMITTERS`, `NAVIGATION_TRANSMITTERS`, `SCIENCE_TRANSMITTERS`, `AMATEUR_TRANSMITTERS`, `UTILITY_TRANSMITTERS`, `searchTransmitters()` | **37 Sender** |
+| `[D-APPS]` | `applications.ts` + `applications.json` | `ALL_APPLICATIONS`, 12 Kategorielisten, `APPLICATIONS_BY_CATEGORY`, `CATEGORY_NAMES`, `getApplicationsForFrequency()` | **110 Funkanwendungen**; `quelle` belegt die Leistung, `pruefung` nennt, was noch offen ist |
+| `[D-TX]` | `transmitters.ts` + `transmitters.json` | `ALL_TRANSMITTERS`, `TIME_SIGNAL_TRANSMITTERS`, `BROADCAST_TRANSMITTERS`, `NAVIGATION_TRANSMITTERS`, `SCIENCE_TRANSMITTERS`, `AMATEUR_TRANSMITTERS`, `UTILITY_TRANSMITTERS`, `searchTransmitters()` | **37 Sender**; Felder `quelle` und `pruefung` wie bei `[D-APPS]` |
 | `[D-SERVICES]` | `radioServices.ts` | `RADIO_SERVICES`, `RADIO_SERVICE_GROUP_LABELS` (9), `getServicesForFrequency()` | **18 Funkdienste mit 93 Zuweisungen** |
-| `[D-AFU]` | `amateurBands.ts` | `AMATEUR_BANDS`, `powerLimits`/`powerSubranges`/`licenseNote`/`sourceRef` je Band, `POWER_*`-Konstanten, `getBandsForLicenseClass()` | **22 Bänder** (2200 m – 1,2 cm), verifiziert gegen AFuV Anlage 1 |
+| `[D-AFU]` | `amateurBands.ts` | `AMATEUR_BANDS`, `powerLimits`/`powerSubranges`/`licenseNote`/`sourceRef` je Band, `POWER_*`-Konstanten, `getBandsForLicenseClass()` | **27 Bänder** (2200 m bis 1,2 mm) mit 101 Segmenten, verifiziert gegen AFuV Anlage 1 |
 | `[D-MOBILE]` | `mobileNetworks.ts` | `MOBILE_GENERATIONS` (6), `MOBILE_BANDS` (13), `getMobileBandsForFrequency()` | 1G–6G, B28/n28 … n260 |
 | `[D-BROADCAST]` | `broadcast.ts` | `BROADCAST_RANGES` (3), `SHORTWAVE_BANDS` (15), `DAB_BLOCKS` (**41**), `DAB_BLOCKS_DE` (**32**), `DVBT2_CHANNELS` (28), `SATELLITE_TV_BANDS` (4), `getDabBlockRange()` | Kanalraster und Bandgrenzen |
 | `[D-EMERG]` | `emergencyFrequencies.ts` | `EMERGENCY_FREQUENCIES`, `getEmergencyFrequenciesByDomain()`, `findEmergencyFrequenciesNear()` | **27 Einträge** (See, Luft, Land, Satellit, Amateur, Jedermann) |
@@ -442,24 +541,25 @@ Statische Daten, Konstanten und Presets. Frequenzen durchgängig als Zahl **in H
 
 ---
 
-## Content-Module (`src/lib/content/`, 31 Dateien)
+## Content-Module (`src/lib/content/`)
 
 Die Wissen-Kapitel halten ihren Text **als Daten**, nicht im Markup. Das hält die Routen klein, macht Struktur und Anker testbar und lässt jeden Abschnitt von denselben Komponenten rendern. Kapitel mit mehreren Unterseiten liegen in einem Unterordner; `widgetLocations()` (`[D-WIDGETS]`) globt `'/src/lib/content/**/*.ts'` und findet sie dadurch automatisch.
 
 | ID | Datei | Export | Umfang |
 |---|---|---|---|
 | `[K-TYPES]` | `types.ts` | `KnowledgeArticle`, `ArticleSection`, `ArticleBlock` (paragraph, list, formula, callout, table, definitions, cards, widget, question), `WidgetId` | kanonisches Kapitelmodell |
+| `[K-BLOCKS]` | `blocks.ts` | `paragraphs()`, `formula()` u. a. | Kurzschreibweisen für den Markup-Betrieb |
 | `[K-GRUND]` | `grundlagen/index.ts` | `grundlagenHub` | Hub: 3 Abschnitte, 4 Lernziele |
-| `[K-EMW]` | `grundlagen/em-wellen.ts` (+ `.sections.ts`, `.data.ts`) | `emWellenArticle` | 7 Abschnitte, 6 Lernziele, Widget `em-wave` |
-| `[K-DEZ]` | `grundlagen/dezibel.ts` | `dezibelArticle` | 6 Abschnitte, 6 Lernziele, Widget `decibel` |
-| `[K-PEGEL]` | `grundlagen/leistung-und-pegel.ts` | `leistungUndPegelArticle` | 7 Abschnitte, 6 Lernziele, Widget `field-strength` |
-| `[K-WELL]` | `wellenausbreitung.ts` | `wellenausbreitungArticle` | 8 Abschnitte, Widgets `wave-propagation-diagram`, `propagation-sandbox`, `fresnel`, `attenuation-windows` |
-| `[K-ION]` | `ionosphaere.ts` | `ionosphaereArticle` | 5 Abschnitte, Widgets `ionospheric-propagation`, `propagation-sandbox` |
-| `[K-MATH]` | `mathematik.ts` | `mathematikArticle` | 6 Abschnitte, Widgets `decibel`, `propagation-sandbox` |
+| `[K-EMW]` | `grundlagen/em-wellen.ts` (+ `.sections.ts`, `.data.ts`) | `emWellenArticle` | 7 Abschnitte, 6 Lernziele, Widgets `em-wave`, `near-far-field`, `polarization-loss` |
+| `[K-DEZ]` | `grundlagen/dezibel.ts` | `dezibelArticle` | 6 Abschnitte, 6 Lernziele, Widgets `log-linear`, `decibel` |
+| `[K-PEGEL]` | `grundlagen/leistung-und-pegel.ts` | `leistungUndPegelArticle` | 7 Abschnitte, 6 Lernziele, Widget `inverse-square` |
+| `[K-WELL]` | `wellenausbreitung.ts` | `wellenausbreitungArticle` | 8 Abschnitte, Widgets `wave-propagation-diagram`, `propagation-sandbox`, `fresnel`, `two-ray`, `attenuation-windows` |
+| `[K-ION]` | `ionosphaere.ts` | `ionosphaereArticle` | 5 Abschnitte, Widgets `ionospheric-propagation`, `ionosphere-day-night` |
+| `[K-MATH]` | `mathematik.ts` | `mathematikArticle` | 7 Abschnitte, Widgets `phasor`, `fourier-synthesis`, `propagation-sandbox` |
 | `[K-RADARHUB]` | `radar/index.ts` | `radarHubArticle` | Hub: 3 Abschnitte, 5 Lernziele |
-| `[K-RADARGRUND]` | `radar/grundlagen.ts` | `radarGrundlagenArticle` | 5 Abschnitte, Widgets `radar-pulse`, `rcs-comparison` |
-| `[K-RADARVERF]` | `radar/verfahren.ts` (+ `verfahrenSignal.ts`) | `radarVerfahrenArticle` | 7 Abschnitte, Widgets `doppler`, `blind-speed`, `fmcw` |
-| `[K-RADARSSR]` | `radar/sekundaerradar.ts` | `radarSekundaerArticle` | 5 Abschnitte, Widget `ssr-interrogation` |
+| `[K-RADARGRUND]` | `radar/grundlagen.ts` | `radarGrundlagenArticle` | 5 Abschnitte, Widgets `radar-pulse`, `radar-range` |
+| `[K-RADARVERF]` | `radar/verfahren.ts` (+ `verfahrenSignal.ts`) | `radarVerfahrenArticle` | 7 Abschnitte, Widgets `doppler`, `blind-speed`, `fmcw`, `pulse-compression` |
+| `[K-RADARSSR]` | `radar/sekundaerradar.ts` | `radarSekundaerArticle` | 5 Abschnitte, Widgets `ssr-interrogation`, `mode-s-frame` |
 | `[K-RADARTAB]` | `radar/tables.ts` | berechnete Tabellen (PRF, Auflösung, Bänder) | keine getippten Zahlen |
 | `[K-RADAR]` | `radar.ts` | Sammelmodul: re-exportiert die vier Radar-Artikel, `radarArticle` = Hub | Rückwärtskompatibilität |
 | `[K-MOD]` | `modulation.ts` | `MODULATION_GOALS` (6), `MODULATION_TOC` (10), `MODULATION_TEXT`, `MODULATION_FORMULAS`, `MODULATION_CLASS_LABELS` | Text und Formeln für `[R-WISS-MOD]` |
@@ -479,17 +579,19 @@ Die Wissen-Kapitel halten ihren Text **als Daten**, nicht im Markup. Das hält d
 
 ---
 
-## Utilities (`src/lib/utils/`, 17 Module)
+## Utilities (`src/lib/utils/`)
 
 Zentrale Funktionen. **Keine Duplikate in Komponenten** — λ = c/f, Formatierer, Pegelrechnung und Einheitenfaktoren existieren jeweils genau einmal.
 
 - **`[U-CALC]`** — `calculations.ts` — `frequencyToWavelength()`, `wavelengthToFrequency()`, `calculateFSPL()`, `calculateRange()`, `calculateSkinDepth()`, `calculateSkinDepthWithValidity()`, `calculateFresnelRadius()`, `calculateShannonCapacity()`, `calculateThermalNoiseDbm()`, `getFsplConstant()`
 - **`[U-CONV]`** — `conversions.ts` — `convertToHz()`, `convertFromHz()`, `convertToMeters()`, `wattToDbm()`, `dbmToWatt()`, `wattToDbW()`, `convertToWatt()` (Faktoren aus `[D-UNITS]`)
-- **`[U-FMT]`** — `formatting.ts` — `NUMBER_LOCALE` (`'de-DE'`), `formatLocaleNumber()`, `formatFixed()`, `formatExponential()` als Basis; darauf `formatNumber()`, `formatNumberAuto()`, `formatPrecisionNumber()`, `formatRcs()`, `formatFrequency()`, `formatWavelength()`, `formatDistance()`, `formatPowerDbm()`, `formatAttenuation()`, `formatDataRate()`, `formatPercentage()`, `formatAngle()`, `formatTemperature*()`, `formatPressure()`
+- **`[U-FMT]`** — `formatting.ts` — `NUMBER_LOCALE` (`'de-DE'`), `MINUS_SIGN` („−"), `toInputText()` (Anzeige → Eingabefeld), `formatLocaleNumber()`, `formatFixed()`, `formatExponential()` als Basis; darauf `formatNumber()`, `formatNumberAuto()`, `formatPrecisionNumber()`, `formatRcs()`, `formatFrequency()`, `formatWavelength()`, `formatDistance()`, `formatPowerDbm()`, `formatAttenuation()`, `formatDataRate()`, `formatPercentage()`, `formatAngle()`, `formatTemperature*()`, `formatPressure()`
 - **`[U-HAND]`** — `handlers.ts` — `parseLocaleNumber()` (Komma **und** Punkt), `parseNumericInput()` und Varianten, `createNumericHandler()`, `clamp()`, `isInRange()`, `safeDivide()`, `safeLog()`, `safePow()`, `debounce()`
 - **`[U-CONST]`** — `constants.ts` — `SPEED_OF_LIGHT_EXACT`, `SPEED_OF_LIGHT_ROUNDED` und ihre Anzeigeformen
 - **`[U-ATMO]`** — `atmosphericAttenuation.ts` — Regen (P.838-3), Nebel (P.840), Schnee (nass/trocken), Pfad- und Erde–Raum-Dämpfung, Kurvengeneratoren
 - **`[U-ITU676]`** — `itu676.ts` — ITU-R P.676-13 Annex 1 line-by-line: `oxygenSpecificAttenuation()`, `waterVaporSpecificAttenuation()`, `specificGasAttenuation()`, `equivalentHeights()`, `slantPathGasAttenuation()`
+- **`[U-FOF2]`** — `criticalFrequencyF2.ts` — kritische Frequenz foF2 aus Sonnenaktivität und Ortszeit nach ITU-R P.1239; gemeinsames Modell aller Ionosphären-Widgets
+- **`[U-LUF]`** — `lowestUsableFrequency.ts` — `lowestUsableFrequencyMHz()` nach ITU-R P.533-14, `sunspotNumberFromFlux()` nach P.371
 - **`[U-RADAR]`** — `radar.ts` — `calculateRadarMaxRange()`, `calculateRadarReceivedPowerDbm()`, `calculateDopplerShift()`, `calculateRangeResolution()`, `calculateUnambiguousRange()`, `calculateUnambiguousVelocity()`, `calculateBandwidthRangeResolution()`, `calculateBeatFrequency()`, `calculateBlindSpeed()`, `calculateStaggeredBlindSpeed()`, `calculateCompressionGain()`
 - **`[U-FRESNEL]`** — `fresnelMath.ts` — `calculateFresnelParameter()`, `calculateKnifeEdgeLoss()`, `evaluateFresnelClearance()`
 - **`[U-MODMATH]`** — `modulationMath.ts` — `generateWaveform()`, `amEnvelope()`, `besselJ()`, `spectrumLines()`, `occupiedBandwidthHz()`, `constellationPoints()`, `noisyConstellation()`, `grayEncode()`, `requiredSnrDb()`
@@ -499,6 +601,7 @@ Zentrale Funktionen. **Keine Duplikate in Komponenten** — λ = c/f, Formatiere
 - **`[U-ORBIT]`** — `orbitMath.ts` — `orbitalPeriod()`, `orbitalVelocity()`, `altitudeForPeriod()`, `slantRange()`, `centralAngle()`, `footprintRadius()`, `coverageFraction()`, `propagationDelay()`, `roundTripDelay()`, `visibilityDuration()`, `maxDopplerShift()`, `figureOfMerit()`, `summarizeOrbit()`
 - **`[U-SEARCH]`** — `search.ts` — `scoreEntry()`, `searchEntries()`, `searchGrouped()`, `parseFrequencyQuery()`, `entriesForFrequency()`, `TYPE_WEIGHT`/`TYPE_BONUS` (Werkzeug/Seite > Widget > Band/Dienst/Sender > Glossar)
 - **`[U-SLUG]`** — `slug.ts` — `transliterate()` (ä → ae), `slugify()`, `normalizeForSearch()`, `humanizeSegment()`
+- **`[U-SUBSCRIPT]`** — `subscript.ts` — `splitSubscripts()`, `subscriptHtml()`, `spokenSubscripts()`: Formelzeichen wie `P_r` tiefgestellt anzeigen und vorlesen
 - **`[U-URL]`** — `urlState.svelte.ts` — `ParamSpecs`, `readParams()`, `buildSearch()`, `buildUrl()`, `hasNonDefaults()`, `defaultValues()`, `buildShareLink()`, Klasse `UrlStateSync` (entprellte History-Synchronisierung). Serialisiert maschinenlesbar mit Punkt (`?f=2.4e9`) — die deutsche Schreibweise gilt nur für die Anzeige.
 
 ---
@@ -522,27 +625,48 @@ Eingabe → [U-HAND] parst → [U-CALC] / [U-CONV] / [U-ATMO] / [U-RADAR] / [U-D
                      ┌─────────────────┼─────────────────┐
                      ▼                 ▼                 ▼
                 [U-FMT]           [C-CHARTFRAME]     [S-LIGHT]
-                formatiert        + d3-Diagramm      [S-ATMO]
+                formatiert        + [C-PLOT]         [S-ATMO]
                 → de-DE-Text      → SVG              globaler Zustand
                                        │
                                   [U-URL] schreibt ?f=… in die Adresszeile
 ```
 
-**Navigation:** `[D-NAV]` → `[C-HEADER]`/`[C-MEGA]`/`[C-MOBILE]`, `[C-BREAD]`, `[C-ARTPAG]`, `[C-HUBLIST]`, `[R-SERV-MAP]`, `[C-PORTCONTENT]` · `[D-SEARCH]` → `[C-PALETTE]`, `[R-SUCHE]` · `[D-REL]` → `[C-RELTOP]` · `pageMeta()` → `+page.ts` → `[C-META]`.
+**Navigation:**
+
+- `[D-NAV]` → `[C-HEADERROW]`, `[C-SECTIONROW]`, `[C-ALLPAGES]`, `[C-FOOTER]`, `[C-ARTPAG]`, `[C-HUBPAGE]`, `[C-PORTAREAS]`, `[R-SERV-MAP]`
+- `[D-SEARCH]` → `[C-PALETTE]`, `[C-PORTSEARCH]`, `[R-SUCHE]`
+- `[D-REL]` → `[C-RELTOP]`
+- `pageMeta()` in `+page.ts` → `[C-META]`
 
 **Widgets:** `[D-WIDGETS]` → Suchindex und `?w=`-Deep-Links · `[C-WIDGREG]` → Komponente · `[C-WIDGCTX]` → `[C-WIDGFRAME]` („Link zum Widget kopieren").
 
-**Lernpfade:** `[D-LEARN]` → `[C-LEARNCARD]`/`[C-LEARNSTEPS]`/`[C-PORTPATHS]`, `[C-LEARNPROG]` → `[C-LEARNBAR]` im Wurzel-Layout.
+**Lernpfade:** `[D-LEARN]` → `[C-LEARNCARD]`/`[C-LEARNSTEPS]`/`[C-PORTPATHS]`, `[C-LEARNPROG]` → `[C-PATHROW]` im Kopf.
 
 **Store-Verbindungen:** `[S-LIGHT]` → `[C-FREQCONV]`, `[C-RANGE]`, `[C-SPECTRUM]` und alle Rechner mit c. `[S-ATMO]` → `[C-ATTEN]`, `[C-LINKBUDGET]`.
 
-**Datenquellen:** `[D-BANDS]`/`[D-FREQBANDS]` → `[C-SPECTRUM]`, `[C-BANDSIDE]`, `[R-DB-FREQ]` · `[D-SERVICES]` → `[C-SERVBAR]` · `[D-AFU]` → `[C-AFUPLAN]` · `[D-MOBILE]` → `[C-MOBGEN]`, `[C-MOBTAB]` · `[D-BROADCAST]` → `[C-CHANCONV]`, `[C-SWTAB]` · `[D-EMERG]` → `[C-EMTAB]` · `[D-MARITIME]` → `[C-MARCONV]`, `[C-MARTAB]`, `[C-MARDIST]`, `[C-MARAREA]` · `[D-AVIATION]` → `[C-AVICALC]`, `[C-AVITAB]` · `[D-SAT]`/`[U-ORBIT]` → `[C-ORBIT]`, `[C-SATBAND]`, `[C-SATSYS]` · `[D-APPS]` → `[C-APPDB]`, `[C-APPOVER]` · `[D-TX]` → `[C-TXDB]` · `[D-HIST]` → `[C-TIMELINE]` · `[D-GLOSS]` → `[R-WISS-GLOS]`, `[D-SEARCH]`.
+**Datenquellen:**
+
+| Daten | Darstellung |
+|---|---|
+| `[D-BANDS]`, `[D-FREQBANDS]` | `[C-SPECTRUM]`, `[C-BANDINFO]`, `[R-DB-FREQ]` |
+| `[D-APPS]` | `[C-APPDB]`, `[C-BANDAPPS]` |
+| `[D-TX]` | `[C-TXDB]` |
+| `[D-SERVICES]` | `[C-SERVBAR]` |
+| `[D-AFU]` | `[C-AFUPLAN]` |
+| `[D-MOBILE]` | `[C-MOBGEN]`, `[C-MOBTAB]` |
+| `[D-BROADCAST]` | `[C-CHANCONV]`, `[C-SWTAB]` |
+| `[D-EMERG]` | `[C-EMTAB]` |
+| `[D-MARITIME]` | `[C-MARCONV]`, `[C-MARTAB]`, `[C-MARDIST]`, `[C-MARAREA]` |
+| `[D-AVIATION]` | `[C-AVICALC]`, `[C-AVITAB]` |
+| `[D-SAT]`, `[U-ORBIT]` | `[C-ORBIT]`, `[C-SATBAND]`, `[C-SATSYS]` |
+| `[D-HIST]` | `[C-TIMELINE]` |
+| `[D-GLOSS]` | `[R-WISS-GLOS]`, `[D-SEARCH]` |
 
 ---
 
 ## Tests (`src/tests/`)
 
-**62 Testdateien** (`npx vitest run`), Umgebung jsdom. `setup.ts` ist die Testumgebung und enthält selbst keine Tests, `helpers/bindableHost.svelte.ts` ist ein Prüfhelfer für `$bindable`-Props. Stand Abschluss Welle 5: **2332 Tests**, beim letzten Lauf für diese Dokumentation 2355. Die Zahl wächst mit jedem neuen Modul — verbindlich ist der Lauf, nicht der Eintrag hier.
+`npx vitest run`, Umgebung jsdom. `setup.ts` ist die Testumgebung und enthält selbst keine Tests, `helpers/bindableHost.svelte.ts` ist ein Prüfhelfer für `$bindable`-Props. Die Anzahl der Tests nennt der Lauf.
 
 | ID | Datei | Prüft |
 |---|---|---|
@@ -568,13 +692,10 @@ Eingabe → [U-HAND] parst → [U-CALC] / [U-CONV] / [U-ATMO] / [U-RADAR] / [U-D
 | `[T-UNITS]` | `units.test.ts` | `[D-UNITS]` |
 | `[T-BANDS]` | `bands.test.ts` | `[D-BANDS]`, `formatFrequencyRange()` |
 | `[T-EMBANDS]` | `spectrum-emBands.test.ts` | `data/spectrum.ts` exportiert keine zweite Bänderliste mehr; lückenlose Abdeckung von `EXTENDED_EM_BANDS` |
-| `[T-SPECZOOM]` | `spectrumZoom.test.ts` | `[C-SPECZOOM]` — Bildmitte bleibt beim Zoomen stehen, Randklemmung |
-| `[T-SPECFMT]` | `spectrumFormat.test.ts` | `[C-SPECFMT]` — Regression gegen die alte Implementierung über 40 Dekaden |
 | `[T-PRESETS]` | `presets.test.ts` | `[D-PRESETS]` |
 | `[T-PROP]` | `propagation.test.ts` | `[D-PROP]` |
 | `[T-NAV]` | `navigation.test.ts` | `[D-NAV]` — Trailing Slash, eindeutige IDs, Baumkonsistenz, `hidden`-Regel |
-| `[T-PORTAL]` | `portal.test.ts` | `[R-HOME]` — Bereichs- und Werkzeugdaten, Anker, Icons |
-| `[T-MEGA]` | `layout-megaMenu.test.ts` | `[C-HEADERLOGIC]` — aktive Gruppe, Fokusaustritt, Tastaturführung im Mega-Menü |
+| `[T-PORTAL]` | `portal.test.ts` | `[R-HOME]` — Bereiche, Suchfeld, Spektrumstreifen |
 | `[T-LEARN]` | `learningPaths.test.ts` | `[D-LEARN]` — jeder Schritt ist ein lebender Knoten |
 | `[T-LEARNPROG]` | `learningProgress.test.ts` | `[C-LEARNPROG]` — Schema, Fremdwerte, Fortschrittsrechnung |
 | `[T-GLOSS]` | `glossary.test.ts` | `[D-GLOSS]` — eindeutige IDs, gültige Verweise, Suchkopplung |
@@ -592,7 +713,7 @@ Eingabe → [U-HAND] parst → [U-CALC] / [U-CONV] / [U-ATMO] / [U-RADAR] / [U-D
 | `[T-FUNKAFU]` | `funk-amateurfunk.test.ts` | Bandplan-Logik, Leistungsgrenzen je Klasse |
 | `[T-FUNKMOBIL]` | `funk-mobilfunk.test.ts` | Mobilfunk-Bandlogik |
 | `[T-FUNKKANAL]` | `funk-kanaele.test.ts` | DAB-/DVB-T2-/UKW-Kanalumrechnung |
-| `[T-FUNKFILT]` | `funk-filter.test.ts` | Filterlogik von `[C-APPDB]` und `[C-EMTAB]` |
+| `[T-FUNKFILT]` | `funk-filter.test.ts` | Filterlogik von `[C-EMTAB]` |
 | `[T-FUNKSPEK]` | `funk-spektrum.test.ts` | Skalen- und Segmentgeometrie der Spektrumleisten |
 | `[T-FUNKSEE]` | `funk-seefunk.test.ts` | `[D-MARITIME]` — Verschachtelung, Duplexablage, Leistungsgrenzen |
 | `[T-FUNKFLUG]` | `funk-flugfunk.test.ts` | `[D-AVIATION]` — 8,33-kHz-Regel als Rundlauf |
@@ -601,13 +722,32 @@ Eingabe → [U-HAND] parst → [U-CALC] / [U-CONV] / [U-ATMO] / [U-RADAR] / [U-D
 | `[T-WMOUNT]` | `widgets-mount.test.ts` | SSR-Rendering der Widgets und `[C-ARTLAY]` |
 | `[T-WRADAR]` | `widgets-radar.test.ts` | Radar-Widget-Modelle |
 | `[T-WRADAR2]` | `widgets-radar2.test.ts` | FMCW, Blindgeschwindigkeiten, SSR-Impulslagen, Squawk-Bitmuster |
-| `[T-WGRUND]` | `widgets-grundlagen.test.ts` | `EmWaveModel`, Feldstärke-Widget, Kapiteldaten der Grundlagen |
+| `[T-WGRUND]` | `widgets-grundlagen.test.ts` | `EmWaveModel`, Kugelausbreitung und Feldstärke, Kapiteldaten der Grundlagen |
 | `[T-WPROP]` | `widgets-propagation.test.ts` | Ausbreitungs-Widget-Modelle |
 | `[T-UIICON]` | `ui-icons.test.ts` | Icon-Katalog vollständig und konsistent |
 | `[T-UINUM]` | `ui-numberInput.test.ts` | `[C-NUMLOGIC]` — Parsen, `pickBestUnit`, Feldformat |
-| `[T-BANDDET]` | `bandDetail.test.ts` | `[C-BANDLOGIC]` |
 | `[T-ADAPT]` | `contentAdapter.test.ts` | `[K-FUNKADAPT]` |
-| `[T-CONV-RULES]` | `conventions.test.ts` | **Hausordnung**: Komponentengröße ≤ 300 Zeilen, Tokens statt Hex-Farben, Trailing Slash in der Navigations-Registry — jeweils mit begründeter Ausnahmeliste |
+| `[T-SPEC]` | `spectrum.test.ts` | `[C-SPECTRUM]` — Reihen, Nachschlagen, Ausschnitt, Anordnung, Übersichtsstreifen |
+| `[T-SPECSTART]` | `spektrum-startwert.test.ts` | Startwert 100 MHz auf `[R-SPEK]`, Vorrang von `?f=` |
+| `[T-PLOT]` | `plot.test.ts` | `plot/` — Zeichenfläche, Teilstriche, Beschriftung, Formate |
+| `[T-CURVENAMES]` | `curveNames.test.ts` | `[C-CURVENAMES]` |
+| `[T-APPVIEW]` | `applications-view.test.ts` | `[C-APPLOGIC]` — gemeinsame Leistungsachse, Suche, Sortierung, Lage der Balken |
+| `[T-HEADER]` | `layout-header.test.ts` | Kopfbereich — offenes Blatt, Pfeiltasten, zweite Zeile, Abschnitte der Seite |
+| `[T-ARTCOLS]` | `articleColumns.test.ts` | `[C-ARTCOLS]` — Verteilung auf Text, Rand und volle Breite |
+| `[T-SUBSCRIPT]` | `subscript.test.ts` | `[U-SUBSCRIPT]` |
+| `[T-FOF2]` | `criticalFrequencyF2.test.ts` | `[U-FOF2]` gegen die Karten zu ITU-R P.1239 |
+| `[T-LUF]` | `lowestUsableFrequency.test.ts` | `[U-LUF]` |
+| `[T-RAYS]` | `skyWaveRays.test.ts` | Strahlen der Raumwelle und Zeichengeometrie |
+| `[T-TERRAIN]` | `charts-gelaende.test.ts` | Erdparabel und engste Stelle im Geländeschnitt |
+| `[T-CALCLB]` | `calculators-linkbudget.test.ts` | `[C-LINKBUDGET]` |
+| `[T-WIDGLINKS]` | `widgetDeepLinks.test.ts` | Geteilte Widget-Links aus der Zeit vor dem Umbau führen noch ans Ziel |
+| `[T-SW]` | `service-worker.test.ts` | Service Worker meldet sich ab und löscht alte Caches |
+| `[T-WREF]` | `widgets-referenz.test.ts` · `widgets-korrektur.test.ts` | von Hand prüfbare Referenzwerte der Modelle, als Literale |
+| `[T-WRADAR3]` | `widgets-radar3.test.ts` · `widgets-radarpulse-labels.test.ts` | Radargleichung, Pulskompression, Modus-S-Rahmen, Beschriftung des Impulsbilds |
+| `[T-WSZENE]` | `widgets-szene.test.ts` | `[C-W-SCENE]` und kleine Modelle |
+| `[T-WWISSEN]` | `widgets-em-wellen.test.ts` · `widgets-dezibel.test.ts` · `widgets-leistung.test.ts` · `widgets-mathematik.test.ts` · `widgets-wellenausbreitung.test.ts` · `widgets-ionosphaere.test.ts` · `widgets-antennen.test.ts` · `widgets-modulation.test.ts` · `widgets-modulationslabor.test.ts` | Widget-Modelle der Grundlagenkapitel |
+| `[T-WFUNK]` | `widgets-rundfunk.test.ts` · `widgets-mobilfunk.test.ts` · `widgets-amateurfunk.test.ts` · `bandOpeningPlan.test.ts` · `widgets-seefunk.test.ts` · `widgets-flugfunk.test.ts` · `widgets-satellitenfunk.test.ts` · `widgets-c.test.ts` | Widget-Modelle der Funktechnik-Kapitel |
+| `[T-CONV-RULES]` | `conventions.test.ts` | **Hausordnung**: Komponentengröße ≤ 300 Zeilen, Tokens statt Hex-Farben, Trailing Slash in der Navigations-Registry; die Ausnahmelisten sind leer |
 
 ---
 
@@ -615,9 +755,19 @@ Eingabe → [U-HAND] parst → [U-CALC] / [U-CONV] / [U-ATMO] / [U-RADAR] / [U-D
 
 ### 1. `navigation.ts` ist die einzige Quelle für Seiten
 
-Jede neue Seite braucht **zuerst** einen Knoten in `NAV_TREE` (`[D-NAV]`): `id`, `label`, `href` **mit** Trailing Slash, `description`, `icon`, `keywords`, `status`. Daraus ziehen automatisch: Mega-Menü, Mobile-Menü, Breadcrumb, Hub-Listen (`[C-HUBLIST]`), Sitemap-Seite, Suchindex, Kapitel-Blättern und Seitentitel. Es gibt **keine** zweite Label- oder Linkliste.
+Jede neue Seite braucht **zuerst** einen Knoten in `NAV_TREE` (`[D-NAV]`). Pflicht sind `id`, `label`, `href` **mit** Trailing Slash und `status`. Dazu kommen `short` (kürzerer Name für die Kopfzeile), `group` (Zwischenüberschrift im Bereich), `description`, `icon` und `keywords`.
 
-`status: 'geplant'` markiert angekündigte Seiten: sie erscheinen ausgegraut und werden nicht verlinkt. `hidden: true` markiert Seiten, die es gibt, die aber keinen Platz in der Navigation haben (`[R-SUCHE]`): kein Menüeintrag, keine Hub-Zeile, kein Suchindexeintrag, aber weiterhin in der Sitemap.
+`label` ist zugleich Menüname, Seitentitel und Brotkrümel. Aus dem Baum ziehen automatisch:
+
+- Kopfzeilen und „Alle Seiten"
+- Bereichsseiten, Startseite und Sitemap
+- Suchindex, Kapitelblättern und Metadaten
+
+Es gibt **keine** zweite Label- oder Linkliste. `NAV_AREAS` sind die vier Bereiche, `FOOTER_NODES` die beiden Seiten der Fußzeile. Beide leiten sich aus dem Baum ab.
+
+`status: 'geplant'` markiert angekündigte Seiten: sie erscheinen ausgegraut und werden nicht verlinkt. `hidden: true` markiert Seiten ohne Platz in der Navigation (`[R-SUCHE]`).
+
+**Fällt eine Seite weg,** bleibt unter der alten Adresse eine `+page.ts` mit `redirect(308, …)` und eine leere `+page.svelte`. Interne Links zeigen direkt auf das neue Ziel.
 
 ### 2. `pageMeta()` statt `<svelte:head>`
 
@@ -637,9 +787,19 @@ Titel und Beschreibung kommen aus dem Navigationsknoten; `[C-META]` im Root-Layo
 
 Jede Seite nennt in `RELATIONS` (`[D-REL]`) 3–6 Ziele mit einem knappen Grund, davon mindestens eines aus einem anderen Bereich. Rückverweise ergänzt `getRelatedTopics()` zur Laufzeit. Auf der Seite steht nur `<RelatedTopics href="/…/" />`. Ausgenommen sind `hidden`-Knoten.
 
-### 5. Content-Architektur
+### 5. Content-Architektur und Artikelraster
 
 Kapiteltexte sind Daten in `src/lib/content`, kein Markup. Ein `KnowledgeArticle` besteht aus `ArticleSection`s aus typisierten Blöcken; `[C-ARTBLOCK]` bildet jeden Blocktyp auf eine UI-Komponente ab. Anker-IDs stehen in den Daten, ohne Umlaute, und landen im Inhaltsverzeichnis **und** in der URL. Zahlenbeispiele im Text werden aus den zentralen Utilities berechnet, nicht hartkodiert. Mehrteilige Kapitel liegen in einem Unterordner mit `index.ts` als Hub.
+
+**Das Raster hat zwölf Spalten.** Die Kapiteltexte kennen es nicht; `[C-ARTCOLS]` ordnet jeden Block nach Typ und Größe zu:
+
+| Platz | Spalten | Inhalt |
+|---|---|---|
+| Text | 7 | Absätze, Listen, Formeln, Begriffslisten, Fragen |
+| Rand | 5 | Formelzeichen, kleine Tabellen, Merksätze, wenn der Rand kürzer ist |
+| volle Breite | 12 | Widgets, große Tabellen, ab drei Karten |
+
+Unter 900 px Artikelbreite steht der Rand unter dem Text.
 
 ### 6. Widget-Muster
 
@@ -651,6 +811,17 @@ data/widgets.ts              Bezeichnung, Beschreibung, Stichworte, Kapitel
 content/…                    referenziert nur { type: 'widget', id: 'xyz' }
 ```
 
+**Reihenfolge im Rahmen,** von oben nach unten:
+
+1. Titel mit Start/Pause und „Link zum Widget kopieren"
+2. `results`: Ablesung aus `[C-RESULT]`
+3. Bühne; `controls` stehen ab 1184 px Rahmenbreite daneben, sonst darunter
+4. `note`: Erklärkasten (`[C-CALLOUT]`). Er steht nie zwischen Ablesung und Bühne.
+5. `footnote`: Quelle und Annahmen
+6. `dataTable`: aufklappbare Wertetabelle
+
+`description` ist Pflicht und wird zur Textalternative der Bühne. Die Wertetabelle macht jede Grafik auch ohne Sicht auswertbar.
+
 Animierte Widgets nutzen `[C-ANIMLOOP]`:
 
 ```ts
@@ -658,21 +829,45 @@ const loop = new AnimationLoop();
 $effect(() => loop.attach());   // stoppt bei prefers-reduced-motion und verborgenem Tab
 ```
 
-`[C-WIDGFRAME]` verlangt eine `description` (wird `aria-label` der Bühne) und erwartet eine `sr-only`-Datentabelle mit den aktuellen Werten — jede Grafik ist damit auch ohne Sicht auswertbar.
-
 ### 7. Widget-Deep-Links (`?w=`)
 
-Jede Kapitelseite nimmt `?w=<widgetId>`: `[C-ARTLAY]` scrollt zum Anker `#widget-<id>` und setzt den Fokus, `[C-ARTBLOCK]` hebt den Rahmen kurz hervor, `[C-WIDGFRAME]` bietet „Link zum Widget kopieren". `parseWidgetParam()` nimmt **nur bekannte Kennungen** an, damit kein Fremdwert in eine Anker-ID gerät. Der Suchindex führt jedes Widget mit `href = <kapitel>/?w=<id>`; Widgets ohne lebenden Kapitelknoten bleiben automatisch draußen.
+Jede Kapitelseite nimmt `?w=<widgetId>`: `[C-ARTLAY]` rollt zum Anker `#widget-<id>` und setzt den Fokus, `[C-WIDGFRAME]` bietet „Link zum Widget kopieren". `parseWidgetParam()` nimmt **nur bekannte Kennungen** an, damit kein Fremdwert in eine Anker-ID gerät. Der Suchindex führt jedes Widget mit `href = <kapitel>/?w=<id>`.
 
 **Neues Widget = zwei Zeilen:** Komponente in `[C-WIDGREG]`, Metadaten in `[D-WIDGETS]`.
 
-### 8. Chart-Muster
+**Geteilte Links bleiben gültig.** Zwei Regeln sorgen dafür, `[T-WIDGLINKS]` prüft sie:
 
-Jedes Diagramm sitzt in `[C-CHARTFRAME]`, misst seine Breite selbst (`bind:width`) und bringt `description`, `dataTable` und — wo sinnvoll — `footnote` mit. Aufrufer geben `width` **nicht** vor. Die Datenaufbereitung liegt in `<name>Data.ts` neben der Komponente. Skalen und Pfade kommen aus `d3-scale`/`d3-shape`; Tick-Beschriftungen laufen über `[U-FMT]`, nicht über `d3-format`.
+- **Widget zieht um:** `chapterHref` im Katalog anpassen. `widgetDetour()` leitet alte Links auf das neue Kapitel.
+- **Widgets werden zusammengelegt:** die alte Kennung in `WIDGET_ALIASES` auf die neue zeigen lassen.
+
+| alte Kennung | führt auf |
+|---|---|
+| `constellation` | `modulation-visualizer` |
+| `field-strength` | `inverse-square` |
+| `rcs-comparison` | `radar-range` |
+
+### 8. Diagramm-Muster
+
+Jedes Diagramm sitzt in `[C-CHARTFRAME]` und zeichnet mit den Bausteinen aus `plot/`:
+
+- `[C-PLOT]` misst seine Breite selbst; Aufrufer geben keine Breite vor.
+- `plotFrame()` rechnet Höhe und Ränder. Gezeichnet wird in echten Pixeln **ohne** `viewBox`, damit Schrift nie mitskaliert.
+- Farben kommen aus `[C-PLOTCOL]`, Zahlen aus `[C-PLOTFMT]` oder `[U-FMT]`, nicht aus `d3-format`.
+- `description` ist Pflicht, `dataTable` die Regel, `footnote` nennt die Quelle.
+- Die Datenaufbereitung liegt in einem Modul neben der Komponente.
+
+Alle Gestaltungsregeln für Diagramme stehen in `STYLE_GUIDE.md`, die Bausteine in `src/lib/components/plot/README.md`.
 
 ### 9. Rechner-Muster
 
-Zustand in der URL über `[U-URL]`: `*_PARAMS` deklariert Standardwerte und Grenzen, `UrlStateSync` schreibt entprellt in die History, `[C-CALCACT]` bietet „Link kopieren" und „Zurücksetzen". Eingaben über `[C-NUMIN]`/`[C-SLIDER]`, Ergebnisse über `[C-RESULT]`, Formeln über `[C-FORMULA]`.
+Alle neun Rechner unter `/rechner/` füllen dasselbe Gerüst `[C-CALCSHELL]`:
+
+1. Logikmodul `<name>.svelte.ts` mit `*_PARAMS` (Standardwerte und Grenzen), Vorgaben und Rechenkette
+2. Zustand über `CalculatorState(*_PARAMS)` aus `[C-CALCSTATE]`; er schreibt entprellt in die URL (`[U-URL]`)
+3. Eingaben aus `[C-CALCFIELD]`, Ergebnisse als `readings`, Formeln als `formulas`
+4. Diagramm im Snippet `chart`, Zusatzabschnitte als `children`
+
+„Link kopieren" und „Zurücksetzen" bringt das Gerüst mit (`[C-CALCACT]`). Der Titel kommt aus `NAV_TREE`.
 
 ### 10. Lernpfad-Muster
 
@@ -682,15 +877,26 @@ Ein Pfad in `[D-LEARN]` ist eine Liste von Schritten mit `href`, Lernziel und op
 
 Nur Tokens aus `[S-CSS]`, keine Hex-Farben in Komponenten; Icons über `[C-ICON]`, keine Emoji; Fokusring und Kontraste kommen aus dem Design-System. Details: `STYLE_GUIDE.md`.
 
-**Layout-Konvention seit Welle 7: keine `max-width`, volle Breite, Gutter 0,75 rem.** `main`, Kopfbereich, Brotkrumenzeile, `[C-LEARNBAR]` und Fuß laufen über die ganze Viewportbreite; der einzige seitliche Rand ist `--page-gutter` = `0.75rem` auf allen Breiten. `--container-prose|page|wide` stehen auf `none`, `.page-container` und `.bleed` haben keine Fundstelle mehr in `src/`. Auch Fließtext hat keine Lesebreite: `[C-ARTLAY]` und `.prose` füllen die Spalte neben dem 13 rem breiten Inhaltsverzeichnis. Eine Route setzt **keinen** eigenen Seitenrand zusätzlich zu `main` — das verdoppelt den Gutter. Erscheinungsbild: keine Schatten, Radius 2 px (Flächen höchstens 4 px), Gliederung über 1-px-Linien, keine verschachtelten Karten.
+**Layout:** Seiten laufen über die volle Breite, der einzige seitliche Rand ist `--page-gutter` (0,75 rem). Eine Route setzt **keinen** eigenen Seitenrand zusätzlich zu `main`. Nur Kapiteltexte haben eine Lesebreite: Sie stehen im Artikelraster aus Konvention 5.
 
-`[T-CONV-RULES]` prüft diese Regeln maschinell: Komponentengröße, Hex-Farben und Trailing Slash. Nach dem Kern-Refactor ist die Größenausnahmeliste **leer**; die fünf verbliebenen Hex-Ausnahmen liegen bei `SpectrumRows`, `SpectrumMarker`, `SpectrumCursor` (theme-invariante Markerfarben) sowie `SpectrumTooltip` und `SpectrumLegend` (Farbverlauf des sichtbaren Lichts).
+**Erscheinungsbild:** keine Schatten, Radius 2 px (Flächen höchstens 4 px), Gliederung über 1-px-Linien, keine verschachtelten Karten.
 
-### 12. Zahlenformat und Sprache
+`[T-CONV-RULES]` prüft Komponentengröße, Hex-Farben und Trailing Slash. Beide Ausnahmelisten sind **leer**.
 
-Anzeige durchgängig **de-DE**: Dezimalkomma, Tausenderpunkt („220,352 MHz", „30.000 km"). Alles läuft über `formatLocaleNumber()`/`formatFixed()` aus `[U-FMT]`; Eingaben akzeptieren Komma **und** Punkt (`parseLocaleNumber()`). Ausgenommen bleiben URL-Parameter (maschinenlesbar mit Punkt) und `value`-Attribute von `<input type="number">`.
+### 12. Zahlenformat, Formelzeichen und Sprache
 
-Echte Umlaute (`ä ö ü ß`) in UI, Kommentaren und Doku — **außer** in Verzeichnis- und Dateinamen, die in URLs landen (`kanalkapazitaet`, `daempfung`, `frequenzbaender`, `sekundaerradar`).
+**Zahlen** erscheinen durchgängig in **de-DE**: Dezimalkomma, Tausenderpunkt („220,352 MHz", „30.000 km"). Alles läuft über `formatLocaleNumber()` und `formatFixed()` aus `[U-FMT]`; Eingaben akzeptieren Komma **und** Punkt (`parseLocaleNumber()`).
+
+**Minuszeichen:** Die Anzeige verwendet „−" (U+2212), die Formatierer setzen es selbst. Eingabefelder, URL und Zwischenablage behalten „-". `toInputText()` übersetzt von der Anzeige ins Feld.
+
+**Formelzeichen** stehen in den Daten mit Unterstrich, etwa `P_r`, und erscheinen tiefgestellt. Nie den Unterstrich zeigen:
+
+- Text: `[C-MATHTEXT]`
+- HTML aus Daten: `subscriptHtml()` aus `[U-SUBSCRIPT]`
+- SVG: `[C-LABEL]` oder `splitSubscripts()` mit `<tspan>`
+- Vorlesetexte: `spokenSubscripts()`
+
+**Umlaute:** Echte Umlaute (`ä ö ü ß`) in UI, Kommentaren und Doku — **außer** in Verzeichnis- und Dateinamen, die in URLs landen (`kanalkapazitaet`, `daempfung`, `frequenzbaender`, `sekundaerradar`).
 
 ---
 
@@ -703,7 +909,7 @@ Echte Umlaute (`ä ö ü ß`) in UI, Kommentaren und Doku — **außer** in Verz
 - **`[CFG-TEST]`** — `vitest.config.ts` — jsdom, `src/tests/setup.ts`, `resolve.conditions: ['browser']` unter Vitest (für Komponententests), kein manueller `$lib`-Alias
 - **`[CFG-TS]`** — `tsconfig.json` — TypeScript strict
 - **`[CFG-PKG]`** — `package.json` — Abhängigkeiten (`d3-scale`, `d3-shape`) und npm-Scripts
-- **`[L-ROOT]`** — `src/routes/+layout.svelte` / `+layout.ts` — Prerender, Trailing Slash, Header/Breadcrumb/`[C-LEARNBAR]`/Footer/Palette, `[C-META]`
+- **`[L-ROOT]`** — `src/routes/+layout.svelte` / `+layout.ts` — Prerender, Trailing Slash, `[C-HEADER]`, `[C-FOOTER]`, `[C-PALETTE]`, `[C-META]`
 
 ---
 
@@ -728,4 +934,16 @@ Echte Umlaute (`ä ö ü ß`) in UI, Kommentaren und Doku — **außer** in Verz
 | ID | Bis | Grund |
 |---|---|---|
 | `[C-EXPORT]` | `ui/ExportMenu.svelte` | PNG-/PDF-Export entfernt; `jspdf` und `html2canvas` sind keine Abhängigkeiten mehr |
-| `[C-BANDEXP]` | `charts/FrequencyBandExplorer.svelte` | im Spektrum-Dashboard aufgegangen |
+| `[C-BANDEXP]` | `charts/FrequencyBandExplorer.svelte` | im Spektrum aufgegangen |
+| `[C-SPECWAVEAX]`, `[C-SPECFREQAX]`, `[C-SPECROWS]`, `[C-SPECMARK]`, `[C-SPECCUR]`, `[C-SPECLEG]`, `[C-SPECTIP]` | `Spectrum*.svelte` in `components/` | ersetzt durch `[C-SPECFIG]` und `plot/` |
+| `[C-SPECZOOM]`, `[C-SPECCURLOGIC]`, `[C-SPECFMT]` | `spectrumZoom.ts` u. a. | ersetzt durch `[C-SPECSTATE]` und `plot/` |
+| `[C-BANDSIDE]`, `[C-BANDSERV]`, `[C-BANDTAGS]`, `[C-BANDLOGIC]` | `BandDetailSidebar.svelte` u. a. | ersetzt durch `[C-BANDINFO]`, `[C-BANDFACTS]`, `[C-BANDAPPS]` |
+| `[C-FREQPRESETS]`, `[C-FREQFORMULA]` | `converters/FrequencyPresets.svelte` u. a. | in `[C-FREQCONV]` und `[C-FIELDPAIR]` aufgegangen |
+| `[C-MEGA]`, `[C-MOBILE]`, `[C-MOBILEGRP]` | `layout/MegaMenu.svelte` u. a. | ersetzt durch `[C-SECTIONROW]` und `[C-ALLPAGES]` |
+| `[C-BREAD]` | `ui/Breadcrumb.svelte` | Kopfzeile 2 zeigt den Ort |
+| `[C-RELLINK]`, `[C-PROPMODE]` | `ui/RelatedLinks.svelte`, `ui/PropagationModeIndicator.svelte` | ohne Verwendung |
+| `[C-POWERDB]`, `[C-POWCTRL]`, `[C-POWLEG]`, `[C-POWTAB]`, `[C-POWTIP]` | `charts/PowerDbChart.svelte` u. a. | in `[C-APPDB]` aufgegangen |
+| `[C-APPOVER]`, `[C-APPDET]` | `charts/ApplicationOverlay.svelte` u. a. | in `[C-APPDB]` aufgegangen |
+| `[C-LEARNBAR]` | `learning/LearningPathBar.svelte` | ersetzt durch `[C-PATHROW]` |
+| `[C-PORTTILES]`, `[C-PORTCONTENT]` | `portal/PortalTiles.svelte`, `portal/portalContent.ts` | Startseite zeigt jede Seite nur einmal |
+| `[T-SPECZOOM]`, `[T-SPECFMT]`, `[T-MEGA]`, `[T-BANDDET]` | Tests der entfallenen Module | ersetzt durch `[T-SPEC]`, `[T-PLOT]`, `[T-HEADER]` |

@@ -1,12 +1,10 @@
 <script lang="ts">
   /**
-   * Schrittliste eines Lernpfads: Nummer, Titel, Lernziel, Status und der
-   * Link auf das Kapitel. Der Status steht auch als Text in der Liste, damit
-   * er nicht allein an einem Icon hängt.
+   * Schrittliste eines Lernpfads: Nummer, Titel mit Link auf das Kapitel,
+   * Lernziel und das Kästchen „Als erledigt markieren“.
    */
   import Badge from '$lib/components/ui/Badge.svelte';
-  import Button from '$lib/components/ui/Button.svelte';
-  import Icon from '$lib/components/ui/Icon.svelte';
+  import StepDoneCheckbox from './StepDoneCheckbox.svelte';
   import { learningProgress } from './learningProgress.svelte';
   import { resolvePathSteps, type LearningPath } from '$lib/data/learningPaths';
 
@@ -21,11 +19,6 @@
 
   const steps = $derived(resolvePathSteps(path));
 
-  function statusOf(href: string): 'erledigt' | 'begonnen' | 'offen' {
-    if (learningProgress.isDone(href, path.id)) return 'erledigt';
-    return learningProgress.isVisited(href, path.id) ? 'begonnen' : 'offen';
-  }
-
   function handleToggle(href: string) {
     if (learningProgress.isDone(href, path.id)) learningProgress.markOpen(href, path.id);
     else learningProgress.markDone(href, path.id);
@@ -34,15 +27,10 @@
 
 <ol class="steps">
   {#each steps as step (step.href)}
-    {@const status = statusOf(step.href)}
-    <li class="steps__item" class:steps__item--done={status === 'erledigt'}>
-      <span class="steps__marker" aria-hidden="true">
-        {#if status === 'erledigt'}
-          <Icon name="check" size={16} />
-        {:else}
-          {step.position}
-        {/if}
-      </span>
+    {@const done = learningProgress.isDone(step.href, path.id)}
+    {@const visited = !done && learningProgress.isVisited(step.href, path.id)}
+    <li class="steps__item" class:steps__item--done={done}>
+      <span class="steps__marker" aria-hidden="true">{step.position}</span>
 
       <div class="steps__body">
         <p class="steps__head">
@@ -52,24 +40,13 @@
           {/if}
         </p>
         <p class="steps__goal">{step.goal}</p>
-        <p class="steps__meta">
-          <span class="steps__status">Status: {status}</span>
-          <span aria-hidden="true"> · </span>
-          <span>{step.node.label}</span>
-        </p>
+        {#if visited}
+          <p class="steps__meta">Begonnen</p>
+        {/if}
       </div>
 
       <div class="steps__action">
-        <Button
-          size="sm"
-          variant={status === 'erledigt' ? 'secondary' : 'ghost'}
-          icon="check"
-          pressed={status === 'erledigt'}
-          label={`Schritt ${step.position} „${step.title}" als erledigt markieren`}
-          onclick={() => handleToggle(step.href)}
-        >
-          Erledigt
-        </Button>
+        <StepDoneCheckbox {done} step={step.title} onchange={() => handleToggle(step.href)} />
       </div>
     </li>
   {/each}
@@ -89,7 +66,8 @@
 
   .steps__item {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto;
+    /* Feste Breite rechts: Die Kästchen stehen untereinander, gleich welcher Text folgt. */
+    grid-template-columns: auto minmax(0, 1fr) 12rem;
     align-items: baseline;
     gap: 0.25rem 0.75rem;
     padding: 0.5rem 0;

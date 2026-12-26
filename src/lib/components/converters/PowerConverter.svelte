@@ -1,178 +1,88 @@
 <script lang="ts">
-  import { wattToDbm, dbmToWatt, wattToDbW, dbWToWatt, convertToWatt, convertFromWatt } from '$lib/utils/conversions';
-  import { POWER_UNITS_WATT, POWER_UNITS_DB, DEFAULT_POWER_UNIT_WATT, DEFAULT_POWER_UNIT_DB } from '$lib/data/units';
-  import { pickBestUnit } from '$lib/components/ui/numberInput.svelte';
-  import { parseNullableNumericInput, parseSelectValue } from '$lib/utils/handlers';
-  import { formatPrecisionNumber } from '$lib/utils/formatting';
+  /** Leistung in Watt und als Pegel in dBm oder dBW ineinander umrechnen. */
+  import { pickBestUnit } from '$lib/components/ui/numberInputLogic.svelte';
+  import { DEFAULT_POWER_UNIT_DB, DEFAULT_POWER_UNIT_WATT, POWER_UNITS_DB, POWER_UNITS_WATT } from '$lib/data/units';
+  import { convertFromWatt, convertToWatt, dbWToWatt, dbmToWatt, wattToDbW, wattToDbm } from '$lib/utils/conversions';
+  import FieldPair from './FieldPair.svelte';
+  import UnitField from './UnitField.svelte';
 
   interface Props {
     powerWatt?: number | null;
   }
 
-  // Bindable prop to expose power in Watt to parent
-  let { powerWatt = $bindable(1) }: Props = $props();
+  const DEFAULT_WATT = 1;
+
+  let { powerWatt = $bindable(DEFAULT_WATT) }: Props = $props();
 
   let wattUnit = $state(DEFAULT_POWER_UNIT_WATT);
   let dbUnit = $state(DEFAULT_POWER_UNIT_DB);
 
-  // Das Prop ist die einzige Quelle des Werts (E3 / P0-1: keine interne Kopie).
-  // Eine Änderung von außen wechselt das Watt-Feld auf eine lesbare Einheit;
-  // eigene Schreibzugriffe lassen die vom Nutzer gewählte Einheit in Ruhe.
-  let lastOwnWatt = powerWatt;
-  $effect(() => {
+  // Wie im FrequencyConverter: Nur eine Änderung von außen wechselt die Einheit.
+  let lastOwnWatt: number | null | undefined = DEFAULT_WATT;
+  $effect.pre(() => {
     if (powerWatt === lastOwnWatt) return;
     lastOwnWatt = powerWatt;
-    if (powerWatt === null || powerWatt <= 0) return;
-    const unit = pickBestUnit(powerWatt, POWER_UNITS_WATT);
-    if (unit) wattUnit = unit.id;
+    if (powerWatt) wattUnit = pickBestUnit(powerWatt, POWER_UNITS_WATT)?.id ?? wattUnit;
   });
 
-  function setPowerWatt(watt: number | null) {
+  function setPowerWatt(watt: number | null): number | null {
     lastOwnWatt = watt;
     powerWatt = watt;
+    return watt;
   }
 
-  // Derived values for display
-  let wattDisplay = $derived(powerWatt !== null ? convertFromWatt(powerWatt, wattUnit) : null);
+  const enterWatt = (entered: number | null) =>
+    setPowerWatt(entered !== null && entered > 0 ? convertToWatt(entered, wattUnit) : null);
 
-  let dbDisplay = $derived.by(() => {
-    if (powerWatt === null || powerWatt <= 0) return null;
-    if (dbUnit === 'dbm') {
-      return wattToDbm(powerWatt);
-    } else {
-      return wattToDbW(powerWatt);
-    }
-  });
-
-  function handleWattInput(e: Event) {
-    const value = parseNullableNumericInput(e);
-    setPowerWatt(value !== null && value > 0 ? convertToWatt(value, wattUnit) : null);
+  function enterLevel(entered: number | null) {
+    if (entered === null) return setPowerWatt(null);
+    return setPowerWatt(dbUnit === 'dbm' ? dbmToWatt(entered) : dbWToWatt(entered));
   }
-
-  function handleDbInput(e: Event) {
-    const value = parseNullableNumericInput(e);
-    if (value !== null) {
-      if (dbUnit === 'dbm') {
-        setPowerWatt(dbmToWatt(value));
-      } else {
-        setPowerWatt(dbWToWatt(value));
-      }
-    } else {
-      setPowerWatt(null);
-    }
-  }
-
-  function handleWattUnitChange(e: Event) {
-    wattUnit = parseSelectValue(e);
-  }
-
-  function handleDbUnitChange(e: Event) {
-    dbUnit = parseSelectValue(e);
-  }
-
-  // Feldwerte der `<input type="number">` bewusst mit Dezimalpunkt
-  // (`formatPrecisionNumber`); ein Komma-String würde vom Browser verworfen.
 </script>
 
-<div class="card-compact">
-  <div class="converter-row">
-    <!-- Watt Input -->
-    <div class="input-group">
-      <label for="power-watt" class="input-label"> Leistung </label>
-      <input
-        type="number"
-        id="power-watt"
-        value={formatPrecisionNumber(wattDisplay)}
-        oninput={handleWattInput}
-        class="input-field flex-1"
-        placeholder="Leistung"
-        step="any"
-      />
-      <select
-        value={wattUnit}
-        onchange={handleWattUnitChange}
-        class="select-field"
-        aria-label="Leistungseinheit (Watt)"
-      >
-        {#each POWER_UNITS_WATT as unit (unit.id)}
-          <option value={unit.id}>{unit.symbol}</option>
-        {/each}
-      </select>
-    </div>
+<FieldPair summary="Formel">
+  {#snippet fields()}
+    <UnitField
+      id="power-watt"
+      label="Leistung"
+      value={powerWatt}
+      show={(watt) => convertFromWatt(watt, wattUnit)}
+      units={POWER_UNITS_WATT}
+      unit={wattUnit}
+      unitLabel="Leistungseinheit (Watt)"
+      oninput={enterWatt}
+      onunitchange={(unit) => (wattUnit = unit)}
+    />
+    <UnitField
+      id="power-db"
+      label="Pegel"
+      value={powerWatt !== null && powerWatt > 0 ? powerWatt : null}
+      show={(watt) => (dbUnit === 'dbm' ? wattToDbm(watt) : wattToDbW(watt))}
+      units={POWER_UNITS_DB}
+      unit={dbUnit}
+      unitLabel="Leistungseinheit (dB)"
+      oninput={enterLevel}
+      onunitchange={(unit) => (dbUnit = unit)}
+    />
+  {/snippet}
 
-    <!-- Bidirectional Arrow -->
-    <span class="arrow" aria-hidden="true">&#8596;</span>
+  <p>0 dBm sind 1 mW. 0 dBW sind 1 W.</p>
 
-    <!-- dB Input -->
-    <div class="input-group">
-      <input
-        type="number"
-        id="power-db"
-        value={formatPrecisionNumber(dbDisplay)}
-        oninput={handleDbInput}
-        class="input-field flex-1"
-        placeholder="dB"
-        step="any"
-        aria-label="Leistung in dB"
-      />
-      <select value={dbUnit} onchange={handleDbUnitChange} class="select-field" aria-label="Leistungseinheit (dB)">
-        {#each POWER_UNITS_DB as unit (unit.id)}
-          <option value={unit.id}>{unit.symbol}</option>
-        {/each}
-      </select>
-    </div>
-
-    <!-- Formula Display (compact) -->
-    <div class="formula-display">
-      <span>P(dBm) = 10 log&#8321;&#8320;(P/1mW)</span>
-    </div>
-  </div>
-</div>
+  {#snippet details()}
+    <span class="formula">Pegel in dBm = 10 · log₁₀(P / 1 mW)</span>
+    <span class="formula">Pegel in dBW = 10 · log₁₀(P / 1 W)</span>
+  {/snippet}
+</FieldPair>
 
 <style>
-  .converter-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 1rem;
-  }
-
-  .input-group {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    flex: 1;
-    min-width: 180px;
-  }
-
-  .input-label {
+  p {
+    margin: 0;
     font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
-    white-space: nowrap;
+    color: var(--color-ink-muted);
   }
 
-  .input-field {
-    min-width: 80px;
-    padding: 0.375rem 0.75rem;
-  }
-
-  .select-field {
-    padding: 0.375rem 0.5rem;
-  }
-
-  .arrow {
-    color: var(--color-text-tertiary);
-    font-size: 1.125rem;
-    font-weight: 700;
-  }
-
-  .formula-display {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-    font-family: ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
+  .formula {
+    font-size: var(--font-size-base);
+    color: var(--color-ink);
   }
 </style>

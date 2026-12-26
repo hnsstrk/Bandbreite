@@ -1,9 +1,10 @@
 /**
- * Unterkapitel „Radar-Grundlagen" (/wissen/radar/grundlagen/).
+ * Unterkapitel „Radar-Grundlagen“ (/wissen/radar/grundlagen/).
  * Reine Daten: Texte, Formeln, Tabellen und Widget-Slots — kein Markup.
  * Alle Zahlenbeispiele werden in `tables.ts` aus $lib/utils berechnet.
  */
 import type { KnowledgeArticle } from '../types';
+import { RCS_SOURCE_NOTE } from '$lib/data/constants';
 import {
   exampleRoundTripUs,
   exampleResolution,
@@ -80,7 +81,7 @@ export const radarGrundlagenArticle: KnowledgeArticle = {
           question:
             'Ein Radar sieht ein Ziel 400 µs nach dem Sendeimpuls. Wie weit ist es entfernt?',
           answer:
-            'Rund 60 km. Aus R = c·t/2 folgt R = 299 792 458 m/s · 400 µs / 2 ≈ 59,96 km. Als Faustformel: <strong>150 m je Mikrosekunde</strong> Laufzeit – oder umgekehrt 6,67 µs je Kilometer.'
+            'Rund 60 km. Aus R = c·t/2 folgt R = 299.792.458 m/s · 400 µs / 2 ≈ 59,96 km. Als Faustformel: <strong>150 m je Mikrosekunde</strong> Laufzeit – oder umgekehrt 6,67 µs je Kilometer.'
         }
       ]
     },
@@ -129,7 +130,7 @@ export const radarGrundlagenArticle: KnowledgeArticle = {
         },
         {
           type: 'paragraph',
-          html: 'Wie flach die vierte Wurzel wirklich ist, zeigt die Kurve: Verschiebe die Sendeleistung über drei Zehnerpotenzen und beobachte, wie wenig sich die Reichweite bewegt – und wie viel stärker Antennengewinn und Radarquerschnitt durchschlagen.'
+          html: 'Wie flach die vierte Wurzel wirklich ist, zeigt die Kurve: Verschiebe die Sendeleistung über drei Zehnerpotenzen und beobachte, wie wenig sich die Reichweite bewegt. Der Radarquerschnitt wirkt genauso schwach, der Antennengewinn in Dezibel doppelt so stark. Ein Klick auf ein Ziel setzt dessen Radarquerschnitt in die Gleichung ein.'
         },
         { type: 'widget', id: 'radar-range' },
         {
@@ -157,10 +158,13 @@ export const radarGrundlagenArticle: KnowledgeArticle = {
             '<strong>Stealth:</strong> Formgebung und Absorber drücken den RCS eines Kampfflugzeugs von einigen m² auf wenige hundertstel m².'
           ]
         },
-        { type: 'widget', id: 'rcs-comparison' },
+        {
+          type: 'paragraph',
+          html: 'Was der Querschnitt für die Reichweite bedeutet, zeigt das <a href="/wissen/radar/grundlagen/?w=radar-range">Diagramm zur Radargleichung</a>: Vom Insekt bis zum großen Schiff wächst σ um neun Zehnerpotenzen, die Reichweite aber nur auf das 178-Fache.'
+        },
         {
           type: 'table',
-          caption: 'Typische Radarquerschnitte nach Skolnik, Tab. 2.2 (Quelle: RCS_REFERENCE)',
+          caption: `Typische Radarquerschnitte ${RCS_SOURCE_NOTE}`,
           columns: ['Objekt', 'σ', 'Größenordnung', 'Hinweis'],
           rows: rcsRows,
           monoColumns: [1, 2]
@@ -238,7 +242,7 @@ export const radarGrundlagenArticle: KnowledgeArticle = {
           question:
             'Warum kann ein Radar mit hoher PRF zwar Geschwindigkeiten gut messen, aber weit entfernte Ziele falsch einordnen?',
           answer:
-            'Eine hohe PRF verkürzt das Pulswiederholintervall. Trifft das Echo eines fernen Ziels erst nach dem nächsten Sendeimpuls ein, ordnet der Empfänger es diesem zu und zeigt eine zu kleine Entfernung („Entfernungsmehrdeutigkeit"). Gleichzeitig steigt mit der PRF die eindeutig messbare Doppler-Frequenz – Radare wählen daher je nach Aufgabe eine niedrige, mittlere oder hohe PRF.'
+            'Eine hohe PRF verkürzt das Pulswiederholintervall. Trifft das Echo eines fernen Ziels erst nach dem nächsten Sendeimpuls ein, ordnet der Empfänger es diesem zu und zeigt eine zu kleine Entfernung („Entfernungsmehrdeutigkeit“). Gleichzeitig steigt mit der PRF die eindeutig messbare Doppler-Frequenz – Radare wählen daher je nach Aufgabe eine niedrige, mittlere oder hohe PRF.'
         }
       ]
     },
@@ -250,7 +254,7 @@ export const radarGrundlagenArticle: KnowledgeArticle = {
       blocks: [
         {
           type: 'table',
-          caption: 'Radarbänder nach IEEE Std 521 (Frequenzgrenzen aus IEEE_BANDS)',
+          caption: 'Radarbänder nach IEEE Std 521',
           columns: ['Band', 'Frequenz', 'Typische Anwendungen'],
           rows: radarBandRows,
           monoColumns: [1]
@@ -263,7 +267,8 @@ export const radarGrundlagenArticle: KnowledgeArticle = {
     }
   ],
   sources: [
-    'M. I. Skolnik, <em>Introduction to Radar Systems</em>, 3. Aufl., McGraw-Hill 2001 – Radargleichung (Gl. 1.7), RCS-Tabelle 2.2, Auflösung und Eindeutigkeit (Kap. 1 und 2).',
+    'M. I. Skolnik, <em>Introduction to Radar Systems</em>, 3. Aufl., McGraw-Hill 2001 – Radargleichung (Gl. 1.7), Auflösung und Eindeutigkeit (Kap. 1 und 2).',
+    'MIT Lincoln Laboratory, <em>Introduction to Radar Systems</em>, Tafel „Examples of Radar Cross Sections“ – Radarquerschnitte.',
     'IEEE Std 521-2002, <em>Standard Letter Designations for Radar-Frequency Bands</em>.'
   ]
 };

@@ -23,6 +23,7 @@ import {
   arrayGainDbi
 } from '$lib/data/antennas';
 import { SPEED_OF_LIGHT } from '$lib/data/constants';
+import { besselJ } from './modulationMath';
 
 // ============================================================================
 // Konstanten
@@ -84,14 +85,54 @@ export function effectiveApertureM2(gainDbi: number, wavelengthMeters: number): 
   return safeDivide(gain * wavelengthMeters * wavelengthMeters, 4 * Math.PI, 0);
 }
 
+/** Faktor vor D²/λ: Die Wegunterschiede zur Apertur bleiben unter λ/16. */
+const FAR_FIELD_PHASE_FACTOR = 2;
+/** Mindestabstand in Wellenlängen: Die reaktiven Feldanteile sind abgeklungen. */
+const FAR_FIELD_WAVELENGTH_FACTOR = 2;
+/** Mindestabstand in Antennengrößen: Alle Teile der Antenne sind gleich weit entfernt. */
+const FAR_FIELD_SIZE_FACTOR = 2;
+
 /**
- * Beginn des Fernfelds einer Apertur: r = 2 · D² / λ.
+ * Welche Bedingung den Beginn des Fernfelds festlegt.
+ * `phase`: 2·D²/λ, `wellenlaenge`: 2·λ.
+ */
+export type FarFieldCondition = 'phase' | 'wellenlaenge';
+
+/** Formel zur entscheidenden Bedingung. */
+export const FAR_FIELD_FORMULAS: Record<FarFieldCondition, string> = {
+  phase: '2·D²/λ',
+  wellenlaenge: '2·λ'
+};
+
+/**
+ * Beginn des Fernfelds einer Antenne: r = max(2·D²/λ; 2·λ; 2·D).
  *
- * @param apertureM größte Abmessung der Apertur in Metern
+ * Das Fernfeld verlangt drei Bedingungen zugleich: kleine Phasenfehler über der
+ * Antenne, r ≫ λ und r ≫ D. Die bekannte Formel 2·D²/λ ist nur die erste. Für
+ * Antennen unter einer Wellenlänge liefert sie viel zu kleine Werte.
+ *
+ * Quelle: Nikolova, McMaster University, Antenna Engineering, Lecture 3,
+ * Gl. (3.53) bis (3.55). Die beiden Faktoren 2 sind dort Richtwerte („~“).
+ *
+ * @param apertureM größte Abmessung der Antenne in Metern
  * @param wavelengthMeters Wellenlänge in Metern
  */
 export function farFieldDistanceM(apertureM: number, wavelengthMeters: number): number {
-  return safeDivide(2 * apertureM * apertureM, wavelengthMeters, 0);
+  if (apertureM <= 0 || wavelengthMeters <= 0) return 0;
+  return Math.max(
+    (FAR_FIELD_PHASE_FACTOR * apertureM * apertureM) / wavelengthMeters,
+    FAR_FIELD_WAVELENGTH_FACTOR * wavelengthMeters,
+    FAR_FIELD_SIZE_FACTOR * apertureM
+  );
+}
+
+/**
+ * Entscheidende Bedingung zu {@link farFieldDistanceM}. Weil beide Richtwerte
+ * den Faktor 2 tragen, liegt der Wechsel genau bei D = λ. Die Bedingung 2·D ist
+ * nie allein entscheidend.
+ */
+export function farFieldCondition(apertureM: number, wavelengthMeters: number): FarFieldCondition {
+  return apertureM >= wavelengthMeters ? 'phase' : 'wellenlaenge';
 }
 
 /**
@@ -179,6 +220,22 @@ export function steeringPhaseRad(spacingWavelengths: number, steerDeg: number): 
   return -TWO_PI * spacingWavelengths * Math.cos(steerDeg / DEG_PER_RAD);
 }
 
+/**
+ * Größter Elementabstand d/λ, bis zu dem eine auf `steerDeg` geschwenkte Gruppe
+ * nur eine Hauptkeule hat: 1/(1 + |cos θ₀|), θ₀ gegen die Gruppenachse.
+ *
+ * Quer zur Gruppe (90°) ist das eine ganze Wellenlänge, beim Schwenk bis in die
+ * Achse eine halbe. Ab diesem Abstand steht eine zweite, gleich starke Keule
+ * (Gitterkeule, englisch „grating lobe“) im Diagramm.
+ *
+ * Quelle: Nikolova, McMaster University, Antenna Engineering, Lecture 13,
+ * Gl. (13.31) und (13.44). Gl. (13.31) enthält zusätzlich den Faktor (N−1)/N,
+ * damit auch die Flanke der Gitterkeule außerhalb bleibt.
+ */
+export function gratingLobeSpacingWavelengths(steerDeg: number): number {
+  return 1 / (1 + Math.abs(Math.cos(steerDeg / DEG_PER_RAD)));
+}
+
 /** Von {@link patternField} unterstützte Diagrammarten. */
 export type PatternType = 'isotrop' | 'kurzdipol' | 'dipol' | 'yagi' | 'parabol' | 'array';
 
@@ -198,6 +255,25 @@ export interface PatternConfig {
 
 /** Vor-Rück-Verhältnis, das für Richtantennen ohne eigene Angabe gilt. */
 export const DEFAULT_FRONT_TO_BACK_DB = 20;
+
+/** Argument, bei dem 2·J₁(u)/u auf 1/√2 gefallen ist (Balanis, Kap. 12.6.1). */
+const APERTURE_HALF_POWER_ARGUMENT = 1.6163;
+
+/**
+ * Feld einer gleichmäßig ausgeleuchteten Kreisapertur, 2·J₁(u)/u, normiert auf 1.
+ * Die erste Nebenkeule liegt bei −17,6 dB. Gilt vor der Apertur, also bis 90°.
+ *
+ * @param offsetDeg Winkelabstand von der Hauptrichtung in Grad
+ * @param beamwidthDeg Halbwertsbreite in Grad
+ */
+export function circularAperturePattern(offsetDeg: number, beamwidthDeg: number): number {
+  const u = safeDivide(
+    APERTURE_HALF_POWER_ARGUMENT * Math.sin(Math.abs(offsetDeg) / DEG_PER_RAD),
+    Math.sin(beamwidthDeg / 2 / DEG_PER_RAD),
+    0
+  );
+  return u < 1e-6 ? 1 : Math.abs((2 * besselJ(1, u)) / u);
+}
 
 /**
  * Feldstärke eines Richtdiagramms in der Ebene, normiert auf 1.
@@ -280,6 +356,9 @@ export function samplePattern(
   return samples;
 }
 
+/** Abfall auf die halbe Leistung: 10·log₁₀(2) dB. */
+const HALF_POWER_DROP_DB = 10 * Math.log10(2);
+
 /** Winkel der Hauptstrahlrichtung in Grad aus einer Abtastung. */
 export function mainLobeAngleDeg(samples: PatternSample[]): number {
   let best = 0;
@@ -297,18 +376,31 @@ export function mainLobeAngleDeg(samples: PatternSample[]): number {
  * Halbwertsbreite aus einer Abtastung: Winkelabstand der beiden Punkte
  * beiderseits des Maximums, an denen das Feld auf 1/√2 gefallen ist.
  * Rundstrahler ohne Abfall liefern 360.
+ *
+ * Zwischen zwei Abtastwerten wird interpoliert: Der Pegel in dB fällt um das
+ * Maximum herum mit dem Quadrat des Winkels. Für eine Gaußkeule ist das exakt.
+ * So hängt das Ergebnis nicht von der Schrittweite ab.
  */
 export function halfPowerBeamwidthDeg(samples: PatternSample[]): number {
   if (samples.length === 0) return 0;
   const peakAngle = mainLobeAngleDeg(samples);
-  const threshold = Math.SQRT1_2;
   const step = safeDivide(360, samples.length - 1, 1);
+  const peakField = patternFieldFromSamples(samples, peakAngle);
+  /** Abfall gegen das Maximum in dB, positiv gezählt */
+  const dropDb = (angleDeg: number) =>
+    -fieldToDb(safeDivide(patternFieldFromSamples(samples, angleDeg), peakField, 0));
 
   const edge = (direction: 1 | -1): number | null => {
+    let innerOffset = 0;
+    let innerDrop = 0;
     for (let offset = step; offset <= 180; offset += step) {
-      const angle = peakAngle + direction * offset;
-      const field = patternFieldFromSamples(samples, angle);
-      if (field < threshold) return offset;
+      const drop = dropDb(peakAngle + direction * offset);
+      if (drop > HALF_POWER_DROP_DB) {
+        const share = safeDivide(HALF_POWER_DROP_DB - innerDrop, drop - innerDrop, 1);
+        return Math.sqrt(innerOffset ** 2 + share * (offset ** 2 - innerOffset ** 2));
+      }
+      innerOffset = offset;
+      innerDrop = drop;
     }
     return null;
   };

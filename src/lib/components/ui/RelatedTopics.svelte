@@ -30,46 +30,62 @@
 {/if}
 
 <style>
-  /* Überschrift plus Linkliste mit Trennlinien — keine Karten. */
   .related {
-    margin-top: 1rem;
+    container-type: inline-size;
+    margin-top: 2.5rem;
   }
 
   .related__title {
-    margin: 0 0 0.25rem;
-    font-size: var(--font-size-xs);
+    margin: 0;
+    padding: 0.625rem 0 0.375rem;
+    border-top: 1px solid var(--color-line-head);
+    font-size: 1.25rem;
     font-weight: var(--font-weight-semibold);
-    color: var(--color-ink-subtle);
+    line-height: 1.625rem;
+    color: var(--color-ink);
   }
 
   .related__list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 2rem;
     list-style: none;
     margin: 0;
     padding: 0;
-    border-top: 1px solid var(--color-line-subtle);
   }
 
   .related__row {
     display: flex;
-    align-items: baseline;
     flex-wrap: wrap;
-    gap: 0 0.5rem;
-    padding: 0.25rem 0;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 0.875rem;
+    padding: 0.375rem 0;
     border-bottom: 1px solid var(--color-line-subtle);
+    font-size: var(--font-size-sm);
+    line-height: 1.25rem;
   }
 
   .related__link {
-    font-size: var(--font-size-sm);
     color: var(--color-brand);
-    text-decoration: none;
-  }
-
-  .related__link:hover {
+    text-underline-offset: 2px;
     text-decoration: underline;
   }
 
   .related__reason {
-    font-size: var(--font-size-xs);
-    color: var(--color-ink-subtle);
+    color: var(--color-ink-muted);
+  }
+
+  @media (pointer: coarse) {
+    .related__link {
+      padding-block: 0.625rem;
+    }
+  }
+
+  /* Neben den Quellen eine Spalte, unter einem Rechner oder einer Liste zwei. */
+  @container (min-width: 900px) {
+    .related__list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 </style>

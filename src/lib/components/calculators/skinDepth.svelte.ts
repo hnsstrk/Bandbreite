@@ -5,8 +5,13 @@
  * (`calculateSkinDepth`, `calculateSkinDepthWithValidity`).
  */
 
-import { SEAWATER_CONDUCTIVITY } from '$lib/data/constants';
-import { calculateSkinDepth } from '$lib/utils/calculations';
+import {
+  GOOD_CONDUCTOR_LOSS_TANGENT_MIN,
+  SEAWATER_CONDUCTIVITY,
+  SEAWATER_PENETRATION
+} from '$lib/data/constants';
+import { calculateLossTangent, calculateSkinDepth } from '$lib/utils/calculations';
+import { safeDivide } from '$lib/utils/handlers';
 import type { ParamSpecs } from '$lib/utils/urlState.svelte';
 
 /** Frequenzbereich des Rechners: 1 Hz bis 1 GHz, logarithmisch. */
@@ -16,12 +21,6 @@ export const SKIN_FREQUENCY_MAX_HZ = 1e9;
 /** Leitfähigkeitsbereich: 10⁻⁶ bis 10⁸ S/m, logarithmisch. */
 export const CONDUCTIVITY_MIN = 1e-6;
 export const CONDUCTIVITY_MAX = 1e8;
-
-/** Achsenbereiche des Diagramms */
-export const CHART_FREQ_MIN_HZ = 1;
-export const CHART_FREQ_MAX_HZ = 1e5;
-export const CHART_DEPTH_MIN_M = 0.1;
-export const CHART_DEPTH_MAX_M = 1000;
 
 /** Praktische Kommunikationstiefe entspricht etwa 2,5 Skin-Tiefen. */
 export const PRACTICAL_DEPTH_FACTOR = 2.5;
@@ -116,14 +115,35 @@ export const SEAWATER_EXAMPLES = [
 
 /** Frequenz-Presets für ELF/VLF. */
 export const SKIN_FREQUENCY_PRESETS = [
-  { label: '3 Hz', value: 3, hint: 'ELF — U-Boot in großer Tiefe' },
-  { label: '30 Hz', value: 30, hint: 'ELF — Projekt Sanguine' },
-  { label: '300 Hz', value: 300, hint: 'ULF' },
-  { label: '3 kHz', value: 3000, hint: 'VLF, unteres Ende' },
-  { label: '10 kHz', value: 10000, hint: 'VLF, typisch' },
-  { label: '30 kHz', value: 30000, hint: 'VLF, oberes Ende' },
-  { label: '77,5 kHz', value: 77500, hint: 'DCF77' }
+  { id: '3hz', label: '3 Hz', value: 3, hint: 'ELF, U-Boot in großer Tiefe' },
+  { id: '30hz', label: '30 Hz', value: 30, hint: 'ELF, Projekt Sanguine' },
+  { id: '300hz', label: '300 Hz', value: 300, hint: 'ULF' },
+  { id: '3000hz', label: '3 kHz', value: 3000, hint: 'VLF, unteres Ende' },
+  { id: '10000hz', label: '10 kHz', value: 10000, hint: 'VLF, typisch' },
+  { id: '30000hz', label: '30 kHz', value: 30000, hint: 'VLF, oberes Ende' },
+  { id: '77500hz', label: '77,5 kHz', value: 77500, hint: 'DCF77' }
 ];
+
+/** Zeilen der Tabelle „U-Boot-Funk": Beispiele und Literaturwerte, nach Frequenz geordnet. */
+export const SEAWATER_ROWS = [
+  ...new Set([...SEAWATER_PENETRATION, ...SEAWATER_EXAMPLES].map((entry) => entry.frequencyHz))
+]
+  .sort((a, b) => a - b)
+  .map((frequencyHz) => {
+    const skinDepthM = calculateSkinDepth(frequencyHz, SEAWATER_CONDUCTIVITY);
+    return {
+      frequencyHz,
+      use:
+        SEAWATER_EXAMPLES.find((entry) => entry.frequencyHz === frequencyHz)?.label ??
+        SKIN_FREQUENCY_PRESETS.find((entry) => entry.value === frequencyHz)?.hint ??
+        '',
+      skinDepthM,
+      practicalDepthM: skinDepthM * PRACTICAL_DEPTH_FACTOR,
+      /** Nutzbare Tiefe aus der Literatur (ITU-R P.684-7), wo angegeben */
+      publishedDepthM: SEAWATER_PENETRATION.find((entry) => entry.frequencyHz === frequencyHz)
+        ?.practicalDepthM
+    };
+  });
 
 /** Schrittweite der Kennlinie in Dekaden-Zehnteln. */
 const CURVE_LOG_STEP = 0.1;
@@ -137,31 +157,30 @@ export interface DepthPoint {
 /** Erzeugt die Kennlinie eines Mediums über der Frequenz. */
 export function generateDepthCurve(conductivity: number): DepthPoint[] {
   const points: DepthPoint[] = [];
-  const logMin = Math.log10(CHART_FREQ_MIN_HZ);
-  const logMax = Math.log10(CHART_FREQ_MAX_HZ);
+  const logMin = Math.log10(SKIN_FREQUENCY_MIN_HZ);
+  const logMax = Math.log10(SKIN_FREQUENCY_MAX_HZ);
 
   for (let logF = logMin; logF <= logMax + 1e-9; logF += CURVE_LOG_STEP) {
     const frequency = Math.pow(10, logF);
     const depth = calculateSkinDepth(frequency, conductivity);
-    if (depth > 0 && depth < 1e4) {
-      points.push({ frequency, depth });
-    }
+    if (depth > 0) points.push({ frequency, depth });
   }
   return points;
 }
 
-/** Kennlinien aller darstellbaren Medien. */
-export function generateAllCurves(): { medium: Medium; points: DepthPoint[] }[] {
-  return CHART_MEDIA.map((medium) => ({
-    medium,
-    points: generateDepthCurve(medium.conductivity)
-  }));
+/**
+ * Frequenz, bis zu der die Näherung für gute Leiter gilt (σ/(ω·ε) ≥ 10). Darüber
+ * strebt die Eindringtiefe gegen einen Grenzwert, statt weiter zu fallen.
+ */
+export function goodConductorLimitHz(conductivity: number, relativePermittivity: number): number {
+  return safeDivide(
+    calculateLossTangent(1, conductivity, relativePermittivity),
+    GOOD_CONDUCTOR_LOSS_TANGENT_MIN,
+    0
+  );
 }
 
 /** Findet das Medium, dessen Leitfähigkeit exakt passt — sonst „eigener Wert". */
 export function mediumForConductivity(conductivity: number): Medium | null {
   return MEDIA.find((medium) => medium.conductivity === conductivity) ?? null;
 }
-
-export const CHART_X_TICKS = [1, 10, 100, 1000, 10000, 100000] as const;
-export const CHART_Y_TICKS = [0.1, 1, 10, 100, 1000] as const;

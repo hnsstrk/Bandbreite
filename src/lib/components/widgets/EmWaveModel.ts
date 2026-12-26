@@ -13,7 +13,7 @@
  * - Meinke/Gundlach, Taschenbuch der Hochfrequenztechnik (ebene Welle,
  *   Feldwellenwiderstand, Nah- und Fernfeld)
  * - Pozar, Microwave Engineering (Polarisation, Polarisationsverlustfaktor)
- * - IEEE Std 145 / IEEE Std 100 (Definition RHCP/LHCP, Kreuzpolarisation)
+ * - IEEE Std 145 / IEEE Std 100 (Definition RHCP/LHCP)
  * - CODATA 2018 (h, c, Z₀); ICNIRP (Grenze der nichtionisierenden Strahlung)
  */
 
@@ -24,8 +24,7 @@ import {
   ELEMENTARY_CHARGE,
   SPEED_OF_LIGHT
 } from '$lib/data/constants';
-import { frequencyToWavelength } from '$lib/utils/calculations';
-import { safeDivide, safeLog, clamp } from '$lib/utils/handlers';
+import { safeDivide, safeLog } from '$lib/utils/handlers';
 
 /** Vier Polarisationszustände, die das Kapitel unterscheidet. */
 export type Polarization = 'linear-h' | 'linear-v' | 'rhcp' | 'lhcp';
@@ -44,21 +43,13 @@ export const CIRCULAR_TO_LINEAR_LOSS_DB = 10 * Math.log10(2);
 /**
  * Praktisch erreichbare Entkopplung zwischen orthogonalen Polarisationen in dB.
  * Theoretisch ist der Verlust unendlich; reale Antennen erreichen 20 … 30 dB.
- * Annahme: 20 dB als konservativer Richtwert (IEEE Std 145, Kreuzpolarisation).
+ * Annahme: 20 dB als Richtwert der Darstellung, nicht aus einer Norm.
  */
 export const CROSS_POLARIZATION_LOSS_DB = 20;
 
-/** Kleinste Zahl sichtbarer Wellenzüge. */
-export const STAGE_MIN_CYCLES = 1.5;
-/** Größte Zahl sichtbarer Wellenzüge. */
-export const STAGE_MAX_CYCLES = 9;
-/** Zuwachs der sichtbaren Wellenzüge je Frequenzdekade. */
-export const STAGE_CYCLES_PER_DECADE = 0.75;
-
 /** Grenzen und Vorgabewerte des Wellen-Widgets. */
 export const EM_WAVE_LIMITS = {
-  frequencyHz: { min: 1e6, max: 1e16, default: 1e8 },
-  apertureM: { min: 0.05, max: 20, default: 1.2 }
+  frequencyHz: { min: 1e6, max: 1e16, default: 1e8 }
 } as const;
 
 /** Grenzfrequenz zur ionisierenden Strahlung: c / 100 nm ≈ 3 PHz. */
@@ -93,8 +84,10 @@ export function reactiveNearFieldM(wavelengthMeters: number): number {
 }
 
 /**
- * Fernfeldgrenze (Fraunhofer-Abstand) einer Apertur: 2·D² / λ.
- * Nur sinnvoll für Antennen, die groß gegen λ sind.
+ * Fraunhofer-Abstand einer Apertur: 2·D² / λ.
+ * Das ist nur eine von drei Bedingungen für das Fernfeld und allein nur für
+ * Antennen ab einer Wellenlänge richtig. Den Beginn des Fernfelds liefert
+ * `farFieldDistanceM` in `$lib/utils/antennaMath`.
  */
 export function fraunhoferDistanceM(apertureM: number, wavelengthMeters: number): number {
   if (apertureM <= 0) return 0;
@@ -203,22 +196,34 @@ export interface WaveOptions {
 export function fieldSamples(options: WaveOptions): FieldSample[] {
   const { cycles, samples, phaseRad, polarization } = options;
   const count = Math.max(2, Math.round(samples));
-  const sense = polarization === 'rhcp' ? 1 : -1;
-  const circular = isCircular(polarization);
-  const horizontal = polarization === 'linear-h';
 
   return Array.from({ length: count }, (_, index) => {
     const x = index / (count - 1);
     // theta = kx − ωt; die Welle läuft mit wachsender Phase nach +x.
-    const theta = 2 * Math.PI * cycles * x - phaseRad;
-    const swing = Math.sin(theta);
-    const ey = circular ? Math.cos(theta) : horizontal ? 0 : swing;
-    // sin(ωt − kx) = −sin(theta)
-    const ez = circular ? -sense * Math.sin(theta) : horizontal ? swing : 0;
-    // H = x̂ × E / Z₀ (normiert): E, H, Ausbreitung bilden ein Rechtssystem,
-    // E × H zeigt nach +x.
-    return { x, ey, ez, hy: -ez, hz: ey };
+    return { x, ...fieldAt(2 * Math.PI * cycles * x - phaseRad, polarization) };
   });
+}
+
+/** Feldvektoren an der Phasenlage θ = kx − ωt, auf die Amplitude 1 normiert. */
+export function fieldAt(thetaRad: number, polarization: Polarization): Omit<FieldSample, 'x'> {
+  const sense = polarization === 'rhcp' ? 1 : -1;
+  const circular = isCircular(polarization);
+  const horizontal = polarization === 'linear-h';
+  const swing = Math.sin(thetaRad);
+  const ey = circular ? Math.cos(thetaRad) : horizontal ? 0 : swing;
+  // sin(ωt − kx) = −sin(θ)
+  const ez = circular ? -sense * swing : horizontal ? swing : 0;
+  // H = x̂ × E / Z₀ (normiert): E, H, Ausbreitung bilden ein Rechtssystem,
+  // E × H zeigt nach +x.
+  return { ey, ez, hy: -ez, hz: ey };
+}
+
+/**
+ * Phasenlage θ, an der die Beschriftung sitzt: linear der Scheitel des Feldes,
+ * zirkular der Ort, an dem E senkrecht nach oben zeigt.
+ */
+export function crestPhaseRad(polarization: Polarization): number {
+  return isCircular(polarization) ? 0 : Math.PI / 2;
 }
 
 /**
@@ -232,23 +237,4 @@ export function frontVector(
 ): { ey: number; ez: number } {
   const [sample] = fieldSamples({ cycles: 0, samples: 2, phaseRad, polarization });
   return { ey: sample.ey, ez: sample.ez };
-}
-
-/**
- * Sichtbare Wellenzüge auf der Bühne. Damit die Darstellung über zehn Dekaden
- * lesbar bleibt, wächst die Zahl der Züge logarithmisch mit der Frequenz und
- * wird begrenzt; die Bühnenlänge in Metern nennt den wahren Maßstab.
- */
-export function visibleCycles(frequencyHz: number): number {
-  const decades = safeLog(safeDivide(frequencyHz, EM_WAVE_LIMITS.frequencyHz.min, 1), 10, 0);
-  return clamp(
-    STAGE_MIN_CYCLES + decades * STAGE_CYCLES_PER_DECADE,
-    STAGE_MIN_CYCLES,
-    STAGE_MAX_CYCLES
-  );
-}
-
-/** Physikalische Länge des dargestellten Ausschnitts in Metern. */
-export function stageLengthM(frequencyHz: number): number {
-  return visibleCycles(frequencyHz) * frequencyToWavelength(frequencyHz);
 }

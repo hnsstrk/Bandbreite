@@ -14,8 +14,8 @@ automatisch Utilities erzeugt. Alle Komponenten halten sich daran.
 4. [Layout-Klassen](#layout-klassen)
 5. [Fokus und Accessibility](#fokus-und-accessibility)
 6. [Komponentenbibliothek](#komponentenbibliothek)
-7. [Chart-Standards](#chart-standards)
-8. [Zahlenformat](#zahlenformat)
+7. [Diagramme](#diagramme)
+8. [Zahlen und Formelzeichen](#zahlen-und-formelzeichen)
 9. [UTF-8 Richtlinien](#utf-8-richtlinien)
 10. [Do's and Don'ts](#dos-and-donts)
 11. [Checkliste für neue Komponenten](#checkliste-für-neue-komponenten)
@@ -37,32 +37,27 @@ automatisch Utilities erzeugt. Alle Komponenten halten sich daran.
 
 ---
 
-## Zielbild: Datenblatt (verbindlich seit Bericht 71)
+## Zielbild: Datenblatt
 
-Der Besitzer hat entschieden: **„Schlichtes Design. Nutzung der gesamten
-Breite. Für alle Seiten."** — Stilrichtung: *technisch, wie ein Datenblatt*.
-Daraus folgen sieben Regeln, die jeder neuen Komponente vorgehen:
+Stilrichtung: *technisch, wie ein Datenblatt*. Der Besitzer hat das mit fünf
+freigegebenen Entwürfen festgelegt. Diese Regeln gehen jeder neuen Komponente vor:
 
-1. **Volle Breite überall.** `main`, Kopfbereich, Brotkrümel, Fuß und
-   Lernpfad-Leiste nutzen die Viewportbreite; einziger Rand ist
-   `--page-gutter` = `0.75rem`. Es gibt **keine** `max-width` mehr —
-   `--container-prose|page|wide` stehen auf `none`. Auch Fließtext hat keine
-   Lesebreite: `ArticleLayout` und `.prose` füllen die Spalte neben dem
-   Inhaltsverzeichnis (13 rem). Dass lange Zeilen die Lesbarkeit mindern, ist
-   bekannt und ausdrücklich so entschieden.
-2. **Kein Schatten.** Alle `--shadow-*` stehen auf `none`. Tiefe entsteht
-   ausschließlich durch 1-px-Linien in `--color-line`.
-3. **Eckenradius 2 px** (`--radius-sm|md`, `--radius-control`), **höchstens
-   4 px** (`--radius-lg|xl`, `--radius-card`). `--radius-pill` bleibt nur für
-   runde Punkte und Reglergriffe.
-4. **Flächen sind `--color-surface` oder `--color-bg`** — keine getönten
+1. **Volle Breite für Seiten.** Einziger seitlicher Rand ist `--page-gutter`
+   (0,75 rem). Eine Route setzt keinen eigenen dazu.
+2. **Lesebreite nur im Kapiteltext.** Kapitel stehen im
+   [Artikelraster](#artikelraster): Text auf 7 von 12 Spalten, Nebenangaben auf 5.
+3. **Kein Schatten.** Tiefe entsteht durch 1-px-Linien in `--color-line`.
+4. **Kopflinien gliedern.** Über jedem Abschnitt, Widget und Tabellenblock steht
+   eine 1-px-Linie in `--color-line-head`.
+5. **Eckenradius 2 px,** Flächen höchstens 4 px. `--radius-pill` bleibt für runde
+   Punkte und Reglergriffe.
+6. **Flächen sind `--color-surface` oder `--color-base`** — keine getönten
    Semantikflächen. Semantik trägt die Textfarbe oder eine 2-px-Kante.
-5. **Ein Akzentblau** (`--color-brand`) für Links und aktive Zustände, sonst
-   Grau- und Schwarztöne. Diagramm- und Bandfarben bleiben unverändert.
-6. **Enge Abstände:** `--spacing-xl` `1.25rem`, `--spacing-2xl` `1.5rem`,
-   Abschnittsabstand in Seiten `1rem`.
-7. **Weniger Fettdruck:** `semibold` statt `bold`; `h1` `1.5rem`,
-   `h2` `1.25rem`, `h3` `1.05rem`, Body `0.9375rem`.
+7. **Zwei Farben mit fester Bedeutung.** Blau (`--color-brand`) heißt gewählt oder
+   bedienbar. Orange (`--color-marker`) heißt: Das ist dein eingestellter Wert.
+   Weitere Farben gibt es nur in Diagrammen und für Warnungen.
+8. **Jede Unterscheidung bleibt ohne Farbe sichtbar,** durch Beschriftung, Form oder
+   Strichart.
 
 Der Dunkelmodus folgt denselben Regeln — nur die Farben wechseln.
 
@@ -77,55 +72,54 @@ Der Dunkelmodus folgt denselben Regeln — nur die Farben wechseln.
 | `text-blue-500 dark:text-blue-400` | `text-brand` |
 | `bg-blue-600 text-white` | `bg-brand text-brand-on` |
 | `bg-amber-100 … text-amber-600` | `bg-warning-soft text-warning-ink` |
-| `#3b82f6` in Charts | `var(--color-series-1)` |
-| `#fbbf24` als Marker | `var(--color-marker)` |
+| Hex-Wert einer Kurve | `SERIES[n]` oder `orderedColors(n)` aus `plot/` |
+| Hex-Wert einer Marke | `MARKER` aus `plot/` |
 
 ---
 
 ## Design-Tokens
 
 Alle Tokens stehen in `src/app.css` im Block `@theme static { … }`.
-Die alten Namen (`--color-bg-surface`, `--color-text-primary`, `--color-chart-blue`, …)
-existieren weiterhin als **Aliase** im nachfolgenden `:root`-Block, damit
-bestehende Komponenten unverändert funktionieren. Für **neuen** Code gelten die
-Namen aus den Tabellen unten.
+Einige alte Namen (`--color-bg-surface`, `--color-text-primary`, …) stehen als
+**Aliase** im nachfolgenden `:root`-Block, weil `ui/InfoTooltip` und
+`routes/+layout.svelte` sie noch verwenden. Für **neuen** Code gelten die Namen
+aus den Tabellen unten.
 
 ### Flächen
 
-| Token | Utility | Light | Dark | Verwendung |
+| Token | Utility | Hell | Dunkel | Verwendung |
 | --- | --- | --- | --- | --- |
 | `--color-base` | `bg-base` | `#f8fafc` | `#0f172a` | Seitenhintergrund |
-| `--color-surface` | `bg-surface` | `#ffffff` | `#1e293b` | umrandete Flächen (Karten, Panels, Kopf- und Pfadleiste) |
-| `--color-elevated` | `bg-elevated` | `#f1f5f9` | `#334155` | Erhöhte Flächen, Chips |
-| `--color-sunken` | `bg-sunken` | `#f1f5f9` | `#1e293b` | Formel- und Ergebnisboxen |
-| `--color-input` | `bg-input` | `#ffffff` | `#334155` | Eingabefelder |
-| `--color-hover` | `bg-hover` | `#e2e8f0` | `#475569` | Interaktive Hover-Fläche |
-| `--color-overlay` | `bg-overlay` | `#ffffff` | `#1e293b` | Menüs, Popover |
+| `--color-surface` | `bg-surface` | `#ffffff` | `#1e293b` | umrandete Flächen: Bühnen, Karten, Kopfzeile |
+| `--color-elevated` | `bg-elevated` | `#f1f5f9` | `#28364b` | abgesetzte Flächen |
+| `--color-sunken` | `bg-sunken` | `#f1f5f9` | `#28364b` | Code, vertiefte Flächen |
+| `--color-input` | `bg-input` | `#ffffff` | `#1e293b` | Eingabefelder |
+| `--color-hover` | `bg-hover` | `#e2e8f0` | `#334155` | Fläche beim Überfahren |
 
 ### Text
 
-| Token | Utility | Light | Dark | Kontrast (Light auf `surface`) |
+| Token | Utility | Hell | Dunkel | Kontrast auf `surface`, hell / dunkel |
 | --- | --- | --- | --- | --- |
-| `--color-ink` | `text-ink` | `#0f172a` | `#f1f5f9` | 17,9:1 |
-| `--color-ink-muted` | `text-ink-muted` | `#475569` | `#cbd5e1` | 7,5:1 |
-| `--color-ink-subtle` | `text-ink-subtle` | `#64748b` | `#94a3b8` | 4,8:1 |
-| `--color-ink-faint` | `text-ink-faint` | `#6b7a90` | `#8496ae` | 4,5:1 |
-| `--color-ink-inverse` | `text-ink-inverse` | `#ffffff` | `#0f172a` | – |
+| `--color-ink` | `text-ink` | `#0f172a` | `#f1f5f9` | 17,9:1 / 13,4:1 |
+| `--color-ink-muted` | `text-ink-muted` | `#475569` | `#cbd5e1` | 7,6:1 / 9,9:1 |
+| `--color-ink-subtle` | `text-ink-subtle` | `#5b6b82` | `#a3b1c4` | 5,4:1 / 6,7:1 |
+| `--color-ink-faint` | `text-ink-faint` | `#5b6b82` | `#a3b1c4` | 5,4:1 / 6,7:1 |
 
-`--color-ink-faint` ersetzt das alte `#94a3b8` (2,56:1 → Fail) und wird
-auch für `::placeholder` verwendet.
+`--color-ink-faint` ist wertgleich mit `--color-ink-subtle` und gilt auch für
+`::placeholder`.
 
-### Rahmen
+### Linien
 
-| Token | Utility | Light | Dark | Verwendung |
+| Token | Utility | Hell | Dunkel | Verwendung |
 | --- | --- | --- | --- | --- |
-| `--color-line` | `border-line` | `#cbd5e1` | `#3f4f68` | Standardrahmen |
-| `--color-line-subtle` | `border-line-subtle` | `#e2e8f0` | `#1e293b` | Trennlinien |
-| `--color-line-strong` | `border-line-strong` | `#94a3b8` | `#64748b` | Rahmen von Bedienelementen (3:1) |
-| `--color-focus-ring` | – | `#1d4ed8` | `#93c5fd` | Fokusring |
+| `--color-line` | `border-line` | `#cbd5e1` | `#475569` | Standardrahmen |
+| `--color-line-subtle` | `border-line-subtle` | `#e2e8f0` | `#33425a` | Trennlinien in Listen und Tabellen |
+| `--color-line-strong` | `border-line-strong` | `#7b8aa1` | `#7d8da5` | Rahmen von Bedienelementen (3,5:1 / 4,3:1) |
+| `--color-line-head` | – | `#0f172a` | `#cbd5e1` | Kopflinie über Abschnitt, Widget, Tabelle |
+| `--color-focus-ring` | – | `#2563eb` | `#93c5fd` | Fokusring |
 
-Bedienelemente (Input, Select, Button-Outline) verwenden `--color-line-strong`,
-weil WCAG 1.4.11 für UI-Grenzen 3:1 fordert.
+Bedienelemente verwenden `--color-line-strong`, weil WCAG 1.4.11 für UI-Grenzen
+3:1 fordert.
 
 ### Marke und Semantik
 
@@ -142,58 +136,63 @@ Alle `-ink`-auf-`-soft`-Paarungen liegen über 8:1.
 | Info | `--color-info` | `--color-info-soft` | `--color-info-ink` |
 | Neutral | – | `--color-neutral-soft` | `--color-neutral-ink` |
 
-Ergänzend: `--color-brand-hover`, `--color-brand-on` (Schrift auf Markenfläche),
-`--color-on-solid` (Schrift auf jeder gefüllten Semantikfläche) und
-`--color-accent-primary-alpha` (transparenter Markenton).
+Ergänzend: `--color-brand-hover`, `--color-brand-on` (Schrift auf Markenfläche) und
+`--color-on-solid` (Schrift auf jeder gefüllten Semantikfläche).
 
-### Datenserien
+### Diagrammfarben
 
-| Token | Farbe | Typische Verwendung |
+| Token | Hell | Dunkel | Bedeutung |
+| --- | --- | --- | --- |
+| `--color-marker` | `#c2410c` | `#f0702a` | **nur** der eingestellte Wert |
+| `--color-series-1` | `#2563eb` | `#4b8df8` | Kategorie 1 |
+| `--color-series-2` | `#0d9488` | `#0d9488` | Kategorie 2 |
+| `--color-series-3` | `#9d1c9b` | `#e066c2` | Kategorie 3 |
+| `--color-rest` | `#8494ab` | `#64748b` | alles, was keine eigene Farbe braucht |
+| `--color-step-1` | `#8fb2f7` | `#3a68cf` | geordnete Reihe, kleinster Wert |
+| `--color-step-2` | `#5d8bee` | `#5f90f5` | geordnete Reihe |
+| `--color-step-3` | `#2f62da` | `#93b6fa` | geordnete Reihe |
+| `--color-step-4` | `#173a94` | `#cbdcfe` | geordnete Reihe, größter Wert |
+| `--color-ground-wave` | `#0d9488` | `#0d9488` | Bodenwelle |
+| `--color-sky-wave` | `#9d1c9b` | `#e066c2` | Raumwelle |
+| `--color-line-of-sight` | `#475569` | `#cbd5e1` | Sichtverbindung |
+| `--color-band` | `#e2e8f0` | `#334155` | Bandzelle |
+| `--color-lead` | `#334155` | `#cbd5e1` | Leitband (ITU) und aktive Bandzelle |
+| `--color-grid` | `#e2e8f0` | `#33425a` | Gitter |
+| `--color-axis` | `#64748b` | `#94a3b8` | Achsen |
+
+Wie die Farben eingesetzt werden, steht unter [Diagramme](#diagramme).
+
+**Nicht für neuen Code:** `--color-series-4`, `-6`, `-7`, `-8` und
+`--color-series-1-solid`. Sie haben nur noch einzelne Fundstellen.
+
+### Schriftgrößen
+
+| px | Token | Verwendung |
 | --- | --- | --- |
-| `--color-series-1` | `#3b82f6` | Primärdaten, Sauerstoff |
-| `--color-series-2` | `#22c55e` | Sekundärdaten, Wasserdampf |
-| `--color-series-3` | `#f97316` | Summen, Highlights |
-| `--color-series-4` | `#a855f7` | Tertiärdaten, Nebel |
-| `--color-series-5` | `#06b6d4` | Regen |
-| `--color-series-6` | `#ef4444` | Kritische Werte |
-| `--color-series-7` | `#eab308` | Fünfte Serie |
-| `--color-series-8` | `#94a3b8` | Deaktiviert, Schnee |
-| `--color-series-9` | `#ec4899` | Sechste Serie |
-| `--color-marker` | `#fbbf24` | Aktueller Arbeitspunkt |
-| `--color-grid` / `--color-axis` | themenabhängig | Gitter und Achsen |
+| 28 | `--font-size-3xl` | Seitentitel, wichtigster Wert einer Ablesung |
+| 20 | `--font-size-2xl` | Abschnitt |
+| 16 | `--font-size-lg` | Unterabschnitt, Werte |
+| 15 | `--font-size-base` | Text |
+| 13 | `--font-size-sm` | Bedienung, Fußnote |
+| 12 | `--font-size-xs` | Diagramm, Feldname, Tabellenkopf |
+| 11 | `--text-2xs` | nur graue Nebenangaben |
 
-Für **Flächen mit heller Schrift** existiert zu jeder Serie eine gesättigte
-Variante `--color-series-N-solid` (z. B. `#2563eb` statt `#3b82f6`).
-Für **Beschriftungen neben einer Serienfarbe** gibt es themenbewusste
-Kategorie-Textfarben: `--color-cat-blue`, `--color-cat-green`,
-`--color-cat-orange`, `--color-cat-violet`, `--color-cat-pink`,
-`--color-cat-cyan`, `--color-cat-red` (alle ≥ 4,5:1 auf Fläche, hell und dunkel).
+Die Utilities `text-xs` bis `text-3xl` tragen dieselben Werte. Schriftfamilien:
+`--font-sans` für Text und Bedienung, `--font-mono` für Formeln. Titel und Abschnitte
+haben das Gewicht `--font-weight-heading` (650), darunter reicht `semibold`.
 
-### Typografie, Radien, Schatten, Breiten
+### Abstände, Radien, Breiten
 
 | Token | Wert | Verwendung |
 | --- | --- | --- |
-| `--font-sans` | System-Stack | Fließtext und UI |
-| `--font-mono` | `ui-monospace, …` | Formeln, Messwerte, Zahlenfelder |
-| `--text-2xs` | `0.6875rem` | Chart- und Achsenbeschriftung |
-| `--radius-control` | `0.125rem` | Buttons, Inputs, Chips (2 px) |
-| `--radius-card` | `0.25rem` | Karten (4 px) |
-| `--radius-pill` | `9999px` | **nur** runde Punkte und Reglergriffe |
-| `--shadow-card` | `none` | — es gibt keine Schatten |
-| `--shadow-popover` | `none` | — Menüs und Overlays tragen einen 1-px-Rahmen |
-| `--container-prose` | `none` | **nicht mehr verwendet** — keine Lesebreite |
-| `--container-page` | `none` | **nicht mehr verwendet** — keine Seitenbreite |
-| `--container-wide` | `none` | **nicht mehr verwendet** — keine Bühnenbreite |
+| `--page-gutter` | 12 px | Seitenrand auf allen Breiten |
+| `--radius-control`, `--radius-sm`, `--radius-md` | 2 px | Bedienelemente, Bühnen |
+| `--radius-lg`, `--radius-xl` | 4 px | Suchfenster |
+| `--radius-pill` | rund | **nur** Punkte und Reglergriffe |
+| `--shadow-sm`, `--shadow-md`, `--shadow-lg` | `none` | es gibt keine Schatten |
 
-Die drei `--container-*`-Tokens stehen nur noch als `none` im Theme, damit alter
-Code nicht bricht; **keine Komponente liest sie**. Neuer Code setzt keine
-`max-width` — die Breite regelt allein `--page-gutter`.
-
-Weiter im `:root`-Block: `--shadow-sm|md|lg` = `none`;
-`--radius-sm|md` = `0.125rem`, `--radius-lg|xl` = `0.25rem`;
-`--spacing-md|lg|xl|2xl` = `0.75|1|1.25|1.5rem`;
-`--font-size-xs|sm|base|lg|xl|2xl|3xl` = `0.75|0.875|0.9375|1.05|1.125|1.25|1.5rem`;
-`--page-gutter` = `0.75rem` auf **allen** Breiten.
+Abstände folgen den Stufen 4, 8, 12, 16, 24 und 40 px und stehen als `rem` in der
+Komponente; 40 px stehen vor einem Abschnitt.
 
 ---
 
@@ -236,34 +235,44 @@ richtige Schema verwenden.
 
 | Klasse | Wirkung |
 | --- | --- |
-| `.page-container` | **nicht mehr verwendet** (keine Fundstelle in `src/`). Bleibt als Andockpunkt in `app.css`: volle Breite, seitliches Padding `--page-gutter`, keine `max-width`, keine Zentrierung. Neuer Code braucht sie nicht — `main` setzt den Rand bereits; verschachtelt verdoppelt sie ihn. |
-| `.page-container--wide` | **nicht mehr verwendet**; deckungsgleicher Alias |
-| `.prose` | Typografie für `h2`–`h4`, `p`, Listen, Tabellen, `code`, `pre`, `blockquote` — **ohne** Lesebreite |
-| `.bleed` | **nicht mehr verwendet**, wirkungsneutral (`width: 100%`); früher der Ausbruch aus der Lesebreite |
-| `.card` / `.card-compact` | 1-px-Linie, 4 px Radius, `0.75rem` Polster, kein Schatten. Verschachtelte Karten (`.card .card`, `.ui-card .ui-card`) rendern flach: ohne Rahmen, ohne Polster. |
+| `.data-table` | Nachschlagetabelle über die volle Spaltenbreite; `.is-current` hebt die Zeile hervor, um die es gerade geht |
 | `.table-scroll` | horizontaler Scroll-Container für breite Tabellen |
-| `.chart-container` | Scroll-Container für Diagramme; die Mindestbreite liegt am **inneren** Element |
-
-```svelte
-<div class="prose">
-  <p>Fließtext über die volle Spaltenbreite …</p>
-</div>
-```
+| `.prose` | Typografie für `h2`–`h4`, `p`, Listen, Tabellen, `code` |
 
 **Overflow-Regel:** Überbreite Inhalte scrollen in ihrem eigenen Container,
-niemals die Seite. `min-width` gehört an das SVG bzw. an `.chart-inner`,
-nicht an den Scroll-Container.
+niemals die Seite. Diagramme scrollen gar nicht: Sie rechnen mit ihrer Breite.
 
-### Kopf, Brotkrümel, Fuß
+### Artikelraster
+
+Kapitel stehen in zwölf Spalten. `ArticleLayout` setzt das Raster, die Kapiteltexte
+kennen es nicht.
+
+| Bereich | 7 Spalten | 5 Spalten |
+| --- | --- | --- |
+| Kapitelkopf | Titel, Einleitung, Inhalt | Lernziele |
+| Abschnitt | Text, Formeln | Formelzeichen, kleine Tabellen, Merksätze |
+| Kapitelende | Quellen | verwandte Themen |
+
+- **Widgets, große Tabellen und Reihen ab drei Karten** gehen über alle zwölf Spalten.
+- **Unter 900 px Artikelbreite** steht die Randspalte unter dem Text.
+- **Die Zuordnung** folgt aus Typ und Größe der Blöcke, siehe
+  `knowledge/articleColumns.ts`.
+
+### Kopf und Fuß
+
+Der Kopf hat zwei flache Zeilen von zusammen 80 px und klebt oben. Kein Schatten, nur
+1-px-Linien. `scroll-padding-top` (5,5 rem) hält Sprungziele darunter frei.
 
 | Baustein | Regel |
 | --- | --- |
-| `Header` | Höhe ≤ 3 rem (gemessen 45 px), kein Blur, kein Schatten, nur 1-px-Unterlinie. Inhalt über die volle Breite, Rand `--page-gutter`. Aktive Gruppe = Akzentfarbe plus 2-px-Unterstrich. |
-| `SearchTrigger` | schlichtes Feld mit 1-px-Rahmen. Beschriftung und `<kbd>Strg K</kbd>` nur bei `@media (hover: hover) and (min-width: 64rem)`; sonst reine Icon-Schaltfläche. |
-| `MegaMenu` | flach, 1-px-Rahmen, 2 px Radius. Nur Links, **keine** Beschreibungstexte, **keine** Hub-Übersichtszeile. |
-| `Breadcrumb` | eine Textzeile direkt unter dem Kopf, ohne Hintergrundleiste, `0.25rem` Polster vertikal. |
-| `LearningPathBar` | volle Breite, `--color-surface`, klebt bei `top: 2.875rem` unter dem Kopf. |
+| `HeaderRow` | Zeile 1: Name, vier Bereiche, „Alle Seiten", Suche, Theme. |
+| `SectionRow` | Zeile 2: Seiten des Bereichs, die aktuelle mit Unterstrich in Akzentfarbe. |
+| `SectionsMenu` | „Auf dieser Seite": ersetzt ein mitlaufendes Inhaltsverzeichnis. |
+| `PathRow` | ersetzt Zeile 2, solange ein Lernpfad aktiv ist. |
+| `AllPages` | Tafel mit allen Seiten; auf schmalen Schirmen das Menü. |
 | `Footer` | eine Zeile, `--font-size-xs`, 1-px-Oberlinie. |
+
+Sichtbare Brotkrümel gibt es nicht. Zeile 2 zeigt, wo man ist.
 
 ---
 
@@ -275,8 +284,9 @@ nicht an den Scroll-Container.
   unterdrücken will, nutzt `:focus:not(:focus-visible)` — das steht bereits global.
 - Jedes interaktive Element ist per Tastatur erreichbar und hat ein Label
   (`aria-label` oder ein verbundenes `<label for>`).
-- Umschalter tragen `aria-pressed`, Reiter das vollständige Tabs-Muster,
-  Diagramme `role="img"` plus `aria-label` und eine `sr-only`-Datentabelle.
+- Umschalter tragen `aria-pressed`, Reiter das vollständige Tabs-Muster.
+- Diagramme sind `role="img"` mit `aria-label` und haben eine aufklappbare
+  Wertetabelle. Selbst bedienbare Diagramme setzen `interactive` und werden zur Gruppe.
 - `prefers-reduced-motion` schaltet Transitions und Animationen global ab;
   JS-Animationen (`requestAnimationFrame`) müssen das zusätzlich selbst prüfen.
 
@@ -291,7 +301,7 @@ akzeptiert ein `class`-Passthrough.
 
 ### Icon
 
-Strichzeichnungen aus dem Katalog `icons.ts` (32 Icons, 24×24, `currentColor`).
+Strichzeichnungen aus dem Katalog `icons.ts` (51 Icons, 24×24, `currentColor`).
 
 | Prop | Typ | Standard | Bedeutung |
 | --- | --- | --- | --- |
@@ -307,8 +317,9 @@ Strichzeichnungen aus dem Katalog `icons.ts` (32 Icons, 24×24, `currentColor`).
 
 Katalog: `search menu close chevron-down chevron-right chevron-left arrow-right
 external sun moon monitor calculator radio book database wave antenna satellite
-signal spectrum globe info warning check copy share reset filter sliders clock
-play pause`.
+signal spectrum globe radar radio-tower broadcast waves ellipse target smartphone
+cloud power layers exchange bar-chart trending-down activity sigma list table map
+file-text info warning check copy share reset filter sliders clock play pause`.
 
 ### Button
 
@@ -350,40 +361,10 @@ gleich aus; die Semantik trägt allein die Textfarbe.
 <Badge tone="success" dot srPrefix="Status">Aktiv</Badge>
 ```
 
-### Card
-
-1-px-Rahmen, 4 px Radius, `0.75rem` Polster, kein Schatten, kein Anheben beim
-Überfahren. `padding` (`sm|md|lg`) unterscheidet nur noch `0.5rem` von
-`0.75rem`; `none` bleibt. `tone` `sunken` und `outline` rendern gleich
-(transparent mit Linie). Eine Karte in einer Karte rendert flach.
-
-| Prop | Typ | Standard |
-| --- | --- | --- |
-| `title` / `subtitle` | `string` | – |
-| `level` | `2 \| 3 \| 4` | `2` |
-| `tone` | `'default' \| 'sunken' \| 'outline'` | `'default'` |
-| `padding` | `'none' \| 'sm' \| 'md' \| 'lg'` | `'md'` |
-| `href` | `string` | – (macht die ganze Karte zum Link) |
-| `icon` | `IconName` | – |
-| `muted` | `boolean` | `false` |
-| `actions` / `header` / `footer` | `Snippet` | – |
-
-```svelte
-<Card title="Freiraumdämpfung" subtitle="Friis-Gleichung" icon="wave">
-  {#snippet actions()}<Button size="sm" icon="share" iconOnly label="Teilen" />{/snippet}
-  <p>Inhalt …</p>
-  {#snippet footer()}Quelle: ITU-R P.525{/snippet}
-</Card>
-
-<Card href="/rechner/radar/" title="Radar-Reichweite" icon="radio">
-  Reichweite aus Sendeleistung, Gewinn und Rückstreuquerschnitt.
-</Card>
-```
-
 ### SectionHeader
 
 Erzwingt die Überschriftenhierarchie und liefert Anker-IDs für das
-Inhaltsverzeichnis.
+Inhaltsverzeichnis. Ebene 2 steht unter einer Kopflinie.
 
 | Prop | Typ | Standard |
 | --- | --- | --- |
@@ -400,8 +381,8 @@ Inhaltsverzeichnis.
 
 ### Callout
 
-Linke 2-px-Linie in der Semantikfarbe, **kein** Hintergrund,
-Polster `0.5rem 0.75rem`.
+Linke 2-px-Linie, **kein** Hintergrund. Nur `warning` färbt die Linie, alle
+anderen Töne sind grau.
 
 | Prop | Typ | Standard |
 | --- | --- | --- |
@@ -480,7 +461,7 @@ Zahlenfeld mit Einheitenauswahl, optionalem Regler und Presets.
 ```
 
 Die Rechenlogik (Reglerabbildung, Begrenzung, Umrechnung, Validierung) liegt in
-`numberInput.svelte.ts` und ist in `src/tests/ui-numberInput.test.ts` getestet.
+`numberInputLogic.svelte.ts` und ist in `src/tests/ui-numberInput.test.ts` getestet.
 
 ### Tabs
 
@@ -506,9 +487,9 @@ bleibt als Prop gültig, rendert aber keine Pillen mehr.
 
 ### ResultCard
 
-1-px-Rahmen mit farbiger 2-px-Kante links, keine Fläche; Wert `1.25rem`
-(`--font-size-2xl`), Beschriftung klein. `emphasis="hero"` vergrößert nicht
-mehr.
+Ablesung ohne Kasten: Beschriftung 12 px, Wert 16 px. `emphasis="hero"` zeigt den
+wichtigsten Wert mit 28 px, höchstens einmal je Ablesung. Ein Ton außer `neutral`
+setzt links eine 2-px-Kante; was er bedeutet, sagt `hint`.
 
 | Prop | Typ | Standard |
 | --- | --- | --- |
@@ -523,31 +504,26 @@ mehr.
 <ResultCard label="FSPL" value="92,4" unit="dB" secondary="bei 2,4 GHz / 1 km" />
 ```
 
-### RelatedLinks
+### RelatedTopics
 
-Eine Zeile Überschrift plus Linkliste mit Trennlinien — **keine** Karten.
-`layout` und `columns` bleiben als Props gültig, wirken aber nicht mehr.
-`RelatedTopics` (Registry-getrieben) rendert nach demselben Muster.
+„Verwandte Themen" aus `data/relations.ts`: Überschrift und Linkliste mit Grund je
+Zeile. Auf der Seite steht nur der Aufruf, nie eine eigene Linkliste.
 
 | Prop | Typ | Standard |
 | --- | --- | --- |
-| `items` | `{ href, label, description?, icon? }[]` | – |
-| `title` | `string` | `'Weiterführend'` |
-| `level` | `2 \| 3` | `2` |
-| `layout` | `'grid' \| 'list'` | `'grid'` |
-| `columns` | `1 \| 2 \| 3` | `2` |
+| `href` | `string` | – (Pfad der aktuellen Seite) |
+| `title` | `string` | `'Verwandte Themen'` |
+| `max` | `number` | `6` |
 
-Externe Ziele (`http(s)://`) erhalten automatisch `target="_blank"`,
-`rel="noopener noreferrer"` und einen Hinweis für Screenreader.
+```svelte
+<RelatedTopics href="/rechner/fspl/" />
+```
 
 ### PageHero
 
-Seitenkopf **ohne** Breadcrumb — die Brotkrumen liegen im Layout darüber.
-Gerendert werden nur noch `h1` (1,5 rem, semibold), eine Zeile `lead` und
-`meta` als kleine Textzeile („Quelle: … · Gültig: …"). **Icon-Kachel, Kicker,
-Etikett und Aktionen erscheinen nicht mehr** — die Props bleiben aus
-Kompatibilität gültig und laufen wirkungslos mit. Abstand nach unten
-`0.75rem`.
+Seitenkopf aus `h1` (28 px), einer Zeile `lead` und `meta` als kleiner Textzeile
+(„Quelle: … · Gültig: …"). **Icon-Kachel, Kicker, Etikett und Aktionen erscheinen
+nicht** — die Props bleiben aus Kompatibilität gültig und wirkungslos.
 
 | Prop | Typ | Standard | Wirkung |
 | --- | --- | --- | --- |
@@ -566,17 +542,13 @@ Kompatibilität gültig und laufen wirkungslos mit. Abstand nach unten
 
 ### TableOfContents
 
+Inhalt eines Kapitels als nummerierte Linkliste am Kapitelanfang. Er läuft nicht mit;
+beim Lesen übernimmt „Auf dieser Seite" im Kopf.
+
 | Prop | Typ | Standard |
 | --- | --- | --- |
 | `items` | `{ id, label, level: 2 \| 3 }[]` | – |
-| `title` | `string` | `'Auf dieser Seite'` |
-| `sticky` | `boolean` | `true` |
-| `compactBelow` | `number` | `1280` (darunter als `<details>`) |
-
-Reine Textliste ohne Rahmen und ohne Balken; der aktive Eintrag wird nur durch
-die Akzentfarbe markiert. Scroll-Spy per `IntersectionObserver`; der aktive
-Eintrag trägt `aria-current="location"`. Spaltenbreite im `ArticleLayout`:
-13 rem.
+| `title` | `string` | `'Inhalt'` |
 
 ### LearningGoals
 
@@ -615,91 +587,71 @@ Ohne zusätzliche Abhängigkeit: entweder fertiges **MathML** oder
   ]} />
 ```
 
-### ChartFrame (`components/charts/`)
+Legende und Fußnoten setzen Formelzeichen tiefgestellt. In Kapiteln stehen die
+Formelzeichen nicht im Block, sondern in der Randspalte.
 
-Keine äußere Karte: der Titel steht als kleine Caption (`--font-size-xs`,
-semibold, `--color-ink-subtle`) über dem Diagramm, der 1-px-Rahmen liegt allein
-um die Zeichenfläche (`.ui-chart__scroller`). `WidgetFrame` und `ArticleLayout`
-folgen demselben Muster; `ArticlePagination` rendert Prev/Next als schlichte
-Textlinks.
+### MathText
 
-Gemeinsamer Rahmen für alle Diagramme.
-
-| Prop | Typ | Standard |
-| --- | --- | --- |
-| `title` | `string` | – |
-| `level` | `2 \| 3 \| 4` | `3` |
-| `description` | `string` | – (Pflicht, wird `aria-label`) |
-| `width` | `number` (`$bindable`) | `0` — per `ResizeObserver` gemessen |
-| `minWidth` | `number` | `500` |
-| `legend` / `dataTable` / `actions` | `Snippet` | – |
-| `footnote` | `string` | – |
+Text mit tiefgestellten Formelzeichen: aus `P_r` wird P mit tiefgestelltem r. Regeln
+stehen unter [Formelzeichen](#formelzeichen).
 
 ```svelte
-<ChartFrame bind:width title="Atmosphärische Dämpfung"
-            description="Dämpfung in dB pro Kilometer über der Frequenz"
-            footnote="Nach ITU-R P.676-13">
-  {#snippet legend()}<Badge tone="info" dot>Sauerstoff</Badge>{/snippet}
-  <svg viewBox="0 0 {width} 400">…</svg>
-  {#snippet dataTable()}<table>…</table>{/snippet}
-</ChartFrame>
+<MathText text="P_r hängt von G_t ab" />
 ```
 
-### GlossaryTerm (`components/ui/`)
+### ChartFrame und WidgetFrame
 
-Verweist auf einen Begriff aus `data/glossary.ts`: sichtbarer Text mit
-gepunkteter Unterlinie, Kurzdefinition als `title`, Ziel
-`/wissen/glossar/?q=<Begriff>#<id>`. Angelegt, aber bewusst noch in keinem
-Kapitel eingebaut — vor dem ersten Einsatz prüfen, dass der Fließtext nicht zur
-Linkwüste wird.
+`ChartFrame` (`components/charts/`) rahmt Diagramme, `WidgetFrame`
+(`components/knowledge/`) Widgets. Beide haben keine äußere Karte und denselben Aufbau
+von oben nach unten:
 
-| Prop | Typ | Bedeutung |
+1. Titel, rechts Aktionen oder „Link zum Widget kopieren"
+2. Ablesung aus `ResultCard`, der wichtigste Wert zuerst
+3. Bühne mit 1-px-Rahmen
+4. Regler: ab 1184 px Rahmenbreite neben der Bühne, sonst darunter
+5. Erklärkasten (`Callout`), nur im `WidgetFrame`
+6. Fußnote mit Quelle und Annahmen
+7. Wertetabelle zum Aufklappen
+
+| Aufgabe | `ChartFrame` | `WidgetFrame` |
 | --- | --- | --- |
-| `id` | `string` | ID des Glossareintrags |
-| `label` | `string` | abweichender Anzeigetext (Standard: der Begriff selbst) |
+| Pflicht | `description` | `title`, `description` |
+| Ablesung | `readout` | `results` |
+| Regler | `controls` | `controls` |
+| Erklärkasten | – | `note` |
+| Wertetabelle | `dataTable` | `dataTable` |
+| Fußnote | `footnote` | `footnote` |
+| Regler immer unten | `stacked` | `stacked` |
+| Bühne selbst bedienbar | `interactive` | `interactive` |
+| Animation | – | `playable`, `playing`, `reducedMotion`, `ontoggle` |
 
-### Portal- und Hub-Bausteine (`components/portal/`)
+Animationen starten erst auf Knopfdruck. Vollständige Beispiele stehen in
+`src/lib/components/plot/README.md`.
 
-Auf der Startseite und in allen Hubs verwendet, alle unter 120 Zeilen und ohne
-eigene Farben. Es gibt **keine Kacheln mehr** — jede dieser Komponenten rendert
-eine dichte Liste über die volle Breite, gegliedert durch 1-px-Trennlinien:
+### Bereichsseiten und Startseite (`components/portal/`)
+
+Dichte Listen mit 1-px-Trennlinien, **keine Kacheln**. Alle Einträge stammen aus
+`data/navigation.ts`; auf der Seite steht keine zweite Linkliste.
 
 | Komponente | Zweck |
 | --- | --- |
-| `PortalSearch.svelte` | Suchfeld über die volle Breite; öffnet über `layout/searchDialog.svelte.ts` dieselbe Command-Palette wie Lupe und `Strg + K` |
-| `PortalAreas.svelte` | die fünf Bereiche aus `NAV_GROUPS` als Zeilen: Bereichsname links, Direkteinstiege punktgetrennt daneben |
-| `PortalTiles.svelte` | Definitionsliste („Interaktiv lernen", „Werkzeuge"), ab 64 rem zweispaltig, Daten aus `portalContent.ts` |
-| `PortalLearningPaths.svelte` | Lernpfade als Liste: Stufe, Schrittzahl und Dauer in einer Zeile |
-| `HubList.svelte` | **Einstiegsliste eines Hubs** (siehe unten) |
-
-Die Listendaten stammen aus `portalContent.ts` (abgeleitet aus `NAV_GROUPS` und
-`getHubChildren()`) — auf der Seite steht keine zweite Linkliste.
-
-#### HubList
-
-Gemeinsame Einstiegsliste aller Hubs — verwendet auf `/rechner/`, `/konverter/`,
-`/wissen/`, `/datenbanken/`, `/service/` und `/wissen/funktechnik/`. Rendert eine
-`<dl>`: Name als Link (`<dt>`), Beschreibung daneben (`<dd>`), 1-px-Linie je
-Zeile, ab 40 rem zweispaltig im Zeilenaufbau, ab 64 rem zweispaltig im Raster.
-Knoten mit `status: 'geplant'` erscheinen ohne Link und mit dem Vermerk
-„geplant". **Für Hub-Einstiege keine `Card` mehr verwenden.**
-
-| Prop | Typ | Bedeutung |
-| --- | --- | --- |
-| `items` | `NavNode[]` | meist `getHubChildren('/…/')` |
-| `label` | `string` | `aria-label` der Liste (Pflicht) |
-| `class` | `string` | Passthrough |
+| `HubPage` | Bereichsseite: Titel, Beschreibung, Einträge; `children` für Zusätze |
+| `HubList` | die Einträge, nach `group` unter Zwischenüberschriften |
+| `QuickReference` | Schnellreferenz auf `/datenbanken/` |
+| `PortalSearch` | Suchfeld der Startseite mit Vorschlägen |
+| `PortalSpectrum` | Spektrumstreifen mit bekannten Beispielen |
+| `PortalAreas` | die Bereiche, jede Seite genau einmal |
+| `PortalLearningPaths` | die Lernpfade mit Fortschritt |
 
 ```svelte
-<HubList items={getHubChildren('/rechner/')} label="Rechner" />
+<HubPage href="/rechner/" />
 ```
 
 ### Panel (`components/funk/`)
 
 Flacher Abschnittsrahmen der Funk-Bausteine: Titel, optionaler Untertitel und
 Aktionen in einer Kopfzeile mit Trennlinie — **ohne** Karte und **ohne**
-Innenabstand, damit Tabellen die volle Breite nutzen. 14 Bausteine in `funk/`
-verwenden ihn anstelle von `ui/Card`.
+Innenabstand, damit Tabellen die volle Breite nutzen.
 
 | Prop | Typ | Bedeutung |
 | --- | --- | --- |
@@ -710,7 +662,7 @@ verwenden ihn anstelle von `ui/Card`.
 
 ```svelte
 <Panel title="Amateurfunk-Bandplan" subtitle="AFuV Anlage 1">
-  {#snippet actions()}<span>22 Bänder</span>{/snippet}
+  {#snippet actions()}<span>27 Bänder</span>{/snippet}
   <table>…</table>
 </Panel>
 ```
@@ -720,78 +672,67 @@ verwenden ihn anstelle von `ui/Card`.
 | Komponente | Zweck | Hinweise |
 | --- | --- | --- |
 | `LearningMeter.svelte` | Fortschrittsbalken | `role="progressbar"` mit `aria-valuenow`/`aria-valuetext` |
-| `LearningPathBar.svelte` | flache Leiste unter dem Kopfbereich: „Schritt 3 von 7", Lernziel, Zurück/Weiter/Erledigt/Verlassen | `<nav aria-label="Lernpfad …">`, sticky ab 48 rem (`top: 2.875rem` — direkt unter dem 45-px-Kopf —, `z-index: 30`), Innenraum in voller Breite mit `--page-gutter`, darunter statisch |
+| `StepDoneCheckbox.svelte` | Kästchen „Erledigt" | in der Schrittliste und in der Kopfzeile `PathRow` |
 | `LearningPathCard.svelte` | Datenzeile je Pfad (keine Karte): Titel und Lead links, Stufe/Schritte/Dauer darunter, Balken und Starten/Fortsetzen rechts | Dauer ist eine gekennzeichnete Annahme |
-| `LearningPathSteps.svelte` | Schrittzeilen mit 1-px-Linie, Nummer in Monospace (keine Pille), Status und Abhaken | optionale Schritte sind als solche ausgewiesen |
+| `LearningPathSteps.svelte` | nummerierte Schritte mit Lernziel und Kästchen | optionale Schritte sind als solche ausgewiesen |
 
 Der Fortschritt liegt in `learningProgress.svelte.ts` (Runes-Klasse,
 `localStorage`) und wird erst in einem `$effect` gelesen — sonst wiche das
 hydrierte Markup vom prerenderten ab.
 
-### Spektrum-Teilkomponenten (`components/`)
+### Spektrum (`components/spectrum/`)
 
-`SpectrumOverview.svelte` ist eine **geschützte Kernkomponente**; ihre
-Teilstücke stehen unter demselben Schutz und werden nur zusammen mit ihr
-geändert (Bedingung: pixelgleiche Darstellung).
+`SpectrumOverview` ist eine **geschützte Kernkomponente**. Alle Dateien in `spectrum/`
+stehen unter demselben Schutz: Sie werden nur nach Rückfrage geändert. Bausteine und
+Aufgaben führt `ARCHITEKTUR.md` auf.
 
-| Komponente | Zeichnet |
+`SpectrumStrip` ist überall derselbe Streifen: auf der Startseite, im Spektrum und im
+Frequenzrechner. Wer ihn ändert, prüft alle drei Seiten.
+
+---
+
+## Diagramme
+
+Diagramme entstehen aus den Bausteinen in `src/lib/components/plot/`. Props und Beispiele
+stehen in der dortigen `README.md`; hier stehen die Gestaltungsregeln.
+
+### Farben
+
+| Zweck | Quelle in `plot/` |
 | --- | --- |
-| `SpectrumWavelengthAxis.svelte` | obere Wellenlängenachse und vertikale Gitterlinien |
-| `SpectrumRows.svelte` | Bandreihen als `rect`-Elemente mit Tooltip-/Klick-Handlern und `aria-label` |
-| `SpectrumMarker.svelte` | Markerlinie und Markerpunkte zur aktuellen Frequenz |
-| `SpectrumFrequencyAxis.svelte` | untere Frequenzachse mit dualer λ-Beschriftung |
+| eingestellter Wert | `MARKER` (Orange), **sonst nirgends** |
+| Kategorien | `SERIES[0]` bis `SERIES[2]`, höchstens drei |
+| geordnete Reihe, etwa Frequenz oder Temperatur | `orderedColors(n)`, Blaustufen vom kleinsten zum größten Wert |
+| Ausbreitungsarten | `--color-ground-wave`, `--color-sky-wave`, `--color-line-of-sight` |
+| gewählt, bedienbar | `--color-brand` |
+| alles Übrige | `REST` (Grau) |
 
-Geometrie und Zahlen kommen aus `spectrumZoom.ts`, `spectrumBands.ts`,
-`spectrumCursor.svelte.ts` und `spectrumFormat.ts` — die Komponenten enthalten
-keine Rechnung. Dasselbe Muster gilt für den Frequenzkonverter mit
-`FrequencyPresets.svelte` und `FrequencyFormula.svelte`.
+Eine vierte Kategorie bekommt keine vierte Farbe. Besser: gruppieren, auf mehrere
+Diagramme verteilen oder grau zeichnen und beschriften.
 
-Die verbliebenen Hex-Ausnahmen in `conventions.test.ts` liegen sämtlich hier:
-`SpectrumRows`, `SpectrumMarker`, `SpectrumCursor` (theme-invariante
-Markerfarben) sowie `SpectrumTooltip` und `SpectrumLegend` (Farbverlauf des
-sichtbaren Lichts). Sie wurden beim Refactor bewusst nicht getauscht, um die
-Pixelgleichheit nicht zu riskieren. Eine Größenausnahme gibt es nicht mehr —
-alle Komponenten liegen unter 300 Zeilen.
+### Schrift und Beschriftung
 
----
+- **Mindestens 12 px,** 11 px nur für graue Nebenangaben. Kein gedrehter Text.
+- **Namen stehen am Objekt.** Eine Legende nur, wenn das nicht geht.
+- **Keine Überschneidung.** `Series` und `Marks` weichen Texten selbst aus.
+- **Zu eng?** Weniger Marken, kleinerer Ausschnitt oder Umbruch. Nie kleinere Schrift.
 
-## Chart-Standards
+### Zeichenfläche
 
-### Farben für Datenserien
+- **Echte Pixel, kein `viewBox`.** Sonst schrumpft auf schmalen Schirmen die Schrift mit.
+- **Striche:** Gitter und Achse 1 px, Kurve 2 px, Schwelle 1,5 px gestrichelt.
+- **Höhe und Ränder** kommen aus `plotFrame()`. Unter 700 px gilt `compact`: Zweitangaben
+  entfallen.
+- **Erst die Aussage, dann die Form.** Was soll man in drei Sekunden sehen?
 
-1. Primär: `var(--color-series-1)`
-2. Sekundär: `var(--color-series-2)`
-3. Summen/Highlights: `var(--color-series-3)`
-4. Tertiär: `var(--color-series-4)`
-5. Quaternär: `var(--color-series-5)`
-6. Kritisch: `var(--color-series-6)`
-7. Aktueller Arbeitspunkt: `var(--color-marker)`
+### Vor der Abgabe prüfen
 
-### SVG-Klassen
-
-```html
-<rect class="chart-background" />       <text class="chart-axis-text" />
-<line class="chart-grid-line" />        <text class="chart-axis-label" />
-<line class="chart-axis-line" />        <text class="chart-title" />
-<text class="chart-legend-text" />      <text class="chart-legend-title" />
-<circle class="chart-marker-primary" /> <line class="chart-marker-crosshair" />
-<rect class="chart-tooltip" />          <text class="chart-tooltip-text" />
-```
-
-### Standard-Margins
-
-```javascript
-const margin = { top: 40, right: 100, bottom: 60, left: 70 };
-```
-
-### Dimensionen
-
-`--chart-min-width` (800px, responsiv auf 500px reduziert),
-`--chart-height-sm|md|lg` (400/500/600px).
+- 390 und 1440 px Breite, hell und dunkel, Bild ansehen
+- alle Regler ganz links und ganz rechts
 
 ---
 
-## Zahlenformat
+## Zahlen und Formelzeichen
 
 **Jede angezeigte Zahl steht im deutschen Format.** Dezimaltrenner ist das
 Komma, Tausendertrenner der **Punkt** — die Vorgabe von
@@ -827,8 +768,35 @@ formatExponential(0.001234, 2);                              // „1,23e-3"
 `formatLocaleNumber` liefert für `null`, `NaN` und `±Infinity` einen leeren
 String; die Fach-Formatter (`formatFrequency`, `formatDistance`, …) setzen
 dort ihren eigenen Platzhalter „—". Ein auf null gerundeter Wert erscheint nie
-als „-0". Die Exponentialform lokalisiert nur die Mantisse, nicht den
+als „−0". Die Exponentialform lokalisiert nur die Mantisse, nicht den
 Exponenten (`1,23e-3`, nicht `1,23e−3`).
+
+### Minuszeichen
+
+Die Anzeige verwendet „−" (U+2212), nicht den Bindestrich. Die Formatter setzen es
+selbst, von Hand steht es über `MINUS_SIGN`.
+
+| Ort | Zeichen |
+| --- | --- |
+| Anzeige, Diagramm, Vorlesetext | „−" (U+2212) |
+| Eingabefeld, URL, Zwischenablage | „-" (Bindestrich-Minus) |
+
+`toInputText()` übersetzt eine Anzeige zurück. `parseLocaleNumber` liest beide Zeichen.
+
+### Formelzeichen
+
+In den Daten stehen Indizes mit Unterstrich: `P_r`, `G_t`, `SNR_min`, `ΔT_e`. Auf dem
+Schirm sind sie **immer tiefgestellt**, der Unterstrich erscheint nie.
+
+| Ort | Weg |
+| --- | --- |
+| Text in Komponenten | `<MathText text="…" />` |
+| HTML aus Kapiteldaten | `subscriptHtml()` |
+| SVG | `<text><Label text="…" /></text>` aus `plot/` |
+| Vorlesetexte | `spokenSubscripts()` |
+
+Erkannt wird ein einzelner Buchstabe, auch mit Δ davor, oder `SNR`, dann Unterstrich und
+Index. Alle Funktionen stehen in `src/lib/utils/subscript.ts`.
 
 ### Eingaben: Komma **und** Punkt
 
@@ -856,16 +824,13 @@ Maschinenlesbare Werte behalten den Dezimalpunkt, weil sie wieder von
 
 - **Query-Parameter** aus `utils/urlState.svelte.ts` (`?f=2.4e9`)
 - **SVG-Koordinaten** in Pfaddaten (`M12.5,40.0 L…`)
-- **`value` von `<input type="number">`** — nur noch in den geschützten
-  Konvertern über `formatPrecisionNumber`; die Funktion ist deshalb die
-  einzige dokumentierte Ausnahme in `formatting.ts`
+- **Werte für Eingabefelder** aus `formatPrecisionNumber`
 
-### Diagramme
+### Zahlen in Diagrammen
 
-Achsenbeschriftungen laufen über dieselben Formatter (`formatLocaleNumber`,
-`formatFrequency`, `formatDistance`), nicht über `d3.format` — eine
-d3-Locale-Definition ist damit überflüssig. Auch die `sr-only`-Datentabelle
-eines `ChartFrame` zeigt deutsche Zahlen.
+Achsen nutzen die Kurzformate aus `plot/` (`shortFrequency`, `shortLength`,
+`shortPower`, `shortNumber`), Tabellen und Text die Formatter aus `formatting.ts`.
+`d3.format` kommt nicht vor.
 
 ---
 
@@ -900,7 +865,7 @@ ASCII-Ersatzschreibweisen wie `lambda`, `4pi` oder `m2` sind verboten.
 2. Komponenten aus `ui/` statt handgebauter Markup-Blöcke.
 3. `SectionHeader` statt roher `<h2>`/`<h4>` — das hält die Hierarchie sauber.
 4. `safeDivide` / `safeLog` aus `$lib/utils/handlers` statt roher Division.
-5. Diagramme in `ChartFrame` (oder mindestens `.chart-container`) einbetten.
+5. Diagramme mit `plot/` zeichnen und in `ChartFrame` oder `WidgetFrame` setzen.
 6. Jede Utility-Funktion mit Unit-Test.
 
 ### Don'ts
@@ -909,7 +874,7 @@ ASCII-Ersatzschreibweisen wie `lambda`, `4pi` oder `m2` sind verboten.
 2. Keine Rohpaletten-Utilities (`bg-slate-*`, `text-blue-*`, `dark:*-400`).
 3. Kein `outline: none` und kein `focus:outline-none`.
 4. Keine Emoji als Icons.
-5. Kein `min-width` am Scroll-Container — es gehört an das innere Element.
+5. Kein `viewBox` in Diagrammen, kein Orange außer für den eingestellten Wert.
 6. Keine „ae/oe/ue/ss"-Ersatzschreibweisen in sichtbarem Text.
 7. Keine Überschriftensprünge (h2 → h4).
 
@@ -938,4 +903,5 @@ ASCII-Ersatzschreibweisen wie `lambda`, `4pi` oder `m2` sind verboten.
 - **Theme-Umschalter:** `src/lib/components/layout/ThemeToggle.svelte`
 - **Komponentenbibliothek:** `src/lib/components/ui/`
 - **Icon-Katalog:** `src/lib/components/ui/icons.ts`
+- **Diagramm-Bausteine:** `src/lib/components/plot/README.md`
 - **Diagramm-Rahmen:** `src/lib/components/charts/ChartFrame.svelte`

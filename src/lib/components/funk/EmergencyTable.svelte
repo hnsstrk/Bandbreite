@@ -6,7 +6,6 @@
    * sortiert. Ausdrücklich eine Lernhilfe, kein Betriebsdokument.
    */
   import Panel from './Panel.svelte';
-  import Badge from '$lib/components/ui/Badge.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import { EMERGENCY_FREQUENCIES } from '$lib/data/emergencyFrequencies';
@@ -59,7 +58,7 @@
 
 <Panel title="Not-, Anruf- und Sicherheitsfrequenzen" subtitle="Suchen und nach Bereich oder Zweck filtern">
   {#snippet actions()}
-    <Badge tone="info">{rows.length} von {EMERGENCY_FREQUENCIES.length}</Badge>
+    <span role="status">{rows.length} von {EMERGENCY_FREQUENCIES.length} Einträgen</span>
   {/snippet}
 
   <div class="filters">
@@ -74,11 +73,9 @@
     </div>
   </div>
 
-  <p class="count" role="status">{rows.length} Einträge gefunden.</p>
-
   <div class="table-scroll">
-    <table>
-      <caption> Frequenzen für Not-, Anruf- und Sicherheitsverkehr, sortiert nach Frequenz. </caption>
+    <table class="data-table">
+      <caption class="sr-only">Frequenzen für Not-, Anruf- und Sicherheitsverkehr, sortiert nach Frequenz</caption>
       <thead>
         <tr>
           <th scope="col">Frequenz</th>
@@ -92,19 +89,13 @@
         {#each rows as entry (entry.id)}
           <tr>
             <th scope="row" class="freq">{frequencyLabel(entry)}</th>
-            <td>
+            <td class="name">
               {entry.nameDE}
               <span class="desc">{entry.descriptionDE}</span>
             </td>
             <td>{DOMAIN_LABELS[entry.domain]}</td>
             <td>
-              {#if entry.purpose === 'historisch'}
-                <Badge tone="neutral">historisch</Badge>
-              {:else if entry.purpose === 'notruf'}
-                <Badge tone="danger">Notruf</Badge>
-              {:else}
-                {PURPOSE_LABELS[entry.purpose]}
-              {/if}
+              {PURPOSE_LABELS[entry.purpose]}
             </td>
             <td>{entry.modulationDE}</td>
           </tr>
@@ -151,58 +142,66 @@
     border-radius: var(--radius-control);
   }
 
-  .count {
-    margin: 0 0 0.75rem;
-    font-size: var(--font-size-sm);
-    color: var(--color-ink-muted);
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
-  }
-
-  caption {
-    text-align: left;
-    padding-bottom: 0.5rem;
-    font-size: var(--font-size-xs);
-    color: var(--color-ink-subtle);
-  }
-
-  th,
-  td {
-    padding: 0.25rem 0.75rem 0.25rem 0;
-    text-align: left;
-    vertical-align: top;
-    border-bottom: 1px solid var(--color-line-subtle);
-    color: var(--color-ink-muted);
-  }
-
-  thead th {
-    color: var(--color-ink);
-    white-space: nowrap;
-  }
-
   .freq {
     color: var(--color-ink);
-    font-family: var(--font-mono);
     font-weight: var(--font-weight-semibold);
-    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    min-width: 9rem;
+    max-width: 13rem;
+  }
+
+  .name {
+    width: 50%;
+    color: var(--color-ink);
   }
 
   .desc {
     display: block;
-    margin-top: 0.25rem;
     font-size: var(--font-size-xs);
     color: var(--color-ink-subtle);
-    max-width: 42ch;
+    max-width: 60rem;
   }
 
   .empty {
     margin: 0.5rem 0 0;
     font-size: var(--font-size-sm);
     color: var(--color-ink-subtle);
+  }
+
+  /* Schmal: Frequenz und Name übereinander, darunter die Angaben */
+  @media (max-width: 767px) {
+    thead {
+      display: none;
+    }
+
+    table,
+    tbody,
+    tr,
+    th,
+    td {
+      display: block;
+    }
+
+    tr {
+      padding-block: 0.5rem;
+      border-bottom: 1px solid var(--color-line-subtle);
+    }
+
+    th,
+    td,
+    .name {
+      width: auto;
+      max-width: none;
+      padding: 0;
+      border: 0;
+    }
+
+    /* Bereich und Zweck stehen nebeneinander */
+    td:nth-child(3),
+    td:nth-child(4) {
+      display: inline-block;
+      margin-right: 0.75rem;
+    }
   }
 
   @media (min-width: 48rem) {

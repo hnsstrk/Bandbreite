@@ -1,5 +1,5 @@
 /**
- * Inhalt des Kapitels „Leistung, EIRP und Feldstärke"
+ * Inhalt des Kapitels „Leistung, EIRP und Feldstärke“
  * (/wissen/grundlagen/leistung-und-pegel/).
  *
  * Sämtliche Zahlenwerte stammen aus `utils/fieldStrength.ts`; im Text steht
@@ -78,7 +78,7 @@ export const leistungUndPegelArticle: KnowledgeArticle = {
       blocks: [
         {
           type: 'paragraph',
-          html: 'Die Angabe „10 Watt" ist mehrdeutig. Gemeint sein kann die Leistungsaufnahme aus dem Netz, die Ausgangsleistung der Endstufe oder die tatsächlich am Antennenfußpunkt ankommende Leistung. Für alles Weitere zählt nur die letzte: die <strong>Speiseleistung an der Antenne</strong>, also die Senderausgangsleistung abzüglich Kabel-, Stecker- und Weichenverlusten.'
+          html: 'Die Angabe „10 Watt“ ist mehrdeutig. Gemeint sein kann die Leistungsaufnahme aus dem Netz, die Ausgangsleistung der Endstufe oder die tatsächlich am Antennenfußpunkt ankommende Leistung. Für alles Weitere zählt nur die letzte: die <strong>Speiseleistung an der Antenne</strong>, also die Senderausgangsleistung abzüglich Kabel-, Stecker- und Weichenverlusten.'
         },
         {
           type: 'list',
@@ -155,10 +155,9 @@ export const leistungUndPegelArticle: KnowledgeArticle = {
         },
         {
           type: 'paragraph',
-          html: 'Das folgende Widget macht das Abstandsgesetz sichtbar: Links laufen die Wellenfronten auf immer größere Kugelflächen hinaus, rechts fällt die Leistungsdichte im doppelt-logarithmischen Diagramm als Gerade — 20 dB je Abstandsdekade.'
+          html: 'Das folgende Widget macht das Abstandsgesetz sichtbar: Links fällt dieselbe Leistung auf eine immer größere Fläche, rechts sinken Leistungsdichte und Feldstärke im doppelt-logarithmischen Diagramm als Gerade — 20 dB je Abstandsdekade. Wie beide Größen zusammenhängen, zeigt der nächste Abschnitt.'
         },
-        { type: 'widget', id: 'inverse-square' },
-        { type: 'widget', id: 'field-strength' }
+        { type: 'widget', id: 'inverse-square' }
       ]
     },
     {
@@ -219,7 +218,7 @@ export const leistungUndPegelArticle: KnowledgeArticle = {
       id: 'empfangsleistung',
       title: 'Empfangsleistung und Wirkfläche',
       description:
-        'Eine Empfangsantenne „erntet" die Leistungsdichte über ihre Wirkfläche — daraus folgt unmittelbar die Freiraumdämpfung.',
+        'Eine Empfangsantenne „erntet“ die Leistungsdichte über ihre Wirkfläche — daraus folgt unmittelbar die Freiraumdämpfung.',
       blocks: [
         {
           type: 'formula',
@@ -300,7 +299,7 @@ export const leistungUndPegelArticle: KnowledgeArticle = {
             '<a href="/rechner/link-budget/">Link-Budget-Rechner</a>: die vollständige Kette mit Schwundreserve.',
             '<a href="/rechner/fspl/">FSPL-Rechner</a>: der Abstands- und Frequenzterm allein.',
             '<a href="/rechner/antennengewinn/">Antennengewinn-Rechner</a>: Gewinn, Wirkfläche und Öffnungswinkel ineinander umrechnen.',
-            '<a href="/spektrum/sendeleistungen/">Sendeleistungen im Spektrum</a>: reale Anlagen zum Vergleich.'
+            '<a href="/datenbanken/funkdienste/">Funkanwendungen mit Sendeleistung</a>: reale Anlagen zum Vergleich.'
           ]
         }
       ]

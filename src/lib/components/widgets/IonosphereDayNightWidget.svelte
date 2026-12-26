@@ -1,52 +1,43 @@
 <script lang="ts">
   /**
-   * Ionosphäre im Tagesgang: Elektronendichte der Schichten D, E, F1 und F2
-   * über der Höhe, gesteuert von der Ortszeit. Die Animation fährt einen
-   * ganzen Tag ab. Gerechnet wird in IonosphereDayNightModel.ts.
+   * Ionosphäre im Tagesgang: links die Elektronendichte über der Höhe für
+   * Mittag, Mitternacht und die gewählte Stunde, rechts die kritische Frequenz
+   * und die MUF über 24 Stunden. Gerechnet wird in IonosphereDayNightModel.ts.
    */
+  import { scaleLinear, scaleLog } from 'd3-scale';
+  import { line } from 'd3-shape';
   import { untrack } from 'svelte';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
   import { AnimationLoop } from '$lib/components/knowledge/animationLoop.svelte';
+  import { Axis, INITIAL_WIDTH, Plot, plotFrame, shortFrequency, shortNumber } from '$lib/components/plot';
   import Slider from '$lib/components/ui/Slider.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
-  import { formatExponential, formatNumber, formatPercentage } from '$lib/utils/formatting';
-  import { clamp, safeLog } from '$lib/utils/handlers';
+  import { calculatePlasmaFrequency } from '$lib/data/propagation';
+  import { REFERENCE_SOLAR_FLUX } from '$lib/utils/criticalFrequencyF2';
+  import { formatNumber, formatPercentage } from '$lib/utils/formatting';
   import {
     DAY_NIGHT_LIMITS,
-    SUNRISE_HOUR,
-    SUNSET_HOUR,
     absorptionIndex,
     densityProfile,
-    illumination,
     isDaylight,
     layerCriticalFrequencyMHz,
     layerStates,
     mufMHz
   } from './IonosphereDayNightModel';
+  import IonosphereDayCurve from './IonosphereDayCurve.svelte';
+  import { clockLabel, powerOfTen } from './dayNightFormat';
 
-  const W = 800;
-  const H = 300;
-  /** Profilfläche */
-  const PX0 = 300;
-  const PX1 = 636;
-  const PY0 = 40;
-  const PY1 = 250;
   const MAX_ALTITUDE_KM = 450;
-  /** Dichteachse (logarithmisch) */
-  const N_MIN = 1e8;
-  const N_MAX = 2e12;
+  const DENSITY_RANGE = [1e7, 1e13] as const;
+  const PROFILE_SAMPLES = 180;
+  /** Höhe beider Bilder in px */
+  const HEIGHT = 380;
   /** Dauer eines simulierten Tages (ms) */
   const CYCLE_MS = 24_000;
-  /** Farbe je Schicht — Reihenfolge wie IONOSPHERIC_LAYERS */
-  const LAYER_COLORS = [
-    'var(--color-series-6)',
-    'var(--color-series-3)',
-    'var(--color-series-2)',
-    'var(--color-series-1)'
-  ];
 
   let hourOfDay = $state<number>(DAY_NIGHT_LIMITS.hourOfDay.default);
   let distanceKm = $state<number>(DAY_NIGHT_LIMITS.distanceKm.default);
+  let width = $state(INITIAL_WIDTH / 2);
 
   const loop = new AnimationLoop();
   $effect(() => loop.attach());
@@ -65,92 +56,67 @@
   });
 
   const states = $derived(layerStates(hourOfDay));
-  const profile = $derived(densityProfile(hourOfDay, MAX_ALTITUDE_KM));
-  const sun = $derived(illumination(hourOfDay));
   const day = $derived(isDaylight(hourOfDay));
   const foF2 = $derived(layerCriticalFrequencyMHz('f2-layer', hourOfDay));
   const muf = $derived(mufMHz(hourOfDay, distanceKm));
   const absorption = $derived(absorptionIndex(hourOfDay));
 
-  function ay(altitudeKm: number): number {
-    return PY1 - (altitudeKm / MAX_ALTITUDE_KM) * (PY1 - PY0);
-  }
-  function nx(density: number): number {
-    const span = safeLog(N_MAX / N_MIN, 10, 1);
-    return PX0 + clamp(safeLog(Math.max(density, N_MIN) / N_MIN, 10, 0) / span, 0, 1) * (PX1 - PX0);
-  }
-  const profilePath = $derived(
-    profile
-      .map((p, i) => `${i === 0 ? 'M' : 'L'}${nx(p.densityPerM3).toFixed(1)},${ay(p.altitudeKm).toFixed(1)}`)
-      .join(' ')
-  );
-  /** Uhrzeit als „14:30". */
-  function clockLabel(hour: number): string {
-    const h = Math.floor(hour) % 24;
-    const m = Math.floor((hour - Math.floor(hour)) * 60);
-    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} Uhr`;
-  }
-  /** Sonnenbahn links: Bogen von Aufgang bis Untergang. */
-  const sunT = $derived(clamp((hourOfDay - SUNRISE_HOUR) / (SUNSET_HOUR - SUNRISE_HOUR), 0, 1));
-  const sunX = $derived(150 - 90 * Math.cos(Math.PI * sunT));
-  const sunY = $derived(190 - sun * 90);
-  const decades = [1e8, 1e9, 1e10, 1e11, 1e12];
+  // Höhenprofil
+  const frame = $derived(plotFrame(width, { height: HEIGHT, top: 62, bottom: 50, right: 64 }));
+  const density = $derived(scaleLog(DENSITY_RANGE, [frame.left, frame.right]));
+  const plasma = $derived(scaleLog(DENSITY_RANGE.map(calculatePlasmaFrequency), [frame.left, frame.right]));
+  const altitude = $derived(scaleLinear([0, MAX_ALTITUDE_KM], [frame.bottom, frame.top]));
+  const path = $derived.by(() => {
+    const draw = line<{ altitudeKm: number; densityPerM3: number }>()
+      .defined((p) => p.densityPerM3 >= DENSITY_RANGE[0])
+      .x((p) => density(p.densityPerM3))
+      .y((p) => altitude(p.altitudeKm));
+    return (hour: number) => draw(densityProfile(hour, MAX_ALTITUDE_KM, PROFILE_SAMPLES)) ?? '';
+  });
+  /** Die Vergleichskurven stehen an der F2- und an der E-Schicht weit auseinander. */
+  const labelAt = $derived((hour: number, layer: number) => {
+    const state = layerStates(hour)[layer];
+    return { x: density(state.densityPerM3), y: altitude(state.peakKm) };
+  });
 </script>
 
 <WidgetFrame
   title="Ionosphäre im Tagesgang"
-  description="Links steht die Sonne über dem Horizont, rechts das Höhenprofil der Elektronendichte von 0 bis 450 Kilometern. Am Tag tragen alle vier Schichten, nachts verschwindet die D-Schicht, E wird schwach, F1 verschmilzt mit F2 — und nur die F2-Schicht hält die Kurzwelle noch oben."
+  description="Links das Höhenprofil der Elektronendichte von 0 bis 450 Kilometern für Mittag, Mitternacht und die gewählte Stunde. Rechts die kritische Frequenz der F2- und der E-Schicht und die höchste nutzbare Frequenz über 24 Stunden. Nachts verschwindet die D-Schicht, E wird schwach, F1 geht in F2 auf."
   playable
   playing={loop.playing}
   reducedMotion={loop.reducedMotion}
   ontoggle={() => loop.toggle()}
   stacked
-  footnote="Höhenprofil schematisch (Summe glockenförmiger Schichten, kein Chapman-Profil); Dichtewerte sind Richtwerte mittlerer Breiten bei mittlerer Sonnenaktivität nach Davies, Ionospheric Radio, und ITU-R P.1239."
+  interactive
+  footnote="Höhenprofil schematisch: Es verbindet die Schichtmaxima auf logarithmischer Skala. F2-Schicht nach ITU-R P.1239: Jahresmittel für Süddeutschland bei F10,7 = {REFERENCE_SOLAR_FLUX}. D, E und F1 sind Richtwerte mittlerer Breiten nach Davies, Ionospheric Radio. Annahme: Ihr Tagesgang ist sinusförmig."
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <!-- Sonnenbahn -->
-    <line x1="50" y1="200" x2="250" y2="200" stroke="var(--color-ink-muted)" stroke-width="2" />
-    <path d="M60,190 A90,90 0 0 1 240,190" fill="none" class="chart-grid-line" />
-    <circle cx={sunX} cy={sunY} r={day ? 12 : 8} fill={day ? 'var(--color-marker)' : 'var(--color-ink-subtle)'} />
-    <text x="150" y="228" text-anchor="middle" class="chart-axis-text">{clockLabel(hourOfDay)} Ortszeit</text>
-    <text x="150" y="246" text-anchor="middle" class="chart-legend-text">
-      {day ? `Sonnenstand ${formatPercentage(sun * 100, 0)}` : 'Nacht — keine Neuionisation'}
-    </text>
-    <text x="60" y="216" text-anchor="middle" class="chart-legend-text">6 Uhr</text>
-    <text x="240" y="216" text-anchor="middle" class="chart-legend-text">18 Uhr</text>
-
-    <!-- Höhenprofil -->
-    {#each states as layer, i (layer.id)}
-      <rect
-        x={PX0}
-        y={ay(layer.altitudeMaxKm)}
-        width={PX1 - PX0}
-        height={Math.max(2, ay(layer.altitudeMinKm) - ay(layer.altitudeMaxKm))}
-        fill={LAYER_COLORS[i]}
-        fill-opacity={0.06 + layer.relative * 0.22}
-        stroke={LAYER_COLORS[i]}
-        stroke-width="1"
-        stroke-opacity={0.25 + layer.relative * 0.6}
+  <div class="views">
+    <Plot {frame} bind:width>
+      {#each states as layer (layer.id)}
+        <line x1={frame.left} x2={frame.right} y1={altitude(layer.peakKm)} y2={altitude(layer.peakKm)} class="layer" />
+        <text x={frame.right + 8} y={altitude(layer.peakKm) + 4} class="strong">
+          {layer.nameDE.replace('-Schicht', '')}
+        </text>
+      {/each}
+      <Axis scale={altitude} side="left" title="Höhe (km)" format={shortNumber} grid={false} />
+      <Axis scale={density} side="bottom" title="Elektronen je m³" format={(n) => powerOfTen(n)} />
+      <Axis
+        scale={plasma}
+        side="top"
+        title="reflektiert senkrecht bis"
+        format={(f) => shortFrequency(f, 2)}
+        grid={false}
       />
-      <text x={PX1 + 8} y={ay(layer.peakKm) + 4} class="chart-axis-text">
-        {layer.nameDE} · {formatNumber(layer.criticalFrequencyMHz, 2)} MHz
-      </text>
-    {/each}
-    <path d={profilePath} fill="none" stroke="var(--color-ink)" stroke-width="2.5" />
-    <line x1={PX0} y1={PY0} x2={PX0} y2={PY1} class="chart-axis-line" />
-    <line x1={PX0} y1={PY1} x2={PX1} y2={PY1} class="chart-axis-line" />
-    {#each [0, 100, 200, 300, 400] as km (km)}
-      <line x1={PX0 - 5} y1={ay(km)} x2={PX0} y2={ay(km)} class="chart-axis-line" />
-      <text x={PX0 - 9} y={ay(km) + 4} text-anchor="end" class="chart-axis-text">{km} km</text>
-    {/each}
-    {#each decades as value (value)}
-      <line x1={nx(value)} y1={PY1} x2={nx(value)} y2={PY1 + 5} class="chart-axis-line" />
-      <text x={nx(value)} y={PY1 + 18} text-anchor="middle" class="chart-axis-text">{formatExponential(value, 0)}</text>
-    {/each}
-    <text x={PX0} y={PY0 - 14} class="chart-axis-text">Höhe über Grund</text>
-    <text x={PX1} y={PY1 + 36} text-anchor="end" class="chart-axis-text">Elektronendichte in e⁻/m³ (logarithmisch)</text
-    >
-  </svg>
+      <path d={path(0)} class="profile" />
+      <path d={path(12)} class="profile" />
+      <path d={path(hourOfDay)} class="profile profile--now" />
+      <text x={labelAt(0, 1).x - 8} y={labelAt(0, 1).y - 8} text-anchor="end" class="halo">Mitternacht</text>
+      <text x={labelAt(12, 1).x + 8} y={labelAt(12, 1).y + 18} class="halo">Mittag</text>
+    </Plot>
+
+    <IonosphereDayCurve bind:hourOfDay {distanceKm} height={HEIGHT} />
+  </div>
 
   {#snippet dataTable()}
     <table>
@@ -167,7 +133,7 @@
           <tr>
             <th scope="row">{layer.nameDE}</th>
             <td>{layer.altitudeMinKm}–{layer.altitudeMaxKm} km</td>
-            <td>{formatExponential(layer.densityPerM3, 2)} e⁻/m³</td>
+            <td>{powerOfTen(layer.densityPerM3, 1)} je m³</td>
             <td>{formatNumber(layer.criticalFrequencyMHz, 2)} MHz</td>
           </tr>
         {/each}
@@ -210,12 +176,11 @@
 
   {#snippet results()}
     <ResultCard
-      label="foF2 (kritische Frequenz)"
+      label="Kritische Frequenz foF2"
       value={formatNumber(foF2, 2)}
       unit="MHz"
       emphasis="hero"
-      tone={day ? 'success' : 'neutral'}
-      hint="senkrechter Einfall"
+      hint="{clockLabel(hourOfDay)} bei F10,7 = {REFERENCE_SOLAR_FLUX}"
       copyable={false}
     />
     <ResultCard
@@ -229,8 +194,53 @@
       label="D-Schicht-Absorption"
       value={formatPercentage(absorption * 100, 0)}
       hint={absorption > 0.3 ? 'untere Bänder am Tag gedämpft' : 'nachts frei — 80 m wird weit'}
-      tone={absorption > 0.3 ? 'warning' : 'success'}
       copyable={false}
     />
   {/snippet}
 </WidgetFrame>
+
+<style>
+  .views {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+  }
+
+  @media (min-width: 900px) {
+    .views {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    }
+  }
+
+  .layer {
+    stroke: var(--color-line-strong);
+    stroke-dasharray: 2 4;
+  }
+
+  .profile {
+    fill: none;
+    stroke: var(--color-ink-subtle);
+    stroke-width: 1.5;
+  }
+
+  .profile--now {
+    stroke: var(--color-marker);
+    stroke-width: 3;
+  }
+
+  text {
+    font-size: 12px;
+    fill: var(--color-ink-muted);
+  }
+
+  .strong {
+    font-weight: 600;
+    fill: var(--color-ink);
+  }
+
+  .halo {
+    stroke: var(--color-surface);
+    stroke-width: 4;
+    paint-order: stroke;
+  }
+</style>

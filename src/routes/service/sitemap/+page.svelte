@@ -1,134 +1,117 @@
 <script lang="ts">
-  import { NAV_TREE, findNode, type NavNode } from '$lib/data/navigation';
+  /**
+   * Alle Seiten mit Beschreibung, gegliedert wie das Menü. Quelle ist der
+   * Navigationsbaum; die Lernpfade kommen über `entriesOf` dazu.
+   */
+  import { entriesOf } from '$lib/components/layout/navRows';
+  import PageHero from '$lib/components/ui/PageHero.svelte';
   import RelatedTopics from '$lib/components/ui/RelatedTopics.svelte';
+  import { NAV_TREE, findNode, type NavNode } from '$lib/data/navigation';
 
-  const hub = findNode('/service/sitemap/');
-  const tree = NAV_TREE;
-
-  function countPlanned(nodes: NavNode[]): number {
-    return nodes.reduce(
-      (sum, node) => sum + (node.status === 'geplant' ? 1 : 0) + countPlanned(node.children ?? []),
-      0
-    );
-  }
-
-  function countAll(nodes: NavNode[]): number {
-    return nodes.reduce((sum, node) => sum + 1 + countAll(node.children ?? []), 0);
-  }
-
-  const total = countAll(tree);
-  const planned = countPlanned(tree);
+  const HREF = '/service/sitemap/';
+  const hub = findNode(HREF);
 </script>
 
 {#snippet branch(nodes: NavNode[])}
-  <ul class="sitemap-list">
+  <ul>
     {#each nodes as node (node.id)}
+      {@const pages = entriesOf(node)}
       <li>
-        {#if node.status === 'geplant'}
-          <span class="sitemap-entry planned">
-            {node.label}
-            <span class="sitemap-badge">geplant</span>
-          </span>
-        {:else}
-          <a class="sitemap-entry" href={node.href}>{node.label}</a>
-        {/if}
-        {#if node.description}
-          <p class="sitemap-desc">{node.description}</p>
-        {/if}
-        {#if node.children?.length}
-          {@render branch(node.children)}
-        {/if}
+        <a href={node.href}>{node.label}</a>
+        {#if node.description}<p>{node.description}</p>{/if}
+        {#if pages.length > 0}{@render branch(pages)}{/if}
       </li>
     {/each}
   </ul>
 {/snippet}
 
-<div class="page-content">
-  <header class="page-header">
-    <h1 class="text-heading-1">Sitemap</h1>
-    <p class="header-description">{hub?.description}</p>
-    <p class="sitemap-stats">
-      {total} Einträge insgesamt, davon {planned} noch in Vorbereitung.
-    </p>
-  </header>
+<PageHero title={hub?.label ?? 'Sitemap'} lead={hub?.description} />
 
-  <nav class="card" aria-label="Vollständige Seitenübersicht">
-    {@render branch(tree)}
-  </nav>
+<nav class="sitemap" aria-label="Alle Seiten mit Beschreibung">
+  {#each NAV_TREE as root (root.id)}
+    {@const pages = entriesOf(root)}
+    <section aria-labelledby="sitemap-{root.id}">
+      <h2 id="sitemap-{root.id}"><a href={root.href}>{root.label}</a></h2>
+      <p>{root.description}</p>
+      {#if pages.length > 0}{@render branch(pages)}{/if}
+    </section>
+  {/each}
+</nav>
 
-  <RelatedTopics href="/service/sitemap/" />
-</div>
+<RelatedTopics href={HREF} />
 
 <style>
-  .page-content {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    padding: 0 1rem;
+  .sitemap {
+    margin-top: 1.5rem;
   }
 
-  .header-description {
-    max-width: 65ch;
-    margin-top: 0.5rem;
-    font-size: var(--font-size-base);
-    line-height: var(--line-height-relaxed);
-    color: var(--color-text-secondary);
+  section {
+    margin-bottom: 1.75rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--color-line-head);
   }
 
-  .sitemap-stats {
-    margin-top: 0.25rem;
-    font-size: var(--font-size-sm);
-    color: var(--color-text-tertiary);
+  h2 {
+    margin: 0;
+    font-size: 1.25rem;
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.625rem;
   }
 
-  .sitemap-list {
+  h2 a {
+    color: var(--color-ink);
+    text-decoration: none;
+  }
+
+  ul {
     list-style: none;
     margin: 0;
     padding: 0;
   }
 
-  .sitemap-list .sitemap-list {
-    margin-left: 1rem;
-    padding-left: 0.75rem;
-    border-left: 1px solid var(--color-border-default);
+  section > :global(ul) {
+    margin-top: 0.75rem;
   }
 
-  .sitemap-list li {
-    margin: 0.5rem 0;
-  }
-
-  .sitemap-entry {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
+  p {
+    margin: 0;
     font-size: var(--font-size-sm);
+    line-height: 1.25rem;
+    color: var(--color-ink-muted);
+  }
+
+  li {
+    padding: 0.375rem 0;
+    break-inside: avoid;
+  }
+
+  li a {
     font-weight: var(--font-weight-medium);
-    color: var(--color-text-accent);
+    line-height: 1.5rem;
+    color: var(--color-brand);
     text-decoration: none;
   }
 
-  a.sitemap-entry:hover {
+  a:hover {
     text-decoration: underline;
   }
 
-  .sitemap-entry.planned {
-    color: var(--color-text-disabled);
-    font-weight: var(--font-weight-normal);
+  li > :global(ul) {
+    margin: 0.25rem 0 0;
+    padding-left: 0.875rem;
+    border-left: 1px solid var(--color-line);
   }
 
-  .sitemap-badge {
-    padding: 0.0625rem 0.5rem;
-    font-size: var(--font-size-xs);
-    color: var(--color-text-tertiary);
-    border: 1px solid var(--color-border-strong);
-    border-radius: var(--radius-full);
+  @media (min-width: 48rem) {
+    section > :global(ul) {
+      columns: 2;
+      column-gap: 2rem;
+    }
   }
 
-  .sitemap-desc {
-    margin: 0.125rem 0 0 0;
-    max-width: 70ch;
-    font-size: var(--font-size-xs);
-    line-height: 1.5;
-    color: var(--color-text-tertiary);
+  @media (min-width: 80rem) {
+    section > :global(ul) {
+      columns: 3;
+    }
   }
 </style>

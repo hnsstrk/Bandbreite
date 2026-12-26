@@ -7,6 +7,8 @@
  * Quellen:
  * - ITU Radio Regulations
  * - IEEE Standard Letter Designations
+ * - ISO 21348 (Grenzen von Infrarot, Röntgen- und Gammastrahlung)
+ * - CIE S 017, Einträge 17-21-003 bis 17-21-005 (sichtbares Licht, Infrarot)
  * - SI-Definition der Lichtgeschwindigkeit (seit 1983 exakt 299 792 458 m/s,
  *   kein Messwert; siehe SPEED_OF_LIGHT in constants.ts)
  */
@@ -38,9 +40,11 @@ export const SPECTRUM_MAX_VISIBLE_HZ = 1e15 as const;
 
 /**
  * Maximale Frequenz für vollständiges EM-Spektrum (Gamma)
- * Unit: Hz (30 EHz)
+ * ISO 21348, 6.3 führt Gammastrahlung von 1 pm bis 0,01 pm; das obere Ende der
+ * Ansicht liegt bei 0,01 pm, damit die Gammastrahlung sichtbar ist.
+ * Unit: Hz (30 ZHz)
  */
-export const SPECTRUM_MAX_GAMMA_HZ = 3e19 as const;
+export const SPECTRUM_MAX_GAMMA_HZ = 3e22 as const;
 
 /**
  * Startfrequenz der Spektrumsseite ohne `?f=` (Entscheidung des Besitzers,
@@ -51,12 +55,40 @@ export const SPECTRUM_MAX_GAMMA_HZ = 3e19 as const;
 export const SPECTRUM_DEFAULT_FREQUENCY_HZ = convertToHz(100, 'MHz');
 
 // ============================================================================
+// Grenzen der optischen und ionisierenden Strahlung
+// ============================================================================
+
+/**
+ * Grenzwellenlängen in Metern nach ISO 21348, 6.3, 6.4 und 6.7. Die Teilung des
+ * Infrarots in A, B und C steht gleichlautend im Wörterbuch der CIE (17-21-004).
+ */
+export const EM_BOUNDARY_WAVELENGTH_M = {
+  /** Fernes (IR-C) gegen mittleres Infrarot (IR-B): 3 µm */
+  infraredFarMid: 3e-6,
+  /** Mittleres (IR-B) gegen nahes Infrarot (IR-A): 1,4 µm */
+  infraredMidNear: 1.4e-6,
+  /** Weiche gegen harte Röntgenstrahlung: 0,1 nm */
+  xraySoftHard: 1e-10,
+  /** Röntgen- gegen Gammastrahlung: 1 pm */
+  xrayGamma: 1e-12
+} as const;
+
+/** Dieselben Grenzen als Frequenz in Hz */
+export const EM_BOUNDARY_HZ = {
+  infraredFarMid: SPEED_OF_LIGHT / EM_BOUNDARY_WAVELENGTH_M.infraredFarMid,
+  infraredMidNear: SPEED_OF_LIGHT / EM_BOUNDARY_WAVELENGTH_M.infraredMidNear,
+  xraySoftHard: SPEED_OF_LIGHT / EM_BOUNDARY_WAVELENGTH_M.xraySoftHard,
+  xrayGamma: SPEED_OF_LIGHT / EM_BOUNDARY_WAVELENGTH_M.xrayGamma
+} as const;
+
+// ============================================================================
 // Sichtbares Licht
 // ============================================================================
 
 /**
  * Sichtbares Licht - Frequenzbereich
- * Wellenlänge: 380-780 nm
+ * Wellenlänge: 380-780 nm. Die CIE nennt keine scharfen Grenzen: unten 360 bis
+ * 400 nm, oben 760 bis 830 nm (17-21-003).
  * Berechnung: f = c / lambda
  */
 export const VISIBLE_LIGHT = {
@@ -73,38 +105,6 @@ export const VISIBLE_LIGHT = {
 // ============================================================================
 // Chart-Bereiche (für D3-Visualisierungen)
 // ============================================================================
-
-/**
- * Standard-Frequenzbereiche für verschiedene Chart-Ansichten
- */
-export const CHART_FREQUENCY_RANGES = {
-  /** Technische RF-Ansicht: 3 kHz bis 3 THz */
-  technical: {
-    minHz: 3e3,
-    maxHz: 3e12
-  },
-  /** Vollständiges EM-Spektrum: 3 Hz bis 3 ZHz */
-  full: {
-    minHz: 3,
-    maxHz: 3e21
-  },
-  /** Power/Frequency Chart: 100 kHz bis 100 GHz */
-  powerChart: {
-    minHz: 100e3,
-    maxHz: 100e9
-  }
-} as const;
-
-/**
- * Standard-Leistungsbereiche für Power-Charts
- */
-export const CHART_POWER_RANGES = {
-  /** Standard: 1 mW bis 100 MW */
-  standard: {
-    minWatt: 1e-3,
-    maxWatt: 1e8
-  }
-} as const;
 
 /**
  * Standard-Distanzbereiche für FSPL-Charts

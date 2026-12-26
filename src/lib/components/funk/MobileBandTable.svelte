@@ -1,16 +1,12 @@
 <script lang="ts">
   /**
-   * Bandtabelle des Mobilfunks mit Filtern und Mini-Spektrumsbalken.
-   *
-   * Der Balken zeigt Uplink und Downlink innerhalb des vom Band belegten
-   * Bereichs. Bei TDD fallen beide Richtungen zusammen; das macht den
-   * Unterschied zwischen gepaartem und ungepaartem Spektrum sichtbar.
+   * Bandtabelle des Mobilfunks mit Filtern. Der Balken zeigt Uplink und Downlink
+   * innerhalb des Bandes: getrennt bei FDD, im Wechsel bei TDD.
    */
   import Panel from './Panel.svelte';
-  import Badge from '$lib/components/ui/Badge.svelte';
   import Select from '$lib/components/ui/Select.svelte';
-  import { MOBILE_BANDS } from '$lib/data/mobileNetworks';
-  import { formatFrequency } from '$lib/utils/formatting';
+  import { REST, SERIES, shortFrequency } from '$lib/components/plot';
+  import { MOBILE_BANDS, type MobileBand } from '$lib/data/mobileNetworks';
   import { formatFrequencyRange } from '$lib/data/bands';
   import { bandSpan, bandwidthHz, barGeometry, filterBands, technologyOptions } from './mobileBands.svelte';
 
@@ -29,11 +25,24 @@
   ];
 
   const bands = $derived(filterBands({ technology, duplex }));
+
+  /** Balkenstücke eines Bandes; bei TDD teilen sich beide Richtungen eines. */
+  function directions(band: MobileBand) {
+    const { downlinkMinHz: from, downlinkMaxHz: to } = band;
+    const whole = { leftPercent: 0, widthPercent: 100 };
+    if (band.uplinkMaxHz === 0) return [{ name: 'Down', color: SERIES[1], ...whole }];
+    if (band.duplex === 'TDD') return [{ name: 'Up und Down im Wechsel', color: REST, ...whole }];
+    const span = bandSpan(band);
+    return [
+      { name: 'Up', color: SERIES[0], ...barGeometry(band.uplinkMinHz, band.uplinkMaxHz, span) },
+      { name: 'Down', color: SERIES[1], ...barGeometry(from, to, span) }
+    ];
+  }
 </script>
 
 <Panel title="Bänder in Deutschland und der EU" subtitle="3GPP-Bandnummern mit Uplink und Downlink">
   {#snippet actions()}
-    <Badge tone="info">{bands.length} von {MOBILE_BANDS.length}</Badge>
+    <span role="status">{bands.length} von {MOBILE_BANDS.length} Bändern</span>
   {/snippet}
 
   <div class="filters">
@@ -41,16 +50,11 @@
     <Select label="Duplexverfahren" bind:value={duplex} options={duplexChoices} />
   </div>
 
-  <ul class="legend">
-    <li><span class="chip chip--ul" aria-hidden="true"></span>Uplink (Endgerät sendet)</li>
-    <li><span class="chip chip--dl" aria-hidden="true"></span>Downlink (Basisstation sendet)</li>
-  </ul>
-
   <div class="table-scroll">
-    <table>
+    <table class="data-table">
       <caption>
-        Frequenzbänder des öffentlichen Mobilfunks. Im Balken liegt der Uplink über dem Downlink; bei TDD nutzen beide
-        Richtungen denselben Bereich.
+        Uplink: Das Endgerät sendet. Downlink: Die Basisstation sendet. Jeder Balken zeigt das ganze Band im eigenen
+        Maßstab, die Lücke ist der Duplexabstand.
       </caption>
       <thead>
         <tr>
@@ -65,30 +69,29 @@
       </thead>
       <tbody>
         {#each bands as band (band.id)}
-          {@const span = bandSpan(band)}
-          {@const ul = barGeometry(band.uplinkMinHz, band.uplinkMaxHz, span)}
-          {@const dl = barGeometry(band.downlinkMinHz, band.downlinkMaxHz, span)}
+          {@const parts = directions(band)}
           <tr>
             <th scope="row">{band.band}</th>
             <td>
               {band.nameDE}
               <span class="tech">{band.technologiesDE.join(' · ')}</span>
             </td>
-            <td>{formatFrequencyRange(band.uplinkMinHz, band.uplinkMaxHz)}</td>
-            <td>{formatFrequencyRange(band.downlinkMinHz, band.downlinkMaxHz)}</td>
-            <td>{band.duplex}</td>
-            <td>{formatFrequency(bandwidthHz(band), 0)}</td>
+            <td data-label="Uplink"
+              >{band.uplinkMaxHz > 0 ? formatFrequencyRange(band.uplinkMinHz, band.uplinkMaxHz) : 'keiner'}</td
+            >
+            <td data-label="Downlink">{formatFrequencyRange(band.downlinkMinHz, band.downlinkMaxHz)}</td>
+            <td data-label="Duplex">{band.duplex}</td>
+            <td data-label="Breite je Richtung">{shortFrequency(bandwidthHz(band))}</td>
             <td class="cell-bar">
-              <span
-                class="mini"
-                role="img"
-                aria-label="Uplink {formatFrequencyRange(
-                  band.uplinkMinHz,
-                  band.uplinkMaxHz
-                )}, Downlink {formatFrequencyRange(band.downlinkMinHz, band.downlinkMaxHz)}"
-              >
-                <span class="mini__dl" style="left: {dl.leftPercent}%; width: {dl.widthPercent}%"></span>
-                <span class="mini__ul" style="left: {ul.leftPercent}%; width: {ul.widthPercent}%"></span>
+              <span class="mini" aria-hidden="true">
+                {#each parts as part (part.name)}
+                  <span
+                    class="part"
+                    style="left: {part.leftPercent}%; width: {part.widthPercent}%; --part: {part.color}"
+                  >
+                    {part.name}
+                  </span>
+                {/each}
               </span>
             </td>
           </tr>
@@ -109,66 +112,11 @@
     margin-bottom: 0.25rem;
   }
 
-  .legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem 1rem;
-    list-style: none;
-    margin: 0 0 0.75rem;
-    padding: 0;
-    font-size: var(--font-size-xs);
-    color: var(--color-ink-muted);
-  }
-
-  .legend li {
-    display: flex;
-    align-items: center;
-    gap: 0.375rem;
-  }
-
-  .chip {
-    width: 0.75rem;
-    height: 0.75rem;
-    border-radius: 2px;
-  }
-
-  .chip--ul {
-    background-color: var(--color-series-1);
-  }
-  .chip--dl {
-    background-color: var(--color-series-2);
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
-  }
-
   caption {
     text-align: left;
     padding-bottom: 0.5rem;
     font-size: var(--font-size-xs);
     color: var(--color-ink-subtle);
-  }
-
-  th,
-  td {
-    padding: 0.25rem 0.75rem 0.25rem 0;
-    text-align: left;
-    vertical-align: top;
-    border-bottom: 1px solid var(--color-line-subtle);
-    color: var(--color-ink-muted);
-    white-space: nowrap;
-  }
-
-  thead th {
-    color: var(--color-ink);
-  }
-
-  tbody th {
-    color: var(--color-ink);
-    font-weight: var(--font-weight-semibold);
   }
 
   .tech {
@@ -178,38 +126,72 @@
   }
 
   .cell-bar {
-    width: 10rem;
-    min-width: 10rem;
+    width: 32%;
+    min-width: 14rem;
   }
 
   .mini {
     position: relative;
     display: block;
-    height: 0.875rem;
-    background-color: var(--color-sunken);
-    border-radius: 0.25rem;
+    height: 1.25rem;
+    border-bottom: 1px solid var(--color-line-strong);
   }
 
-  .mini__ul,
-  .mini__dl {
+  .part {
     position: absolute;
-    top: 0;
-    bottom: 0;
-    border-radius: 2px;
-  }
-
-  .mini__ul {
-    background-color: var(--color-series-1);
-  }
-
-  .mini__dl {
-    background-color: var(--color-series-2);
+    inset-block: 0;
+    border: 1px solid var(--part);
+    border-bottom: 0;
+    background-color: color-mix(in srgb, var(--part) 22%, transparent);
+    font-size: var(--font-size-xs);
+    line-height: 1.125rem;
+    text-align: center;
+    color: var(--color-ink);
   }
 
   .empty {
     margin: 0.5rem 0 0;
     font-size: var(--font-size-sm);
     color: var(--color-ink-subtle);
+  }
+
+  /* Schmal: je Band ein Block, Balken über die ganze Breite */
+  @media (max-width: 1023px) {
+    thead {
+      display: none;
+    }
+
+    table,
+    caption,
+    tbody {
+      display: block;
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr));
+      gap: 0.25rem 0.75rem;
+      padding-block: 0.5rem;
+      border-bottom: 1px solid var(--color-line-subtle);
+    }
+
+    tbody :is(th, td) {
+      padding: 0;
+      border: 0;
+      white-space: normal;
+    }
+
+    [data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font-size: var(--font-size-xs);
+      color: var(--color-ink-subtle);
+    }
+
+    .cell-bar {
+      grid-column: 1 / -1;
+      width: auto;
+    }
   }
 
   @media (min-width: 48rem) {

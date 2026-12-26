@@ -9,8 +9,9 @@
  *
  * Quelle: ICAO Annex 10, Vol. I, §3.3 „VHF omnidirectional radio range (VOR)"
  * — Frequenzbereich 108 bis 117,975 MHz, Hilfsträger 9960 Hz, Drehzahl 30 Hz,
- * Phasengleichheit in Richtung magnetisch Nord; Vollausschlag der
- * Kursablageanzeige ±10° (EUROCAE/RTCA-Empfängernormen).
+ * Phasengleichheit in Richtung magnetisch Nord. Teilung und Vollausschlag der
+ * Kursablageanzeige: FAA-H-8083-15B *Instrument Flying Handbook*, S. 9-11 —
+ * 2° je Punkt, Vollausschlag ab 12° Ablage.
  */
 
 /** Hilfsträger des Referenzsignals in Hz. */
@@ -27,10 +28,16 @@ export const VOR_MAX_HZ = 117.975e6;
 export const VOR_CHANNEL_SPACING_HZ = 50e3;
 
 /** Vollausschlag der Kursablageanzeige in Grad. */
-export const VOR_FULL_SCALE_DEG = 10;
+export const VOR_FULL_SCALE_DEG = 12;
 
 /** Ein Punkt der Anzeige entspricht 2 Grad Ablage. */
 export const VOR_DEGREES_PER_DOT = 2;
+
+/** Lage der Skalenpunkte als Ausschlag −1 … +1, ohne die beiden Enden. */
+export const VOR_DOT_DEFLECTIONS: readonly number[] = Array.from(
+  { length: 2 * (VOR_FULL_SCALE_DEG / VOR_DEGREES_PER_DOT) - 1 },
+  (_, index) => ((index + 1) * VOR_DEGREES_PER_DOT) / VOR_FULL_SCALE_DEG - 1
+);
 
 /** Winkel auf 0 … 360 Grad bringen. */
 export function normalizeBearing(deg: number): number {

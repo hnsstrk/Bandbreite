@@ -7,10 +7,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   computeRadarRange,
-  powerFraction,
   radarParameters,
-  radarRangeCurve,
-  rangeScaling,
   RADAR_RANGE_DOUBLING_FACTOR,
   RADAR_RANGE_FREQUENCY_HZ,
   RADAR_RANGE_LIMITS,
@@ -18,6 +15,7 @@ import {
 } from '$lib/components/widgets/RadarRangeModel';
 import {
   chirpSample,
+  filterOutline,
   computePulseCompression,
   matchedFilterAmplitude,
   matchedFilterDb,
@@ -26,13 +24,13 @@ import {
   PULSE_COMPRESSION_LIMITS
 } from '$lib/components/widgets/PulseCompressionModel';
 import {
-  addressSpace,
   fieldForBit,
   fieldTiming,
   frameDurationUs,
   preamblePulses,
   toBinary,
   totalFieldBits,
+  DF5_FIELDS,
   DF17_FIELDS,
   DF17_FORMAT_NUMBER,
   DF17_TOTAL_BITS,
@@ -43,6 +41,9 @@ import {
   MODE_S_PREAMBLE_US,
   MODE_S_REPLY_BITS
 } from '$lib/components/widgets/SsrModel';
+import { rcsNote } from '$lib/components/widgets/RcsComparisonModel';
+import { RCS_REFERENCE } from '$lib/data/constants';
+import { rangeDomain, slopeTriangle } from '$lib/components/charts/radarRangeData';
 import { calculateRadarMaxRange, calculateRadarReceivedPowerDbm } from '$lib/utils/radar';
 import { frequencyToWavelength } from '$lib/utils/calculations';
 import {
@@ -105,33 +106,41 @@ describe('Radargleichung als Kurve', () => {
     );
   });
 
-  it('rangeScaling ist die vierte Wurzel', () => {
-    expect(rangeScaling(16)).toBeCloseTo(2, 12);
-    expect(rangeScaling(10)).toBeCloseTo(1.7783, 4);
-    expect(rangeScaling(0)).toBe(0);
+  it('zehnfache Leistung bringt nur das 1,78-Fache an Reichweite (vierte Wurzel)', () => {
+    const tenfold = computeRadarRange({ ...BASIS, txPowerW: 10 * BASIS.txPowerW });
+    expect(tenfold.rangeM / computeRadarRange(BASIS).rangeM).toBeCloseTo(1.7783, 4);
   });
 
-  it('die Kurve steigt monoton und deckt die Reglerspanne ab', () => {
-    const curve = radarRangeCurve(BASIS, 25);
-    expect(curve).toHaveLength(25);
-    expect(curve[0].txPowerW).toBeCloseTo(RADAR_RANGE_LIMITS.txPowerW.min, 6);
-    expect(curve[curve.length - 1].txPowerW).toBeCloseTo(RADAR_RANGE_LIMITS.txPowerW.max, 6);
-    for (let i = 1; i < curve.length; i++) {
-      expect(curve[i].rangeM).toBeGreaterThan(curve[i - 1].rangeM);
+  const rangeAt = (txPowerW: number, rcsM2: number) =>
+    calculateRadarMaxRange(radarParameters({ ...BASIS, txPowerW, rcsM2 }), BASIS.minPowerDbm);
+  const POWER_RANGE = [RADAR_RANGE_LIMITS.txPowerW.min, RADAR_RANGE_LIMITS.txPowerW.max] as const;
+
+  it('die Achse des Diagramms schließt alle Geraden mit runden Grenzen ein', () => {
+    const [low, high] = rangeDomain(rangeAt, POWER_RANGE, [0.01, 1, 100]);
+    expect(low).toBeLessThanOrEqual(rangeAt(POWER_RANGE[0], 0.01));
+    expect(high).toBeGreaterThanOrEqual(rangeAt(POWER_RANGE[1], 100));
+    for (const limit of [low, high]) {
+      expect([1, 2, 5]).toContain(Math.round(limit / 10 ** Math.floor(Math.log10(limit) + 1e-9)));
     }
-    expect(curve[0].rangeM).toBeCloseTo(
-      calculateRadarMaxRange(
-        radarParameters({ ...BASIS, txPowerW: RADAR_RANGE_LIMITS.txPowerW.min }),
-        BASIS.minPowerDbm
-      ),
-      6
-    );
+    expect(rangeDomain(() => 0, POWER_RANGE, [1])).toEqual([1, 10]);
   });
 
-  it('powerFraction bildet die logarithmische Achse ab', () => {
-    expect(powerFraction(RADAR_RANGE_LIMITS.txPowerW.min)).toBeCloseTo(0, 12);
-    expect(powerFraction(RADAR_RANGE_LIMITS.txPowerW.max)).toBeCloseTo(1, 12);
-    expect(powerFraction(0)).toBe(0);
+  it('der Hinweis zum Ziel entfällt nur, wenn er den Querschnitt wiederholt', () => {
+    const without = RCS_REFERENCE.filter((entry) => rcsNote(entry) === undefined);
+    expect(without.map((entry) => entry.id)).toEqual(['human']);
+  });
+
+  it('das Steigungsdreieck zeigt ×16 Leistung und ×2 Reichweite innerhalb der Achse', () => {
+    for (const watts of [POWER_RANGE[0], 1e4, POWER_RANGE[1]]) {
+      const triangle = slopeTriangle(watts, POWER_RANGE);
+      expect(triangle).not.toBeNull();
+      const [from, to] = triangle!;
+      expect(from).toBeGreaterThanOrEqual(POWER_RANGE[0]);
+      expect(to).toBeLessThanOrEqual(POWER_RANGE[1]);
+      expect(rangeAt(to, 1) / rangeAt(from, 1)).toBeCloseTo(2, 9);
+    }
+    expect(slopeTriangle(10, [5, 20])).toBeNull();
+    expect(slopeTriangle(1e4, [1, 1e6], 10)).toEqual([1e4 / 160, 1e3]);
   });
 });
 
@@ -160,6 +169,49 @@ describe('Pulskompression', () => {
     expect(result.compressedResolutionM).toBeLessThan(result.rawResolutionM);
   });
 
+  it('stimmt mit der numerischen Autokorrelation des Chirps überein', () => {
+    // s(x) = exp(jπ·Bτ·x²) für |x| ≤ 1/2, x in Sendedauern; Verschiebung d = t/τ.
+    const autocorrelation = (d: number, timeBandwidth: number) => {
+      const steps = 20_000;
+      const from = -0.5 + Math.max(0, d);
+      const to = 0.5 + Math.min(0, d);
+      if (to <= from) return 0;
+      const h = (to - from) / steps;
+      let re = 0;
+      let im = 0;
+      for (let k = 0; k < steps; k += 1) {
+        const x = from + (k + 0.5) * h;
+        const phase = Math.PI * timeBandwidth * (x * x - (x - d) ** 2);
+        re += Math.cos(phase) * h;
+        im += Math.sin(phase) * h;
+      }
+      return Math.hypot(re, im);
+    };
+    for (const timeBandwidth of [0.5, 5, 100]) {
+      for (const d of [-0.9, -0.3, 0.004, 0.0143, 0.1, 0.5, 0.95, 1.2]) {
+        expect(Math.abs(matchedFilterAmplitude(d * timeBandwidth, timeBandwidth))).toBeCloseTo(
+          autocorrelation(d, timeBandwidth),
+          5
+        );
+      }
+    }
+  });
+
+  it('misst 1/B bei −4 dB und endet nach ±τ', () => {
+    expect(matchedFilterDb(0.5)).toBeCloseTo(-3.92, 2);
+    expect(matchedFilterAmplitude(100, 100)).toBe(0);
+    expect(matchedFilterAmplitude(-150, 100)).toBe(0);
+  });
+
+  it('meldet bei B·τ ≤ 1 keine Kompression und rechnet die Auflösung nicht schlechter', () => {
+    const result = computePulseCompression(0.1e6, 5e-6);
+    expect(result.gain).toBeCloseTo(0.5, 12);
+    expect(result.compresses).toBe(false);
+    expect(result.compressedS).toBeCloseTo(5e-6, 15);
+    expect(result.compressedResolutionM).toBe(result.rawResolutionM);
+    expect(computePulseCompression(1e6, 100e-6).compresses).toBe(true);
+  });
+
   it('das angepasste Filter liefert eine si-Funktion mit Nullstellen bei Vielfachen von 1/B', () => {
     expect(matchedFilterAmplitude(0)).toBe(1);
     expect(matchedFilterAmplitude(1)).toBeCloseTo(0, 12);
@@ -172,6 +224,22 @@ describe('Pulskompression', () => {
     expect(matchedFilterDb(FIRST_SIDELOBE_AT)).toBeCloseTo(FIRST_SIDELOBE_DB, 2);
     expect(matchedFilterDb(0)).toBeCloseTo(0, 9);
     expect(matchedFilterDb(1, -40)).toBe(-40);
+  });
+
+  it('die Hüllkurve behält die Spitze auch bei grober Abtastung und endet nach c·τ/2', () => {
+    // B·τ = 4000: Eine Zelle ist 7,5 m breit, ein Schritt 300 m.
+    const outline = filterOutline(1000, 7.5, 4000, [-31_000, 32_000], 210);
+    expect(Math.max(...outline.map((point) => point.y))).toBe(1);
+    expect(outline[0].y).toBe(0);
+    expect(outline[outline.length - 1].y).toBe(0);
+  });
+
+  it('matchedFilterDb berücksichtigt B·τ', () => {
+    expect(matchedFilterDb(0.5, -40, 1)).toBeCloseTo(
+      20 * Math.log10(matchedFilterAmplitude(0.5, 1)),
+      9
+    );
+    expect(matchedFilterDb(1, -40, 1)).toBe(-40);
   });
 
   it('die Momentanfrequenz des Chirps steigt: mehr Nulldurchgänge am Ende', () => {
@@ -199,6 +267,16 @@ describe('Modus-S-Antwortrahmen DF17', () => {
     expect(DF17_FIELDS).toHaveLength(5);
   });
 
+  it('die kurze Antwort DF5 hat 56 Bit und trägt die Kennung in 13 Bit', () => {
+    expect(totalFieldBits(DF5_FIELDS)).toBe(MODE_S_REPLY_BITS.kurz);
+    let next = 1;
+    for (const field of DF5_FIELDS) {
+      expect(field.startBit, field.label).toBe(next);
+      next += field.bits;
+    }
+    expect(DF5_FIELDS.find((field) => field.id === 'id')?.bits).toBe(13);
+  });
+
   it('die Felder schließen lückenlos aneinander an', () => {
     let erwartet = 1;
     for (const field of DF17_FIELDS) {
@@ -214,7 +292,7 @@ describe('Modus-S-Antwortrahmen DF17', () => {
     expect(fieldForBit(33)?.id).toBe('me');
     expect(fieldForBit(113)).toBeUndefined();
     expect(fieldForBit(9)?.bits).toBe(MODE_S_ADDRESS_BITS);
-    expect(addressSpace()).toBe(16_777_216);
+    expect(2 ** MODE_S_ADDRESS_BITS).toBe(16_777_216);
   });
 
   it('Zeitlage: Datenblock ab 8 µs, ein Bit je Mikrosekunde, Rahmen 120 µs', () => {

@@ -1,5 +1,5 @@
 /**
- * Textbausteine der Seite „Funkdienste & Frequenzplan“.
+ * Textbausteine der Seite „Frequenzplan und Zuweisung“.
  *
  * Alle Texte sind eigenständig formuliert. Regulatorische Angaben sind
  * Tatsachenangaben aus der VO Funk, dem TKG und dem Frequenzplan der
@@ -127,21 +127,21 @@ export const SECTIONS: ArticleSection[] = [
   {
     id: 'vom-vertrag-zur-zuteilung',
     title: 'Vom Vertrag zur einzelnen Zuteilung',
-    description:
-      'Vier Ebenen liegen zwischen dem völkerrechtlichen Vertrag und der Frequenz im Gerät.',
+    description: 'Fünf Ebenen führen vom völkerrechtlichen Vertrag bis zur Frequenz im Gerät.',
     blocks: [
       {
         kind: 'ol',
         items: [
           'Allokation (allocation): Die VO Funk weist einen Frequenzbereich einem oder mehreren Funkdiensten zu. Sie ist ein völkerrechtlicher Vertrag und wird auf den Weltfunkkonferenzen (WRC) fortgeschrieben.',
           'Harmonisierung: In Europa konkretisieren CEPT und ECC die Nutzung, die EU-Kommission kann Entscheidungen für verbindlich erklären. So entstehen europaweit einheitliche Bänder, etwa für Mobilfunk oder PMR446.',
-          'Nationaler Frequenzplan: Die Bundesnetzagentur legt nach § 90 TKG fest, welche Funkanwendungen in Deutschland in welchem Bereich zulässig sind und welche Nutzungsbestimmungen gelten.',
+          'Frequenzverordnung: Sie überträgt die Zuweisungen in deutsches Recht. Die Bundesregierung erlässt sie nach § 89 TKG mit Zustimmung des Bundesrates.',
+          'Nationaler Frequenzplan: Die Bundesnetzagentur legt auf Grundlage der Verordnung nach § 90 TKG fest, welche Funkanwendungen in Deutschland in welchem Bereich zulässig sind und welche Nutzungsbestimmungen gelten.',
           'Frequenzzuteilung: Erst sie erlaubt einer konkreten Person oder Firma den Betrieb — entweder als Allgemeinzuteilung für alle oder als Einzelzuteilung mit Standort, Leistung und Kanal.'
         ]
       },
       {
         kind: 'p',
-        text: 'Wie sich diese vier Ebenen auf einen konkreten Bereich auswirken, zeigt das folgende Schaubild: Es legt drei Beispielspuren über die Kette — ein Band ohne Antrag, ein versteigertes Band und den Sonderweg des Amateurfunks.'
+        text: 'Wie sich diese fünf Ebenen auf einen konkreten Bereich auswirken, zeigt das folgende Schaubild: Es legt drei Beispielspuren über die Kette — ein Band ohne Antrag, ein versteigertes Band und den Sonderweg des Amateurfunks.'
       },
       { kind: 'widget', id: 'radio-service-flow' },
       {

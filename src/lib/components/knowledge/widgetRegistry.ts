@@ -12,11 +12,9 @@ import type { Component } from 'svelte';
 import type { WidgetId } from '$lib/content/types';
 import RadarPulseWidget from '$lib/components/widgets/RadarPulseWidget.svelte';
 import DopplerWidget from '$lib/components/widgets/DopplerWidget.svelte';
-import RcsComparisonWidget from '$lib/components/widgets/RcsComparisonWidget.svelte';
 import FresnelWidget from '$lib/components/widgets/FresnelWidget.svelte';
 import DecibelPlayground from '$lib/components/widgets/DecibelPlayground.svelte';
 import EmWaveWidget from '$lib/components/widgets/EmWaveWidget.svelte';
-import FieldStrengthWidget from '$lib/components/widgets/FieldStrengthWidget.svelte';
 import AttenuationWindowsWidget from '$lib/components/widgets/AttenuationWindowsWidget.svelte';
 import PropagationSandbox from '$lib/components/widgets/PropagationSandbox.svelte';
 import FmcwWidget from '$lib/components/widgets/FmcwWidget.svelte';
@@ -51,7 +49,6 @@ import AmateurBandOpeningsWidget from '$lib/components/widgets/AmateurBandOpenin
 export const WIDGETS: Record<WidgetId, Component> = {
   'radar-pulse': RadarPulseWidget,
   doppler: DopplerWidget,
-  'rcs-comparison': RcsComparisonWidget,
   fresnel: FresnelWidget,
   decibel: DecibelPlayground,
   'attenuation-windows': AttenuationWindowsWidget,
@@ -62,7 +59,6 @@ export const WIDGETS: Record<WidgetId, Component> = {
   'wave-propagation-diagram': WavePropagationDiagram as unknown as Component,
   'ionospheric-propagation': IonosphericPropagation as unknown as Component,
   'em-wave': EmWaveWidget,
-  'field-strength': FieldStrengthWidget,
   'near-far-field': NearFarFieldWidget,
   'polarization-loss': PolarizationLossWidget,
   'log-linear': LogLinearWidget,

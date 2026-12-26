@@ -8,7 +8,7 @@ import {
   entriesForFrequency
 } from '$lib/utils/search';
 import { SEARCH_INDEX, LIVE_SEARCH_INDEX, type SearchEntry } from '$lib/data/searchIndex';
-import { frequencyActions } from '$lib/components/layout/commandPalette.svelte';
+import { frequencyActions } from '$lib/components/layout/commandPaletteLogic.svelte';
 
 const entry = (over: Partial<SearchEntry> = {}): SearchEntry => ({
   id: 'test',

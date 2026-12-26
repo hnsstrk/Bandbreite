@@ -4,7 +4,7 @@
   import MobileGenerations from '$lib/components/funk/MobileGenerations.svelte';
   import MobileBandTable from '$lib/components/funk/MobileBandTable.svelte';
   import DataRateCalculator from '$lib/components/funk/DataRateCalculator.svelte';
-  import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
+  import ArticleHeading from '$lib/components/knowledge/ArticleHeading.svelte';
   import { LEARNING_GOALS, SECTIONS } from '$lib/content/funktechnik/mobilfunk';
   import { tocItems } from '$lib/content/funktechnik/types';
   import { articleSection } from '$lib/content/funktechnik/adapt';
@@ -34,7 +34,7 @@
   <ArticleSection section={section('zugriffsverfahren')} />
 
   <section aria-labelledby="generationen">
-    <SectionHeader
+    <ArticleHeading
       title="Generationen im Zeitstrahl"
       id="generationen"
       description="Marke wählen, um die Einordnung zu lesen; die Tabelle nennt Zugriffsverfahren, Bandbreiten, Datenraten und Latenz."
@@ -46,7 +46,7 @@
   <ArticleSection section={section('baender-de')} />
 
   <section aria-labelledby="bandtabelle">
-    <SectionHeader
+    <ArticleHeading
       title="Bandtabelle"
       id="bandtabelle"
       description="Filter nach Technologie und Duplexverfahren; der Balken zeigt die Lage von Uplink und Downlink."
@@ -55,7 +55,7 @@
   </section>
 
   <section aria-labelledby="datenraten-rechner">
-    <SectionHeader
+    <ArticleHeading
       title="Datenraten-Rechner"
       id="datenraten-rechner"
       description="Wie viel Bruttodatenrate ergibt eine Kanalbandbreite bei angenommener spektraler Effizienz?"

@@ -330,17 +330,6 @@ export const SKIP_ZONE_PARAMS: SkipZoneParameters = {
 };
 
 /**
- * Kritische Frequenz foF2 für Tag und Nacht in MHz — typische Werte mittlerer
- * Breiten bei mittlerer Sonnenaktivität.
- * Quelle: ITU-R P.1239 (Medianwerte), abgeleitet aus
- * `IONOSPHERE_PARAMETERS.typicalF2CriticalFrequencyMHz`.
- */
-export const FOF2_PRESETS = {
-  day: IONOSPHERE_PARAMETERS.typicalF2CriticalFrequencyMHz.high * 0.6,
-  night: IONOSPHERE_PARAMETERS.typicalF2CriticalFrequencyMHz.low
-} as const;
-
-/**
  * Typische MUF-Faktoren M(d) = MUF/foF2 als Orientierung (Sekantengesetz mit h = 300 km).
  * Die Berechnung erfolgt in estimateMUF(); diese Tabelle dient nur der Dokumentation/Anzeige.
  * Quelle: ITU-R P.1239 (M(3000)F2 ≈ 2,5–3,5)
@@ -375,9 +364,9 @@ export function calculateRadioHorizon(
 }
 
 /**
- * Grenzen des k-Faktors, die in der Praxis vorkommen.
- * k < 1 (Subrefraktion) und k > 1,5 (Superrefraktion, Ducting) treten bei
- * ungewöhnlichen Temperatur- und Feuchteschichtungen auf.
+ * Grenzen des k-Faktors im Rechner: 1 steht für geradlinige Strahlen, 1,5 für
+ * mäßige Superrefraktion (rund −52 N/km). In der Natur kommen Werte darunter
+ * und darüber vor. Ducts entstehen erst unter −157 N/km (P.834-9, 7).
  * Quelle: ITU-R P.834-9, ITU-R P.453
  */
 export const K_FACTOR_MIN = 1;
@@ -605,65 +594,8 @@ export function estimateMUF(
 }
 
 // ============================================================================
-// Diagramm-Daten für Visualisierung
+// Szenarien
 // ============================================================================
-
-/**
- * Koordinaten für SVG-Darstellung der Ionosphärenschichten
- */
-export interface LayerVisualization {
-  id: string;
-  name: string;
-  altitudeMinKm: number;
-  altitudeMaxKm: number;
-  fillColor: string;
-  strokeColor: string;
-  dayOpacity: number;
-  nightOpacity: number;
-}
-
-export const LAYER_VISUALIZATIONS: LayerVisualization[] = [
-  {
-    id: 'd-layer',
-    name: 'D-Schicht',
-    altitudeMinKm: 60,
-    altitudeMaxKm: 90,
-    fillColor: 'rgba(239, 68, 68, 0.3)',
-    strokeColor: '#ef4444',
-    dayOpacity: 1,
-    nightOpacity: 0
-  },
-  {
-    id: 'e-layer',
-    name: 'E-Schicht',
-    altitudeMinKm: 90,
-    altitudeMaxKm: 150,
-    fillColor: 'rgba(249, 115, 22, 0.25)',
-    strokeColor: '#f97316',
-    dayOpacity: 1,
-    nightOpacity: 0.3
-  },
-  {
-    id: 'f1-layer',
-    name: 'F1-Schicht',
-    altitudeMinKm: 150,
-    altitudeMaxKm: 220,
-    fillColor: 'rgba(34, 197, 94, 0.2)',
-    strokeColor: '#22c55e',
-    dayOpacity: 1,
-    nightOpacity: 0
-  },
-  {
-    id: 'f2-layer',
-    name: 'F2-Schicht',
-    altitudeMinKm: 220,
-    altitudeMaxKm: 400,
-    fillColor: 'rgba(59, 130, 246, 0.25)',
-    strokeColor: '#3b82f6',
-    dayOpacity: 1,
-    nightOpacity: 0.8
-  }
-];
 
 /**
  * Voreinstellungen für typische Szenarien

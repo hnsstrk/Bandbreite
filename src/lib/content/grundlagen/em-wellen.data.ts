@@ -1,5 +1,5 @@
 /**
- * Berechnete Zahlenwerte des Kapitels „Elektromagnetische Wellen".
+ * Berechnete Zahlenwerte des Kapitels „Elektromagnetische Wellen“.
  *
  * Hier steht keine getippte Zahl: λ und T kommen aus `utils/calculations`,
  * Feldgrößen und Photonenenergie aus `widgets/EmWaveModel`, die Konstanten
@@ -22,6 +22,7 @@ import {
 } from '$lib/components/widgets/EmWaveModel';
 import {
   formatDistance,
+  formatExponential,
   formatFrequency,
   formatNumber,
   formatWavelength
@@ -46,7 +47,7 @@ export const seconds = (value: number) =>
           : `${formatNumber(value * 1e15, 2)} fs`;
 
 export const ev = (value: number) =>
-  value >= 0.001 ? `${formatNumber(value, 3)} eV` : `${value.toExponential(2)} eV`;
+  value >= 0.001 ? `${formatNumber(value, 3)} eV` : `${formatExponential(value, 2)} eV`;
 
 export const exampleRows = EXAMPLES_HZ.map((hz) => [
   formatFrequency(hz, hz >= 1e6 ? 1 : 0),

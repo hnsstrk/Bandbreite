@@ -1,27 +1,25 @@
 <script lang="ts">
   /**
-   * Rettungskette Cospas-Sarsat: 406-MHz-Bake, Satellitensegment, Bodenstation
-   * (LUT), Kontrollzentrum (MCC), Rettungsleitstelle (RCC) und Einsatzmittel,
-   * als laufende Marke. Rechnung in CospasSarsatModel.ts.
+   * Rettungskette Cospas-Sarsat: oben der Funkweg Bake, Satellit, Bodenstation
+   * mit den drei Bahnhöhen im selben Maßstab, darunter die sechs Glieder als
+   * Schrittkette. Rechnung in CospasSarsatModel.ts.
    */
+  import { scaleLinear } from 'd3-scale';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
   import { AnimationLoop } from '$lib/components/knowledge/animationLoop.svelte';
+  import { Axis, INITIAL_WIDTH, Plot, plotFrame } from '$lib/components/plot';
   import Select from '$lib/components/ui/Select.svelte';
   import Slider from '$lib/components/ui/Slider.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
   import { formatDistance, formatFixed, formatFrequency, formatNumber, formatPercentage } from '$lib/utils/formatting';
-  import { wrapLines } from './textWrap';
+  import StepChain from './StepChain.svelte';
   import {
-    beaconDutyCycle,
     burstsPerHour,
-    rescueFraction,
-    rescueStartFraction,
     rescueStepAtProgress,
     segmentDopplerHz,
     segmentPeriodS,
     segmentUplinkDelayS,
-    BEACON_BURST_SHORT_S,
     BEACON_MAX_HZ,
     BEACON_MIN_HZ,
     HOMING_FREQUENCY_HZ,
@@ -33,23 +31,15 @@
     type SarSegment
   } from './CospasSarsatModel';
 
-  const W = 800;
-  const H = 244;
-  const PAD = 12;
-  const TRACK_W = W - 2 * PAD;
-  const BOX_Y = 48;
-  const BOX_H = 58;
-  const TEXT_Y = 158;
-  /** Ein Durchlauf der Marke in ms */
+  /** Ein Durchlauf der Kette in ms */
   const SWEEP_MS = 15_000;
-  const STEP_COLORS = [
-    'var(--color-series-6)',
-    'var(--color-series-1)',
-    'var(--color-series-5)',
-    'var(--color-series-4)',
-    'var(--color-series-3)',
-    'var(--color-series-2)'
-  ];
+  /** Oberes Ende der Höhenachse in m */
+  const MAX_ALTITUDE_M = 40e6;
+  const SHORT_NAMES: Record<SarSegment, string> = {
+    leosar: 'LEOSAR',
+    meosar: 'MEOSAR auf Galileo',
+    geosar: 'GEOSAR'
+  };
 
   let segmentId = $state<SarSegment>('meosar');
   let intervalS = $state<number>(50);
@@ -57,17 +47,55 @@
   const loop = new AnimationLoop();
   $effect(() => loop.attach());
 
-  const progress = $derived((loop.elapsedMs % SWEEP_MS) / SWEEP_MS);
-  const cursor = $derived(rescueStepAtProgress(progress));
-  const activeStep = $derived(RESCUE_STEPS[cursor.index]);
+  /** Angeklickter Schritt; ohne Klick führt die Animation */
+  let chosen = $state<number | null>(null);
+  const cursor = $derived(rescueStepAtProgress((loop.elapsedMs % SWEEP_MS) / SWEEP_MS));
+  const active = $derived(chosen ?? cursor.index);
+  const chain = RESCUE_STEPS.map((step) => ({
+    id: step.id,
+    label: step.label,
+    detail: step.shortDE,
+    text: `${step.fullNameDE}. ${step.detailDE}`
+  }));
   const segment = $derived(SAR_SEGMENTS[segmentId]);
   const periodMin = $derived(segmentPeriodS(segmentId) / 60);
   const delayMs = $derived(segmentUplinkDelayS(segmentId) * 1000);
   const dopplerHz = $derived(segmentDopplerHz(segmentId));
-  const markerX = $derived(PAD + progress * TRACK_W);
+  const dopplerLabel = $derived(dopplerHz === 0 ? 'nahezu 0' : `±${formatFrequency(dopplerHz, 2)}`);
 
-  const boxX = (index: number) => PAD + rescueStartFraction(index) * TRACK_W;
-  const boxW = (index: number) => rescueFraction(index) * TRACK_W;
+  let width = $state(INITIAL_WIDTH);
+  const frame = $derived(plotFrame(width, { height: 340, left: 74, right: 8, top: 28, bottom: 44 }));
+  const y = $derived(scaleLinear([0, MAX_ALTITUDE_M], [frame.bottom, frame.top]));
+  const span = $derived(frame.right - frame.left);
+  const beacon = $derived({ x: frame.left + span * 0.14, y: frame.bottom });
+  const ground = $derived({ x: frame.left + span * 0.62, y: frame.bottom });
+  const satellite = $derived({ x: frame.left + span * 0.38, y: y(segment.altitudeM) });
+  /** Auf der niedrigen Bahn läuft der Weg fast flach: Die Laufzeiten stehen dann über der Bahn, der Name darüber. */
+  const flat = $derived(frame.bottom - satellite.y < 40);
+  const delayY = $derived(flat ? satellite.y - 11 : (frame.bottom + satellite.y) / 2);
+  const delayX = $derived(
+    flat
+      ? { up: satellite.x - 24, down: satellite.x + 24 }
+      : { up: (beacon.x + satellite.x) / 2 - 10, down: (ground.x + satellite.x) / 2 + 10 }
+  );
+  /** Laufende Aussendung auf dem Weg hinauf und hinunter, nur im Schritt „Satellit" */
+  const pulse = $derived.by(() => {
+    if (chosen !== null || cursor.index !== 1) return null;
+    const up = cursor.localProgress < 0.5;
+    const share = (cursor.localProgress * 2) % 1;
+    const [from, to] = up ? [beacon, satellite] : [satellite, ground];
+    return { x: from.x + share * (to.x - from.x), y: from.y + share * (to.y - from.y) };
+  });
+
+  function handleStepSelect(index: number) {
+    chosen = index;
+    if (loop.playing) loop.toggle();
+  }
+
+  function handleToggle() {
+    chosen = null;
+    loop.toggle();
+  }
 
   /** Wozu die Verschiebung im jeweiligen Segment taugt. */
   const DOPPLER_NOTE: Record<SarSegment, string> = {
@@ -84,82 +112,60 @@
 
 <WidgetFrame
   title="Rettungskette Cospas-Sarsat"
-  description="Sechs Glieder nebeneinander: 406-MHz-Bake, Satellit, Bodenstation LUT, Kontrollzentrum MCC, Rettungsleitstelle RCC und Einsatzmittel. Eine laufende Marke wandert durch die Kette und hebt das erreichte Glied hervor."
+  description="Höhenschnitt mit den drei Satellitenbahnen in 850, 23.222 und 35.786 Kilometern. Die Bake sendet zum gewählten Satelliten, dieser weiter zur Bodenstation, jeweils mit Laufzeit. Darunter die sechs Glieder der Kette von der Bake bis zum Einsatzmittel."
   playable
   playing={loop.playing}
   reducedMotion={loop.reducedMotion}
-  ontoggle={() => loop.toggle()}
-  footnote="Die Breite der Glieder ist schematisch und trägt keine Zeitachse. Belegt sind nur Bakenparameter (Cospas-Sarsat C/S T.001: {formatFrequency(
+  ontoggle={handleToggle}
+  footnote="Die Höhen sind maßstäblich, die waagerechten Abstände nicht; die Laufzeiten gelten für einen Satelliten im Zenit. Bakenwerte nach Cospas-Sarsat C/S T.001 ({formatFrequency(
     BEACON_MIN_HZ,
     1
-  )} bis {formatFrequency(
-    BEACON_MAX_HZ,
-    1
-  )}, Aussendung rund 0,44 s), die aus der Bahnhöhe folgenden Größen und die MEOSAR-Anforderung an die Ortung. Peilfrequenz {formatFrequency(
+  )} bis {formatFrequency(BEACON_MAX_HZ, 1)}, Aussendung rund 0,44 s). Peilfrequenz {formatFrequency(
     HOMING_FREQUENCY_HZ,
     1
   )} nach ITU RR Appendix 15."
   stacked
+  interactive
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <text x={PAD} y="22" class="chart-axis-text">
-      {segment.label} · Bahnhöhe {formatDistance(segment.altitudeM, 0)} · Umlaufzeit {periodMin > 180
-        ? `${formatFixed(periodMin / 60, 2)} h`
-        : `${formatFixed(periodMin, 1)} min`} · Signallaufzeit im Zenit {formatFixed(delayMs, 2)} ms
-    </text>
-    <text x={PAD} y="38" class="chart-legend-text">{segment.carriersDE}</text>
-
-    {#each RESCUE_STEPS as step, index (step.id)}
-      {@const x = boxX(index)}
-      {@const width = boxW(index)}
-      {@const active = index === cursor.index}
-      <rect
-        {x}
-        y={BOX_Y}
-        width={width - 4}
-        height={BOX_H}
-        fill={STEP_COLORS[index % STEP_COLORS.length]}
-        opacity={active ? 0.35 : 0.12}
-        stroke={active ? 'var(--color-ink)' : 'var(--color-line)'}
-        stroke-width={active ? 2 : 1}
-        rx="2"
-      />
-      <text x={x + 10} y={BOX_Y + 22} class="chart-axis-text" font-weight={active ? 600 : 400}>
-        {step.label}
-      </text>
-      {#each wrapLines(step.shortDE, Math.max(8, Math.round(width / 6)), 2) as line, lineIndex (lineIndex)}
-        <text x={x + 10} y={BOX_Y + 38 + lineIndex * 13} class="chart-legend-text">{line}</text>
-      {/each}
-      {#if index < RESCUE_STEPS.length - 1}
-        <path d="M{x + width - 6},{BOX_Y + BOX_H / 2} l-7,-5 v10 Z" fill="var(--color-ink-subtle)" />
-      {/if}
-    {/each}
-
-    <line
-      x1={markerX}
-      y1={BOX_Y - 10}
-      x2={markerX}
-      y2={BOX_Y + BOX_H + 10}
-      stroke="var(--color-marker)"
-      stroke-width="2"
+  <Plot {frame} bind:width>
+    <Axis
+      scale={y}
+      side="left"
+      title="Höhe"
+      values={[0, 10e6, 20e6, 30e6]}
+      format={(m) => (m === 0 ? '0' : formatDistance(m, 0))}
+      grid={false}
     />
-    <circle cx={markerX} cy={BOX_Y + BOX_H / 2} r="7" fill="var(--color-marker)" />
-
-    <text x={PAD} y={TEXT_Y - 18} class="chart-axis-text" font-weight="600">
-      {activeStep.label} — {activeStep.fullNameDE}
-    </text>
-    {#each wrapLines(activeStep.detailDE, 108, 3) as line, lineIndex (lineIndex)}
-      <text x={PAD} y={TEXT_Y + lineIndex * 17} class="chart-legend-text">{line}</text>
+    {#each Object.values(SAR_SEGMENTS) as entry (entry.id)}
+      {@const at = y(entry.altitudeM)}
+      {@const on = entry.id === segmentId}
+      <line x1={frame.left} x2={frame.right} y1={at} y2={at} class="orbit" class:orbit--on={on} />
+      <text x={frame.right} y={at - (!on ? 6 : flat ? 28 : 11)} text-anchor="end" class="halo" class:on>
+        {SHORT_NAMES[entry.id]}, {formatDistance(entry.altitudeM, 0)}
+      </text>
     {/each}
 
-    <line x1={PAD} y1={H - 34} x2={W - PAD} y2={H - 34} class="chart-axis-line" />
-    <text x={PAD} y={H - 14} class="chart-legend-text">
-      Bake: alle {formatNumber(intervalS, 0)} s eine Aussendung von {formatFixed(BEACON_BURST_SHORT_S, 2)} s — {formatNumber(
-        burstsPerHour(intervalS),
-        0
-      )} je Stunde, Tastverhältnis {formatPercentage(beaconDutyCycle(BEACON_BURST_SHORT_S, intervalS) * 100, 2)}
+    <rect x={frame.left} y={frame.bottom} width={span} height="8" class="ground" />
+    <path d="M{beacon.x} {beacon.y}L{satellite.x} {satellite.y}L{ground.x} {ground.y}" class="path" />
+    <text x={delayX.up} y={delayY} text-anchor="end" class="halo on">
+      {formatFixed(delayMs, 1)} ms
     </text>
-  </svg>
+    <text x={delayX.down} y={delayY} class="halo on">
+      {formatFixed(delayMs, 1)} ms
+    </text>
+    {#each [{ ...beacon, name: 'Bake', step: 0 }, { ...ground, name: 'Bodenstation', step: 2 }] as site (site.name)}
+      <circle cx={site.x} cy={site.y} r="6" class="site" class:site--on={active === site.step} />
+      <text x={site.x} y={site.y + 28} text-anchor="middle" class="on">{site.name}</text>
+    {/each}
+    <g transform="translate({satellite.x} {satellite.y})" class="satellite" class:satellite--on={active === 1}>
+      <rect x="-6" y="-5" width="12" height="10" />
+      <rect x="-18" y="-3" width="9" height="6" />
+      <rect x="9" y="-3" width="9" height="6" />
+    </g>
+    {#if pulse}<circle cx={pulse.x} cy={pulse.y} r="6" class="pulse" />{/if}
+  </Plot>
+
+  <StepChain items={chain} {active} label="Rettungskette" onselect={handleStepSelect} />
 
   {#snippet dataTable()}
     <table>
@@ -172,7 +178,7 @@
         <tr><th>Bahnhöhe</th><td>{formatDistance(segment.altitudeM, 0)}</td></tr>
         <tr><th>Umlaufzeit</th><td>{formatFixed(periodMin, 1)} min</td></tr>
         <tr><th>Signallaufzeit im Zenit</th><td>{formatFixed(delayMs, 2)} ms</td></tr>
-        <tr><th>Dopplerverschiebung auf 406 MHz</th><td>±{formatFrequency(dopplerHz, 2)}</td></tr>
+        <tr><th>Dopplerverschiebung auf 406 MHz</th><td>{dopplerLabel}</td></tr>
         <tr><th>Aussendungen je Stunde</th><td>{formatNumber(burstsPerHour(intervalS), 0)}</td></tr>
       </tbody>
     </table>
@@ -200,10 +206,9 @@
   {#snippet results()}
     <ResultCard
       label="Dopplerverschiebung auf 406 MHz"
-      value="±{formatFrequency(dopplerHz, 2)}"
+      value={dopplerLabel}
       hint={DOPPLER_NOTE[segmentId]}
       emphasis="hero"
-      tone={segmentId === 'leosar' ? 'success' : 'neutral'}
       copyable={false}
     />
     <ResultCard
@@ -212,13 +217,17 @@
       hint="im Zenit, {formatDistance(segment.altitudeM, 0)}"
       copyable={false}
     />
+  {/snippet}
+
+  {#snippet note()}
     <Callout tone="info" title="Wie hier eine Position entsteht" source={segment.source}>
       {segment.locationDE}
       {segment.latencyDE}
     </Callout>
     <Callout tone="tip" title="Die letzten Kilometer">
       Die Systemanforderung an MEOSAR nennt eine unabhängige Ortung auf {formatDistance(MEOSAR_LOCATION_RADIUS_M, 0)} genau,
-      in {formatPercentage(MEOSAR_LOCATION_CONFIDENCE * 100, 0)} der Fälle binnen {formatNumber(
+      in
+      {formatPercentage(MEOSAR_LOCATION_CONFIDENCE * 100, 0)} der Fälle binnen {formatNumber(
         MEOSAR_LOCATION_TIME_S / 60,
         0
       )} Minuten. Für die Suche vor Ort reicht das nicht: Dort peilt die Einsatzeinheit die Bake auf {formatFrequency(
@@ -229,3 +238,55 @@
     </Callout>
   {/snippet}
 </WidgetFrame>
+
+<style>
+  .orbit {
+    stroke: var(--color-line-strong);
+  }
+
+  .orbit--on {
+    stroke: var(--color-brand);
+    stroke-width: 2;
+  }
+
+  .on {
+    font-weight: 600;
+    fill: var(--color-ink);
+  }
+
+  .halo {
+    stroke: var(--color-surface);
+    stroke-width: 4;
+    paint-order: stroke;
+  }
+
+  .ground {
+    fill: var(--color-band);
+    stroke: var(--color-ink);
+  }
+
+  .path {
+    fill: none;
+    stroke: var(--color-ink-muted);
+    stroke-width: 1.5;
+  }
+
+  .site {
+    fill: var(--color-surface);
+    stroke: var(--color-ink);
+    stroke-width: 2;
+  }
+
+  .satellite rect {
+    fill: var(--color-ink);
+  }
+
+  .site--on,
+  .satellite--on rect {
+    fill: var(--color-brand);
+  }
+
+  .pulse {
+    fill: var(--color-marker);
+  }
+</style>

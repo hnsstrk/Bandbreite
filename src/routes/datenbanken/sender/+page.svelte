@@ -22,7 +22,7 @@
   <PageHero
     title="Senderdatenbank"
     icon="antenna"
-    lead="Zeitzeichensender, Rundfunk, Navigation, Amateurfunk-Relais und Forschungsanlagen — mit Frequenz, Standort, Leistung und Prüfstand."
+    lead="Zeitzeichensender, Rundfunk, Navigation, Amateurfunk-Relais und Forschungsanlagen mit Frequenz, Standort, Leistung und Quelle."
     meta={[
       { label: 'Einträge', value: String(ALL_TRANSMITTERS.length) },
       { label: 'Filter', value: 'Typ, Einordnung, Status' }

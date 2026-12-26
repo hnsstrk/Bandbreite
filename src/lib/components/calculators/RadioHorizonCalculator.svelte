@@ -1,238 +1,139 @@
 <script lang="ts">
-  /**
-   * Radiohorizont-Rechner: aus zwei Antennenhöhen und dem k-Faktor der
-   * effektiven Erde folgen die beiden Horizontdistanzen und die
-   * Gesamtsichtweite einer Sichtverbindung.
-   *
-   * Die Formeln stehen in `$lib/data/propagation`, Bereiche und Presets in
-   * `radioHorizon.svelte.ts`.
-   */
-  import { browser } from '$app/environment';
-  import { page } from '$app/state';
-  import Callout from '$lib/components/ui/Callout.svelte';
-  import FormulaBlock from '$lib/components/ui/FormulaBlock.svelte';
-  import NumberInput from '$lib/components/ui/NumberInput.svelte';
-  import Slider from '$lib/components/ui/Slider.svelte';
-  import { formatNumber } from '$lib/utils/formatting';
-  import { horizonDistanceKm, horizonFactor, losDistanceKm, K_FACTOR_MAX, K_FACTOR_MIN } from '$lib/data/propagation';
+  /** Radiohorizont-Rechner: Wie weit sehen sich zwei Antennen über die gekrümmte Erde? */
+  import HorizonSection from '$lib/components/charts/HorizonSection.svelte';
+  import { shortLength } from '$lib/components/plot';
   import {
-    UrlStateSync,
-    buildShareLink,
-    defaultValues,
-    hasNonDefaults,
-    readParams,
-    syncParamsOnNavigate
-  } from '$lib/utils/urlState.svelte';
-  import CalculatorActions from './CalculatorActions.svelte';
+    EARTH_RADIUS_KM,
+    K_FACTOR_MAX,
+    K_FACTOR_MIN,
+    horizonDistanceKm,
+    horizonFactor,
+    losDistanceKm
+  } from '$lib/data/propagation';
+  import { formatFixed, formatLocaleNumber } from '$lib/utils/formatting';
+  import { safeDivide } from '$lib/utils/handlers';
+  import CalculatorField from './CalculatorField.svelte';
+  import CalculatorGroup from './CalculatorGroup.svelte';
+  import CalculatorShell from './CalculatorShell.svelte';
   import PresetChips from './PresetChips.svelte';
-  import RadioHorizonDiagram from './RadioHorizonDiagram.svelte';
-  import RadioHorizonResults from './RadioHorizonResults.svelte';
+  import { CalculatorState } from './calculatorState.svelte';
+  import { pickDistanceUnit } from './fspl.svelte';
   import {
     HEIGHT_MAX_M,
     HEIGHT_MIN_M,
     HEIGHT_PRESETS,
     HEIGHT_UNITS,
-    K_FACTOR_TICKS,
+    K_FACTOR_PRESETS,
     RADIO_HORIZON_PARAMS,
     refractionLabel
   } from './radioHorizon.svelte';
-  import type { PresetChip } from './presetChips.svelte';
 
-  const initial = browser
-    ? readParams(page.url.searchParams, RADIO_HORIZON_PARAMS)
-    : defaultValues(RADIO_HORIZON_PARAMS);
+  const calc = new CalculatorState(RADIO_HORIZON_PARAMS);
 
-  let height1M = $state(initial.h1);
-  let height2M = $state(initial.h2);
-  let height1Unit = $state('m');
-  let height2Unit = $state('m');
-  let kFactor = $state(initial.k);
-  let chosen1Id = $state<string | null>(null);
-  let chosen2Id = $state<string | null>(null);
-
-  const sync = new UrlStateSync(RADIO_HORIZON_PARAMS);
-
-  syncParamsOnNavigate(RADIO_HORIZON_PARAMS, sync, (next) => {
-    height1M = next.h1;
-    height2M = next.h2;
-    kFactor = next.k;
-  });
-
-  let values = $derived({ h1: height1M, h2: height2M, k: kFactor });
-
-  $effect(() => {
-    sync.push(values);
-    return () => sync.cancel();
-  });
-
-  let shareLink = $derived(buildShareLink(page.url.pathname, values, RADIO_HORIZON_PARAMS));
-  let canReset = $derived(hasNonDefaults(values, RADIO_HORIZON_PARAMS));
-
-  let horizon1Km = $derived(horizonDistanceKm(height1M, kFactor));
-  let horizon2Km = $derived(horizonDistanceKm(height2M, kFactor));
-  let totalKm = $derived(losDistanceKm(height1M, height2M, kFactor));
-  let geometricKm = $derived(losDistanceKm(height1M, height2M, K_FACTOR_MIN));
-  let factor = $derived(horizonFactor(kFactor));
-
-  function handleReset() {
-    height1M = RADIO_HORIZON_PARAMS.h1.default;
-    height2M = RADIO_HORIZON_PARAMS.h2.default;
-    kFactor = RADIO_HORIZON_PARAMS.k.default;
-    height1Unit = 'm';
-    height2Unit = 'm';
-    chosen1Id = null;
-    chosen2Id = null;
-  }
-
-  function applyPreset1(preset: PresetChip) {
-    height1M = preset.value;
-    chosen1Id = preset.id;
-  }
-
-  function applyPreset2(preset: PresetChip) {
-    height2M = preset.value;
-    chosen2Id = preset.id;
-  }
+  const horizon1Km = $derived(horizonDistanceKm(calc.values.h1, calc.values.k));
+  const horizon2Km = $derived(horizonDistanceKm(calc.values.h2, calc.values.k));
+  const totalKm = $derived(losDistanceKm(calc.values.h1, calc.values.h2, calc.values.k));
+  const geometricKm = $derived(losDistanceKm(calc.values.h1, calc.values.h2, K_FACTOR_MIN));
+  const gainPercent = $derived(safeDivide(totalKm - geometricKm, geometricKm, 0) * 100);
+  const factor = $derived(formatFixed(horizonFactor(calc.values.k), 2));
+  const km = (value: number) => `${formatFixed(value, 1)} km`;
 </script>
 
-<div class="calc">
-  <div class="calc__bar">
-    <p class="calc__sub">Sichtweite über die gekrümmte Erde</p>
-    <CalculatorActions {shareLink} {canReset} onreset={handleReset} />
-  </div>
-  <div class="horizon">
-    <div class="horizon__inputs">
-      <div class="horizon__field">
-        <NumberInput
-          label="Antennenhöhe h₁"
-          bind:value={height1M}
-          bind:unit={height1Unit}
-          units={HEIGHT_UNITS}
+<CalculatorShell
+  href="/rechner/radiohorizont/"
+  state={calc}
+  result={{
+    label: 'Sichtweite',
+    value: km(totalKm),
+    detail: `zwischen Antennen in ${shortLength(calc.values.h1)} und ${shortLength(calc.values.h2)} Höhe`
+  }}
+  readings={[
+    { label: 'Horizont Antenne 1', value: km(horizon1Km) },
+    { label: 'Horizont Antenne 2', value: km(horizon2Km) },
+    { label: 'Ohne Brechung, k = 1', value: km(geometricKm) },
+    { label: 'Gewinn durch Brechung', value: `${formatFixed(gainPercent, 1)} %` }
+  ]}
+  about="Die Luft wird nach oben dünner und krümmt den Funkstrahl leicht zur Erde hin. Man rechnet deshalb mit einem k-fach größeren Erdradius, dann bleibt der Strahl gerade. In der Standardatmosphäre ist k = 4/3, der Funkhorizont liegt rund 15 % weiter als der geometrische. Bei Inversionswetter wächst k. Im Extremfall führt eine Luftschicht den Strahl weit über den Horizont hinaus, dann gilt diese Rechnung nicht mehr."
+  formulas={[
+    {
+      text: 'd = √(2 · k · R · h_1) + √(2 · k · R · h_2)',
+      numbers: `= ${km(horizon1Km)} + ${km(horizon2Km)} = ${km(totalKm)}`
+    },
+    {
+      text: `d_1 in km ≈ ${factor} · √(h_1 in m)`,
+      numbers: `= ${factor} · √${formatLocaleNumber(calc.values.h1)} = ${km(horizon1Km)}`
+    }
+  ]}
+  quantities={[
+    { symbol: 'd', meaning: 'Sichtweite', value: km(totalKm) },
+    { symbol: 'h_1', meaning: 'Höhe Antenne 1 über Grund', value: shortLength(calc.values.h1) },
+    { symbol: 'h_2', meaning: 'Höhe Antenne 2 über Grund', value: shortLength(calc.values.h2) },
+    { symbol: 'k', meaning: 'Faktor des Erdradius', value: formatFixed(calc.values.k, 2) },
+    { symbol: 'R', meaning: 'Erdradius, Mittelwert', value: `${formatLocaleNumber(EARTH_RADIUS_KM)} km` }
+  ]}
+  source="ITU-R P.834-9, gültig ab VHF"
+>
+  {#snippet presets()}
+    <PresetChips
+      label="Vorgaben Antenne 1"
+      title="Antenne 1"
+      presets={HEIGHT_PRESETS}
+      value={calc.values.h1}
+      onselect={(chip) => calc.apply({ h1: chip.value })}
+    />
+    <PresetChips
+      label="Vorgaben Antenne 2"
+      title="Antenne 2"
+      presets={HEIGHT_PRESETS}
+      value={calc.values.h2}
+      onselect={(chip) => calc.apply({ h2: chip.value })}
+    />
+    <PresetChips
+      label="Vorgaben Brechung"
+      title="Brechung"
+      presets={K_FACTOR_PRESETS}
+      value={calc.values.k}
+      onselect={(chip) => calc.apply({ k: chip.value })}
+    />
+  {/snippet}
+
+  {#snippet inputs()}
+    {#key calc.generation}
+      <CalculatorGroup title="Antennen">
+        <CalculatorField
+          label="Höhe 1"
+          bind:value={calc.values.h1}
           min={HEIGHT_MIN_M}
           max={HEIGHT_MAX_M}
-          slider
-          sliderScale="log"
-          hint="1 m bis 12 km über Grund"
-          onchange={() => (chosen1Id = null)}
+          unit={HEIGHT_UNITS}
+          pickUnit={pickDistanceUnit}
+          log
         />
-        <PresetChips
-          label="Typische Höhen für Antenne 1"
-          presets={HEIGHT_PRESETS}
-          value={height1M}
-          chosenId={chosen1Id}
-          onselect={applyPreset1}
-        />
-      </div>
-
-      <div class="horizon__field">
-        <NumberInput
-          label="Antennenhöhe h₂"
-          bind:value={height2M}
-          bind:unit={height2Unit}
-          units={HEIGHT_UNITS}
+        <CalculatorField
+          label="Höhe 2"
+          bind:value={calc.values.h2}
           min={HEIGHT_MIN_M}
           max={HEIGHT_MAX_M}
-          slider
-          sliderScale="log"
-          hint="Gegenstelle; 0 wäre die Erdoberfläche selbst"
-          onchange={() => (chosen2Id = null)}
+          unit={HEIGHT_UNITS}
+          pickUnit={pickDistanceUnit}
+          log
         />
-        <PresetChips
-          label="Typische Höhen für Antenne 2"
-          presets={HEIGHT_PRESETS}
-          value={height2M}
-          chosenId={chosen2Id}
-          onselect={applyPreset2}
+      </CalculatorGroup>
+      <CalculatorGroup title="Atmosphäre">
+        <CalculatorField
+          label="k-Faktor"
+          bind:value={calc.values.k}
+          min={K_FACTOR_MIN}
+          max={K_FACTOR_MAX}
+          step={0.01}
+          unit=""
+          hint={refractionLabel(calc.values.k)}
         />
-      </div>
+      </CalculatorGroup>
+    {/key}
+  {/snippet}
 
-      <Slider
-        label="k-Faktor der effektiven Erde"
-        bind:value={kFactor}
-        min={K_FACTOR_MIN}
-        max={K_FACTOR_MAX}
-        step={0.01}
-        format={(value) => formatNumber(value, 2)}
-        unitSymbol="k"
-        ticks={K_FACTOR_TICKS}
-        hint={refractionLabel(kFactor)}
-      />
-    </div>
-
-    <RadioHorizonResults
-      {horizon1Km}
-      {horizon2Km}
-      {totalKm}
-      {geometricKm}
-      {factor}
-      refractionNote={refractionLabel(kFactor)}
-    />
-
-    <FormulaBlock
-      formula="d = √(2 · k · R · h)   →   d[km] ≈ 4,12 · √(h[m])   für k = 4/3"
-      alt="d gleich Wurzel aus zwei mal k mal R mal h; in Kilometern etwa 4 Komma 12 mal Wurzel aus h in Metern für k gleich vier Drittel"
-      label="Horizontdistanz einer Antenne"
-      number="(1)"
-      variables={[
-        { symbol: 'd', meaning: 'Distanz zum Horizont', unit: 'km' },
-        { symbol: 'k', meaning: 'Faktor der effektiven Erde', unit: '—' },
-        { symbol: 'R', meaning: 'mittlerer Erdradius 6371 km', unit: 'km' },
-        { symbol: 'h', meaning: 'Antennenhöhe über Grund', unit: 'm' }
-      ]}
-    />
-
-    <RadioHorizonDiagram {height1M} {height2M} {horizon1Km} {horizon2Km} {kFactor} />
-
-    <Callout tone="tip" title="Warum 4/3 und nicht 1?" source="ITU-R P.834-9">
-      Die Luftdichte nimmt mit der Höhe ab, dadurch krümmt sich der Strahl leicht zur Erde hin. Rechnet man statt mit
-      dem echten Erdradius mit dem k-fachen davon, bleibt der Strahl in der Skizze gerade. In der Standardatmosphäre
-      gilt k = 4/3, der Radiohorizont liegt damit rund 15 % weiter als der optische. Bei Inversionswetterlagen wächst k,
-      bis der Strahl im Extremfall in einem Duct geführt wird — dann sind Reichweiten weit jenseits dieser Formel
-      möglich.
-    </Callout>
-  </div>
-</div>
-
-<style>
-  .horizon {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .horizon__inputs {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: 0.75rem;
-    align-items: start;
-  }
-
-  .horizon__field {
-    display: flex;
-    flex-direction: column;
-    gap: 0.625rem;
-    min-width: 0;
-  }
-
-  .calc {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .calc__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .calc__sub {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-ink-subtle);
-  }
-</style>
+  {#snippet chart()}
+    <HorizonSection height1M={calc.values.h1} height2M={calc.values.h2} kFactor={calc.values.k} />
+  {/snippet}
+</CalculatorShell>

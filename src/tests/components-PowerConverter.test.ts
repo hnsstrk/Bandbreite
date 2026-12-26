@@ -15,6 +15,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
 import { flushSync } from 'svelte';
 import PowerConverter from '$lib/components/converters/PowerConverter.svelte';
+import { parseLocaleNumber } from '$lib/utils/handlers';
 import { createBindableHost } from './helpers/bindableHost.svelte';
 import {
   wattToDbm,
@@ -32,13 +33,13 @@ function felder() {
   return {
     watt: screen.getByLabelText('Leistung') as HTMLInputElement,
     wattEinheit: screen.getByLabelText('Leistungseinheit (Watt)') as HTMLSelectElement,
-    db: screen.getByLabelText('Leistung in dB') as HTMLInputElement,
+    db: screen.getByLabelText('Pegel') as HTMLInputElement,
     dbEinheit: screen.getByLabelText('Leistungseinheit (dB)') as HTMLSelectElement
   };
 }
 
 function wert(input: HTMLInputElement): number {
-  return parseFloat(input.value);
+  return parseLocaleNumber(input.value);
 }
 
 function mitHost(start: number | null = START_W) {

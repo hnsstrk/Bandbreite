@@ -13,8 +13,7 @@ import {
   type PropagationModeType
 } from '$lib/data/frequencyBands';
 import { FREQUENCY_UNITS } from '$lib/data/units';
-import { formatFrequency } from '$lib/utils/formatting';
-import type { IconName } from '$lib/components/ui/icons';
+import { shortFrequencyRange } from '$lib/components/plot';
 
 /** Die fünf Bandsysteme als Reiter. */
 export const BAND_TABS: {
@@ -36,22 +35,21 @@ export const SEARCH_UNITS = FREQUENCY_UNITS.filter((unit) => unit.id !== 'THz');
 export const SEARCH_MIN_HZ = 3;
 export const SEARCH_MAX_HZ = 3e11;
 
-/**
- * Ausbreitungsmodus: Serien-Token statt Hex und ein Icon aus dem Katalog
- * statt eines Emoji (STYLE_GUIDE: keine Emoji als Symbole).
- */
-export const PROPAGATION_CONFIG: Record<
-  PropagationModeType,
-  { token: string; icon: IconName; short: string }
-> = {
-  submarine: { token: 'var(--color-series-1)', icon: 'wave', short: 'U-Boot' },
-  groundWave: { token: 'var(--color-series-2)', icon: 'globe', short: 'Bodenwelle' },
-  skyWave: { token: 'var(--color-series-4)', icon: 'spectrum', short: 'Raumwelle' },
-  lineOfSight: { token: 'var(--color-series-3)', icon: 'antenna', short: 'Sichtlinie' },
-  mixed: { token: 'var(--color-series-5)', icon: 'signal', short: 'Gemischt' }
+/** Kurzname der vorherrschenden Ausbreitung. */
+export const PROPAGATION_LABELS: Record<PropagationModeType, string> = {
+  submarine: 'durch Meerwasser',
+  groundWave: 'Bodenwelle',
+  skyWave: 'Raumwelle',
+  lineOfSight: 'Sichtverbindung',
+  mixed: 'Boden- und Raumwelle'
 };
 
 /** Frequenzbereich eines Bandes als Text. */
 export function bandRange(band: FrequencyBandDetail): string {
-  return `${formatFrequency(band.frequencyHz.min)} – ${formatFrequency(band.frequencyHz.max)}`;
+  return shortFrequencyRange(band.frequencyHz.min, band.frequencyHz.max, 7);
+}
+
+/** Geometrische Mitte in Hz für den Sprung ins Spektrum. */
+export function bandCenterHz(band: FrequencyBandDetail): number {
+  return Math.round(Math.sqrt(band.frequencyHz.min * band.frequencyHz.max));
 }

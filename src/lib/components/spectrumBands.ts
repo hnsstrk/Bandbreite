@@ -1,83 +1,16 @@
-/**
- * Bandreihen des Spektrums: Datenquellen, Reihenreihenfolge, Rechteck- und
- * Farbberechnung — reine Funktionen ohne Zustand.
- */
+/** Feine Einteilung der Strahlungsarten und Farben des sichtbaren Lichts. */
 
-import {
-  IEEE_BANDS,
-  NATO_BANDS,
-  ITU_BANDS,
-  CIVILIAN_BANDS,
-  type FrequencyBand
-} from '$lib/data/bands';
+import type { Domain } from '$lib/components/plot/domainWindow';
+import type { FrequencyBand } from '$lib/data/bands';
+import { EM_BOUNDARY_HZ, SPECTRUM_MAX_GAMMA_HZ, VISIBLE_LIGHT } from '$lib/data/spectrum';
 import { safeDivide } from '$lib/utils/handlers';
-import { VISIBLE_LIGHT } from '$lib/data/spectrum';
-import type { Domain } from './spectrumZoom';
-import { DESKTOP_METRICS, type SpectrumMetrics } from './spectrumLayout';
 
-// =============================================================================
-// Types
-// =============================================================================
-
-export type RowKey = 'em' | 'itu' | 'ieee' | 'nato' | 'civilian';
-
-export interface VisibleRows {
-  em: boolean;
-  itu: boolean;
-  ieee: boolean;
-  nato: boolean;
-  civilian: boolean;
-}
-
-export interface BandRect extends FrequencyBand {
-  x: number;
-  width: number;
-  visible: boolean;
-}
-
-export interface RowConfig {
-  key: RowKey;
-  label: string;
-  bands: BandRect[];
-}
-
-// =============================================================================
-// Layout constants
-// =============================================================================
-
-export const ROW_HEIGHT = DESKTOP_METRICS.rowHeight;
-export const MARGIN = DESKTOP_METRICS.margin;
-export const GAP = DESKTOP_METRICS.gap;
-
-/** Reihenfolge der Bandreihen von oben nach unten. */
-export const ROW_ORDER: readonly RowKey[] = ['em', 'itu', 'ieee', 'nato', 'civilian'];
-
-export const ROW_LABELS: Record<RowKey, string> = {
-  em: 'EM',
-  itu: 'ITU',
-  ieee: 'IEEE',
-  nato: 'NATO',
-  civilian: 'Zivil'
-};
-
-export const DEFAULT_VISIBLE_ROWS: VisibleRows = {
-  em: true,
-  itu: true,
-  ieee: true,
-  nato: true,
-  civilian: false
-};
-
-// =============================================================================
-// Extended EM Bands
-// =============================================================================
-
-export const VISIBLE_MIN_HZ = VISIBLE_LIGHT.minHz;
-export const VISIBLE_MAX_HZ = VISIBLE_LIGHT.maxHz;
+const VISIBLE_MIN_HZ = VISIBLE_LIGHT.minHz;
+const VISIBLE_MAX_HZ = VISIBLE_LIGHT.maxHz;
 
 /**
- * Feingliedrige EM-Bänder der obersten Reihe (IR/UV/Röntgen dreigeteilt).
- * Die Farben bilden zugleich die Legende in `SpectrumLegend.svelte`.
+ * Strahlungsarten mit unterteiltem IR, UV und Röntgen.
+ * Grenzen nach ISO 21348, siehe `EM_BOUNDARY_WAVELENGTH_M` in `data/spectrum.ts`.
  */
 export const EXTENDED_EM_BANDS: FrequencyBand[] = [
   {
@@ -103,7 +36,7 @@ export const EXTENDED_EM_BANDS: FrequencyBand[] = [
     name: 'Far-IR',
     nameDE: 'Fernes Infrarot',
     minHz: 300e9,
-    maxHz: 30e12,
+    maxHz: EM_BOUNDARY_HZ.infraredFarMid,
     color: '#991b1b',
     category: 'em'
   },
@@ -111,8 +44,8 @@ export const EXTENDED_EM_BANDS: FrequencyBand[] = [
     id: 'em-infrared-mid',
     name: 'Mid-IR',
     nameDE: 'Mittleres Infrarot',
-    minHz: 30e12,
-    maxHz: 120e12,
+    minHz: EM_BOUNDARY_HZ.infraredFarMid,
+    maxHz: EM_BOUNDARY_HZ.infraredMidNear,
     color: '#b91c1c',
     category: 'em'
   },
@@ -120,7 +53,7 @@ export const EXTENDED_EM_BANDS: FrequencyBand[] = [
     id: 'em-infrared-near',
     name: 'Near-IR',
     nameDE: 'Nahes Infrarot',
-    minHz: 120e12,
+    minHz: EM_BOUNDARY_HZ.infraredMidNear,
     maxHz: VISIBLE_MIN_HZ,
     color: '#dc2626',
     category: 'em'
@@ -175,7 +108,7 @@ export const EXTENDED_EM_BANDS: FrequencyBand[] = [
     name: 'Soft X-Ray',
     nameDE: 'Weiche Röntgenstrahlung',
     minHz: 30e15,
-    maxHz: 3e17,
+    maxHz: EM_BOUNDARY_HZ.xraySoftHard,
     color: '#0891b2',
     category: 'em'
   },
@@ -183,8 +116,8 @@ export const EXTENDED_EM_BANDS: FrequencyBand[] = [
     id: 'em-xray-hard',
     name: 'Hard X-Ray',
     nameDE: 'Harte Röntgenstrahlung',
-    minHz: 3e17,
-    maxHz: 30e18,
+    minHz: EM_BOUNDARY_HZ.xraySoftHard,
+    maxHz: EM_BOUNDARY_HZ.xrayGamma,
     color: '#0e7490',
     category: 'em'
   },
@@ -192,81 +125,12 @@ export const EXTENDED_EM_BANDS: FrequencyBand[] = [
     id: 'em-gamma',
     name: 'Gamma',
     nameDE: 'Gammastrahlung',
-    minHz: 30e18,
-    maxHz: 3e22,
+    minHz: EM_BOUNDARY_HZ.xrayGamma,
+    maxHz: SPECTRUM_MAX_GAMMA_HZ,
     color: '#ec4899',
     category: 'em'
   }
 ];
-
-/** Datenquelle jeder Bandreihe. */
-export const ROW_SOURCES: Record<RowKey, FrequencyBand[]> = {
-  em: EXTENDED_EM_BANDS,
-  itu: ITU_BANDS,
-  ieee: IEEE_BANDS,
-  nato: NATO_BANDS,
-  civilian: CIVILIAN_BANDS
-};
-
-// =============================================================================
-// Geometry
-// =============================================================================
-
-/** Rechteck eines Bands innerhalb der sichtbaren Domäne (auf sie beschnitten). */
-export function calcBandRect(
-  band: { minHz: number; maxHz: number },
-  domain: Domain,
-  xScale: (hz: number) => number
-): { x: number; width: number; visible: boolean } {
-  const [domainMin, domainMax] = domain;
-  const clampedMin = Math.max(band.minHz, domainMin);
-  const clampedMax = Math.min(band.maxHz, domainMax);
-  if (clampedMin >= domainMax || clampedMax <= domainMin) {
-    return { x: 0, width: 0, visible: false };
-  }
-  const x = xScale(clampedMin);
-  const width = xScale(clampedMax) - x;
-  return { x, width, visible: width > 0 };
-}
-
-/** Sichtbare Bandrechtecke einer Datenquelle. */
-export function bandRects(
-  bands: FrequencyBand[],
-  domain: Domain,
-  xScale: (hz: number) => number
-): BandRect[] {
-  return bands
-    .map((band) => ({ ...band, ...calcBandRect(band, domain, xScale) }))
-    .filter((b) => b.visible);
-}
-
-/**
- * Y-Position einer Reihe: Summe der sichtbaren Reihen darüber. Ohne `metrics`
- * gelten die Maße der vollen Darstellung (unveränderte Aufrufe).
- */
-export function rowY(
-  rowIndex: number,
-  visibleRows: VisibleRows,
-  metrics: SpectrumMetrics = DESKTOP_METRICS
-): number {
-  let y = metrics.margin.top;
-  for (let i = 0; i < rowIndex; i++) {
-    if (visibleRows[ROW_ORDER[i]]) y += metrics.rowHeight + metrics.gap;
-  }
-  return y;
-}
-
-/** Höhe aller sichtbaren Reihen samt Zwischenräumen. */
-export function rowsHeight(
-  visibleRowCount: number,
-  metrics: SpectrumMetrics = DESKTOP_METRICS
-): number {
-  return visibleRowCount * metrics.rowHeight + (visibleRowCount - 1) * metrics.gap;
-}
-
-// =============================================================================
-// Visible light color
-// =============================================================================
 
 /**
  * Näherung der Spektralfarbe für eine Frequenz (380–780 nm), nach dem

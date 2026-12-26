@@ -5,7 +5,7 @@
    * Jeder Begriff trägt eine Anker-ID (`#dbm`) und ist damit direkt
    * verlinkbar; die Verweise zeigen auf Rechner, Kapitel oder andere Begriffe.
    */
-  import Badge from '$lib/components/ui/Badge.svelte';
+  import MathText from '$lib/components/ui/MathText.svelte';
   import { findNode } from '$lib/data/navigation';
   import { categoryLabel, findGlossaryEntry, groupByLetter, type GlossaryEntry } from '$lib/data/glossary';
 
@@ -41,18 +41,19 @@
               <a class="glossary__anchor" href="#{entry.id}" aria-label="Link zu {entry.term}">
                 {entry.term}
               </a>
-              <Badge tone="neutral" size="sm">{categoryLabel(entry.category)}</Badge>
-              {#if entry.unit}
-                <span class="glossary__unit">Einheit: {entry.unit}</span>
-              {/if}
+              <span class="glossary__unit">
+                {categoryLabel(entry.category)}{#if entry.unit}, Einheit {entry.unit}{/if}
+              </span>
             </dt>
             <dd class="glossary__body">
-              <p class="glossary__short">{entry.short}</p>
+              <p class="glossary__short"><MathText text={entry.short} /></p>
               {#if entry.long}
-                <p class="glossary__long">{entry.long}</p>
+                <p class="glossary__long"><MathText text={entry.long} /></p>
               {/if}
+            </dd>
+            <dd class="glossary__side">
               {#if entry.formula}
-                <p class="glossary__formula">{entry.formula}</p>
+                <p class="glossary__formula"><MathText text={entry.formula} /></p>
               {/if}
               {#if entry.related.length > 0}
                 <p class="glossary__related">
@@ -81,50 +82,42 @@
   }
 
   .glossary__group {
-    margin-bottom: 2rem;
+    margin-bottom: 1rem;
   }
 
   .glossary__letter {
-    margin: 0 0 0.75rem;
+    margin: 0;
     padding-bottom: 0.25rem;
-    border-bottom: 2px solid var(--color-line);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-xl);
-    font-weight: var(--font-weight-bold);
-    color: var(--color-brand-ink);
+    border-bottom: 1px solid var(--color-line-head);
+    font-size: var(--font-size-lg);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-ink);
     scroll-margin-top: 5rem;
   }
 
   .glossary__list {
-    display: grid;
-    gap: 1rem;
     margin: 0;
   }
 
+  /* Drei Spalten: Begriff, Erklärung, Formel und Verweise */
   .glossary__entry {
-    padding: 0.875rem 1rem;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-line-subtle);
-    border-radius: var(--radius-lg);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem 1.5rem;
+    padding-block: 0.625rem;
+    border-bottom: 1px solid var(--color-line-subtle);
+    font-size: var(--font-size-sm);
+    line-height: 1.375rem;
     scroll-margin-top: 5rem;
   }
 
   .glossary__entry:target {
-    border-color: var(--color-brand);
-  }
-
-  .glossary__term {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.5rem;
-    font-size: var(--font-size-base);
-    font-weight: var(--font-weight-semibold);
-    color: var(--color-ink);
+    background-color: var(--color-brand-soft);
   }
 
   .glossary__anchor {
-    color: inherit;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-ink);
     text-decoration: none;
   }
 
@@ -133,49 +126,66 @@
   }
 
   .glossary__unit {
+    display: block;
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-normal);
+    line-height: 1.125rem;
     color: var(--color-ink-subtle);
   }
 
-  .glossary__body {
-    margin: 0.375rem 0 0;
+  dd {
+    min-width: 0;
+    margin: 0;
   }
 
-  .glossary__short,
-  .glossary__long {
-    margin: 0 0 0.5rem;
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-relaxed);
+  dd p {
+    max-width: 48rem;
+    margin: 0;
     color: var(--color-ink-muted);
   }
 
-  .glossary__formula {
-    margin: 0 0 0.5rem;
-    padding: 0.375rem 0.625rem;
-    background-color: var(--color-sunken);
-    border-radius: var(--radius-control);
-    font-family: var(--font-mono);
-    font-size: var(--font-size-sm);
+  .glossary__short {
     color: var(--color-ink);
-    overflow-x: auto;
+  }
+
+  .glossary__formula {
+    color: var(--color-ink);
+    overflow-wrap: break-word;
   }
 
   .glossary__related {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.375rem;
-    margin: 0;
-    font-size: var(--font-size-xs);
+    gap: 0 0.375rem;
   }
 
-  .glossary__related-label {
-    color: var(--color-ink-subtle);
+  .glossary__related a {
+    color: var(--color-brand);
   }
 
   .glossary__source {
-    margin: 0.375rem 0 0;
     font-size: var(--font-size-xs);
+    line-height: 1.125rem;
     color: var(--color-ink-subtle);
+  }
+
+  @media (min-width: 768px) {
+    .glossary__entry {
+      grid-template-columns: 11rem minmax(0, 1fr);
+    }
+
+    .glossary__side {
+      grid-column: 2;
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .glossary__entry {
+      grid-template-columns: 14rem minmax(0, 3fr) minmax(0, 2fr);
+    }
+
+    .glossary__side {
+      grid-column: 3;
+    }
   }
 </style>

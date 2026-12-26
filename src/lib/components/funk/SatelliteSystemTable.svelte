@@ -6,7 +6,7 @@
    * `utils/orbitMath.ts`.
    */
   import Panel from './Panel.svelte';
-  import Badge from '$lib/components/ui/Badge.svelte';
+  import StackTable from './StackTable.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import { formatDistance, formatNumber } from '$lib/utils/formatting';
   import { orbitalPeriod, roundTripDelay } from '$lib/utils/orbitMath';
@@ -54,15 +54,15 @@
 
 <Panel title="Satellitensysteme im Überblick" subtitle="Bahn, Bänder und die Folgen für den Funkbetrieb">
   {#snippet actions()}
-    <Badge tone="info">{rows.length} Systeme</Badge>
+    <span role="status">{rows.length} Systeme</span>
   {/snippet}
 
   <div class="filter">
     <Select label="Einsatzgebiet" value={category} {options} onchange={handleCategoryChange} />
   </div>
 
-  <div class="table-scroll">
-    <table>
+  <StackTable>
+    <table class="data-table">
       <caption>
         Umlaufzeit und Signallaufzeit sind aus der Bahnhöhe gerechnet (Kreisbahn, Satellit im Zenit) und daher
         Richtwerte.
@@ -75,25 +75,26 @@
           <th scope="col">Umlaufzeit</th>
           <th scope="col">Laufzeit hin und zurück</th>
           <th scope="col">Bänder</th>
+          <th scope="col">Besonderheit</th>
         </tr>
       </thead>
       <tbody>
         {#each rows as system (system.id)}
           <tr>
-            <th scope="row">
-              {system.nameDE}
-              <span class="desc">{system.descriptionDE}</span>
-            </th>
-            <td>{orbitLabel(system.orbit)}</td>
-            <td class="num">{formatDistance(system.altitudeM, 0)}</td>
-            <td class="num">{periodLabel(system.altitudeM)}</td>
-            <td class="num">{formatNumber(roundTripDelay(system.altitudeM) * MS_PER_S, 1)} ms</td>
-            <td>{system.bandsDE}</td>
+            <th scope="row">{system.nameDE}</th>
+            <td data-label="Bahn">{orbitLabel(system.orbit)}</td>
+            <td data-label="Höhe" class="num">{formatDistance(system.altitudeM, 0)}</td>
+            <td data-label="Umlaufzeit" class="num">{periodLabel(system.altitudeM)}</td>
+            <td data-label="Laufzeit hin und zurück" class="num"
+              >{formatNumber(roundTripDelay(system.altitudeM) * MS_PER_S, 1)} ms</td
+            >
+            <td data-label="Bänder" class="bands wide">{system.bandsDE}</td>
+            <td data-label="Besonderheit" class="note wide">{system.descriptionDE}</td>
           </tr>
         {/each}
       </tbody>
     </table>
-  </div>
+  </StackTable>
 </Panel>
 
 <style>
@@ -102,54 +103,16 @@
     margin-bottom: 0.5rem;
   }
 
-  .table-scroll {
-    overflow-x: auto;
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
-  }
-
-  caption {
-    text-align: left;
-    padding-bottom: 0.5rem;
-    font-size: var(--font-size-xs);
-    color: var(--color-ink-subtle);
-  }
-
-  th,
-  td {
-    padding: 0.25rem 0.75rem 0.25rem 0;
-    text-align: left;
-    vertical-align: top;
-    border-bottom: 1px solid var(--color-line-subtle);
-    color: var(--color-ink-muted);
-  }
-
-  thead th {
-    color: var(--color-ink);
-    white-space: nowrap;
-  }
-
-  tbody th {
-    color: var(--color-ink);
-    font-weight: var(--font-weight-semibold);
-    max-width: 20ch;
-  }
-
   .num {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
-  .desc {
-    display: block;
-    margin-top: 0.25rem;
-    max-width: 40ch;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-normal);
-    color: var(--color-ink-subtle);
+  .bands {
+    min-width: 11rem;
+  }
+
+  .note {
+    min-width: 20rem;
   }
 </style>

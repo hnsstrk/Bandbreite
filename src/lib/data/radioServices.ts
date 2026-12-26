@@ -98,14 +98,14 @@ export const RADIO_SERVICES: RadioService[] = [
     descriptionDE:
       'Direktempfang von Rundfunk aus dem Weltraum. In Europa dominiert der Ku-Band-Downlink ' +
       'geostationärer Satelliten; die Empfangsanlage setzt das Signal per LNB auf die ' +
-      'Satelliten-ZF um.',
+      'Satelliten-ZF um. Satellitenfernsehen nutzt auch 10,7–11,7 und 12,5–12,75 GHz; diese ' +
+      'Bereiche sind dem festen Funkdienst über Satelliten zugewiesen.',
     allocations: [
-      { minHz: 10.7e9, maxHz: 12.75e9, label: 'Ku-Band Downlink', status: 'primaer' },
-      { minHz: 13.75e9, maxHz: 14.5e9, label: 'Ku-Band Uplink', status: 'primaer' },
+      { minHz: 11.7e9, maxHz: 12.5e9, label: 'Ku-Band Downlink', status: 'primaer' },
       { minHz: 21.4e9, maxHz: 22e9, label: 'Ka-Band BSS (Region 1)', status: 'primaer' }
     ],
     examplesDE: ['Astra 19,2° Ost', 'Eutelsat Hotbird 13° Ost'],
-    source: 'VO Funk Art. 5 und Anhang 30/30A'
+    source: 'VO Funk Art. 5 und Anhang 30/30A; FreqV, Anlage Teil A, Nr. 367 und 394'
   },
 
   // --------------------------------------------------------------------------
@@ -202,7 +202,8 @@ export const RADIO_SERVICES: RadioService[] = [
       'Gleitwegsender sowie Entfernungsmessung. Wird schrittweise durch satellitengestützte ' +
       'Verfahren ergänzt, bleibt aber als Rückfallebene erhalten.',
     allocations: [
-      { minHz: 190e3, maxHz: 1750e3, label: 'NDB (ungerichtete Funkfeuer)', status: 'primaer' },
+      { minHz: 255e3, maxHz: 495e3, label: 'NDB (ungerichtete Funkfeuer)', status: 'primaer' },
+      { minHz: 505e3, maxHz: 526.5e3, label: 'NDB (ungerichtete Funkfeuer)', status: 'primaer' },
       { minHz: 74.8e6, maxHz: 75.2e6, label: 'ILS Marker Beacon (75 MHz)', status: 'primaer' },
       { minHz: 108e6, maxHz: 117.975e6, label: 'VOR / ILS-Landekurs', status: 'primaer' },
       { minHz: 328.6e6, maxHz: 335.4e6, label: 'ILS-Gleitweg', status: 'primaer' },
@@ -210,7 +211,7 @@ export const RADIO_SERVICES: RadioService[] = [
       { minHz: 4.2e9, maxHz: 4.4e9, label: 'Radarhöhenmesser', status: 'primaer' }
     ],
     examplesDE: ['VOR/DME', 'ILS CAT III', 'DME-Kanalpaare', 'Radioaltimeter'],
-    source: 'ICAO Annex 10 Vol. I; VO Funk Art. 5'
+    source: 'ICAO Annex 10 Vol. I; VO Funk Art. 5; FreqV, Anlage Teil A, Nr. 21 bis 31'
   },
   {
     id: 'funknavigation-satellit',
@@ -255,7 +256,7 @@ export const RADIO_SERVICES: RadioService[] = [
       { minHz: 76e9, maxHz: 81e9, label: 'Kfz-Radar', status: 'primaer' }
     ],
     examplesDE: ['DWD-Wetterradarverbund (C-Band)', 'ASR/ARSR', 'Marineradar', 'ADAS-Radar'],
-    source: 'VO Funk Art. 5; ETSI EN 301 091 (Kfz-Radar)'
+    source: 'VO Funk Art. 5; ETSI EN 301 091-1 und EN 302 264 (Kfz-Radar)'
   },
 
   // --------------------------------------------------------------------------
@@ -335,7 +336,7 @@ export const RADIO_SERVICES: RadioService[] = [
       'Antennenauflagen.',
     allocations: [
       { minHz: 26.565e6, maxHz: 27.405e6, label: 'CB-Funk (80 Kanäle, DE)', status: 'primaer' },
-      { minHz: 149.025e6, maxHz: 149.1125e6, label: 'Freenet (nur DE)', status: 'primaer' },
+      { minHz: 149.01875e6, maxHz: 149.11875e6, label: 'Freenet (nur DE)', status: 'primaer' },
       { minHz: 433.05e6, maxHz: 434.79e6, label: 'SRD 433 MHz (ISM)', status: 'sekundaer' },
       { minHz: 446e6, maxHz: 446.2e6, label: 'PMR446 (analog und digital)', status: 'primaer' },
       {
@@ -346,7 +347,8 @@ export const RADIO_SERVICES: RadioService[] = [
       }
     ],
     examplesDE: ['PMR446-Handfunkgeräte', 'CB-Funk Kanal 9/19', 'LoRaWAN', 'Funkfernsteuerungen'],
-    source: 'BNetzA Vfg. 21/2021 (CB); ETSI EN 300 220, EN 303 406; ECC/DEC/(15)05'
+    source:
+      'BNetzA Vfg. 88/2026 (CB), Vfg. 45/2025 (Freenet); ETSI EN 300 220, EN 303 405; ECC/DEC/(15)05'
   },
 
   // --------------------------------------------------------------------------
@@ -419,10 +421,11 @@ export const RADIO_SERVICES: RadioService[] = [
       'Langwellensender nutzen die sehr stabile Bodenwellenausbreitung, die HF-Sender ' +
       'erreichen über die Ionosphäre größere Entfernungen bei geringerer Genauigkeit.',
     // Die Zuweisungen sind schmale Bänder um die Normalfrequenzen, keine Einzelwerte:
-    // ±5 kHz bei 2,5/5/10 MHz, ±10 kHz bei 15/20/25 MHz (VO Funk Art. 5).
+    // ±2 kHz bei 2,5 MHz (Region 1; FreqV, Anlage Teil A, Nr. 49 und 50), ±5 kHz bei
+    // 5/10 MHz, ±10 kHz bei 15/20/25 MHz (VO Funk Art. 5).
     allocations: [
       { minHz: 19.95e3, maxHz: 20.05e3, label: 'Normalfrequenz 20 kHz', status: 'primaer' },
-      { minHz: 2.495e6, maxHz: 2.505e6, label: 'Normalfrequenz 2,5 MHz', status: 'primaer' },
+      { minHz: 2.498e6, maxHz: 2.502e6, label: 'Normalfrequenz 2,5 MHz', status: 'primaer' },
       { minHz: 4.995e6, maxHz: 5.005e6, label: 'Normalfrequenz 5 MHz', status: 'primaer' },
       { minHz: 9.995e6, maxHz: 10.005e6, label: 'Normalfrequenz 10 MHz', status: 'primaer' },
       { minHz: 14.99e6, maxHz: 15.01e6, label: 'Normalfrequenz 15 MHz', status: 'primaer' },

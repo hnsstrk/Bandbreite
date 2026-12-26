@@ -1,12 +1,12 @@
 <script lang="ts">
   /**
-   * Seitenkopf im Datenblatt-Stil: `h1` (1,5 rem, semibold) und höchstens
+   * Seitenkopf im Datenblatt-Stil: `h1` (28 px) und höchstens
    * eine Zeile Einleitung. Icon-Kachel, Kicker, Etikett und Aktionen werden
    * bewusst **nicht** gerendert — die Props bleiben aus Kompatibilität
    * erhalten und laufen wirkungslos mit. `meta` erscheint als eine kleine
    * Textzeile („Quelle: … · Gültig: …"), nicht mehr als Chip-Reihe.
    *
-   * Enthält kein Breadcrumb — die Brotkrumennavigation liegt im Layout.
+   * Wo die Seite liegt, zeigt die Bereichsleiste im Layout (`layout/SectionRow`).
    */
   import type { Snippet } from 'svelte';
   import type { IconName } from './icons';
@@ -51,22 +51,22 @@
 
 <style>
   .ui-hero {
-    padding-block: 0.25rem 0;
-    margin-bottom: 0.75rem;
+    margin-bottom: 1rem;
   }
 
   .ui-hero__title {
     margin: 0;
     font-size: var(--font-size-3xl);
-    font-weight: var(--font-weight-semibold);
-    line-height: var(--line-height-tight);
+    font-weight: var(--font-weight-heading);
+    line-height: 1.2;
+    letter-spacing: -0.01em;
     color: var(--color-ink);
   }
 
   .ui-hero__lead {
-    margin: 0.25rem 0 0;
+    margin: 0.375rem 0 0;
     font-size: var(--font-size-base);
-    line-height: var(--line-height-normal);
+    line-height: 1.5rem;
     color: var(--color-ink-muted);
   }
 

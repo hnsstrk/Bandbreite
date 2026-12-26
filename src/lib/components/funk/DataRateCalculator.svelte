@@ -12,7 +12,8 @@
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
   import FormulaBlock from '$lib/components/ui/FormulaBlock.svelte';
   import { FREQUENCY_UNITS } from '$lib/data/units';
-  import { formatDataRate, formatFrequency, formatLocaleNumber } from '$lib/utils/formatting';
+  import { formatDataRate, formatLocaleNumber } from '$lib/utils/formatting';
+  import { shortFrequency } from '$lib/components/plot';
   import { EFFICIENCY_PRESETS, dataRateBps } from './mobileBands.svelte';
 
   const BANDWIDTH_UNITS = FREQUENCY_UNITS.filter((unit) => ['kHz', 'MHz', 'GHz'].includes(unit.id));
@@ -68,7 +69,7 @@
       label="Theoretische Datenrate"
       value={formatDataRate(rate, 1)}
       emphasis="hero"
-      secondary="{formatFrequency(bandwidth, 0)} · {formatLocaleNumber(efficiency.value, {
+      secondary="{shortFrequency(bandwidth)} · {formatLocaleNumber(efficiency.value, {
         maxFrac: 3
       })} bit/s je Hz · {layers} {layers === 1 ? 'Strom' : 'Ströme'}"
     />

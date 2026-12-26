@@ -1,120 +1,128 @@
 <script lang="ts">
   /**
-   * Schematische Karte der GMDSS-Seegebiete A1 bis A4.
-   *
-   * Die Darstellung ist bewusst nicht maßstäblich: Sie zeigt, welches
-   * Funksystem ein Seegebiet trägt, nicht seine geografische Ausdehnung. Die
-   * Daten stehen in `data/maritimeChannels.ts`.
+   * Die vier GMDSS-Seegebiete. Links die Küste in der Draufsicht: A1 und A2 sind
+   * die Reichweiten der Küstenfunkstellen, im gemeinsamen Maßstab. Rechts die
+   * Erde von der Seite: Der Satellitendienst an Bord legt fest, wo A3 endet und
+   * A4 beginnt. Die Daten stehen in `data/maritimeChannels.ts`.
    */
+  import { scaleLinear } from 'd3-scale';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
+  import { Axis, Dimension, INITIAL_WIDTH, Plot, SERIES, plotFrame } from '$lib/components/plot';
+  import Button from '$lib/components/ui/Button.svelte';
+  import MaritimeSatelliteReach from './MaritimeSatelliteReach.svelte';
   import { GMDSS_SEA_AREAS } from '$lib/data/maritimeChannels';
+  import { formatNumber } from '$lib/utils/formatting';
 
-  /** Zeichenfläche */
-  const W = 800;
-  const H = 300;
-  /** Linker Rand: Land und Küstenfunkstelle */
-  const COAST_X = 96;
-  /** Oberkante und Unterkante der Wasserfläche */
-  const SEA_TOP = 96;
-  const SEA_BOTTOM = 252;
+  type Service = 'geo' | 'global';
+  const SERVICES: { id: Service; label: string }[] = [
+    { id: 'geo', label: 'geostationär' },
+    { id: 'global', label: 'Bahnen über die Pole' }
+  ];
 
-  /**
-   * Relative Breite der vier Gebiete auf der Zeichenfläche.
-   * Nicht maßstäblich — A3 wäre sonst um Größenordnungen breiter.
-   */
-  const WIDTH_SHARE = [0.18, 0.22, 0.36, 0.24];
+  const HEIGHT = 320;
+  /** Ab dieser Bühnenbreite stehen Küste und Erde nebeneinander. */
+  const SIDE_BY_SIDE = 760;
+  /** Gezeigter Abstand von der Küste in Seemeilen */
+  const SPAN_NM = 220;
+  /** Abstand der gezeichneten Küstenfunkstellen in Seemeilen */
+  const STATION_SPACING_NM = 32;
 
-  const AVAILABLE = W - COAST_X;
+  const [a1, a2] = GMDSS_SEA_AREAS;
+  const rangeA1 = a1.typicalRangeNm ?? 0;
+  const rangeA2 = a2.typicalRangeNm ?? 0;
+  const COLORS: Record<string, string> = { A1: SERIES[0], A2: SERIES[1], A3: 'var(--color-rest)', A4: SERIES[2] };
 
-  /** Vorberechnete Geometrie je Seegebiet. */
-  const segments = GMDSS_SEA_AREAS.map((area, index) => {
-    const start = COAST_X + AVAILABLE * WIDTH_SHARE.slice(0, index).reduce((a, b) => a + b, 0);
-    const width = AVAILABLE * WIDTH_SHARE[index];
-    return { area, x: start, width, center: start + width / 2, index };
+  const clipId = $props.id();
+
+  let service = $state<Service>('geo');
+
+  // Küste in der Draufsicht
+  let coastWidth = $state(INITIAL_WIDTH);
+  const coast = $derived(plotFrame(coastWidth, { height: HEIGHT, left: 44, right: 12, top: 8, bottom: 46 }));
+  const x = $derived(scaleLinear([0, SPAN_NM], [coast.left, coast.right]));
+  const pxPerNm = $derived(x(1) - x(0));
+  const middle = $derived((coast.top + coast.bottom) / 2);
+  const stations = $derived.by(() => {
+    const step = STATION_SPACING_NM * pxPerNm;
+    const count = Math.ceil((coast.bottom - coast.top) / 2 / step);
+    return Array.from({ length: 2 * count + 1 }, (_, i) => middle + (i - count) * step);
   });
-
-  /** Vier Serienfarben aus dem Token-System, damit die Gebiete unterscheidbar bleiben. */
-  const FILLS = ['var(--color-series-1)', 'var(--color-series-2)', 'var(--color-series-3)', 'var(--color-series-4)'];
+  const areaLabels = $derived([
+    { id: 'A1', at: x(rangeA1 / 2) },
+    { id: 'A2', at: x((rangeA1 + rangeA2) / 2) },
+    { id: 'A3', at: x((rangeA2 + SPAN_NM) / 2) }
+  ]);
 </script>
 
 <WidgetFrame
   title="Die vier GMDSS-Seegebiete"
-  description="Schematischer Schnitt von der Küste auf die offene See: Seegebiet A1 wird von der UKW-Küstenfunkstelle getragen, A2 von der Grenzwelle, A3 von geostationären Satelliten und A4 von der Kurzwelle in den Polargebieten."
-  stacked
-  footnote="Schematisch, nicht maßstäblich. Die tatsächlichen Grenzen legt jede Verwaltung anhand der Funkabdeckung ihrer Küstenfunkstellen fest und veröffentlicht sie in der ITU List of Coast Stations."
+  description="Links die Küste von oben: A1 reicht etwa {rangeA1} Seemeilen vor die Küstenfunkstellen, A2 etwa {rangeA2} Seemeilen, dahinter liegt A3. Rechts die Erde von der Seite: Mit einem geostationären Dienst beginnt an beiden Polen das Gebiet A4, mit Satelliten auf Bahnen über die Pole gibt es A4 nicht."
+  interactive
+  footnote="Die Reichweiten sind typische Werte, 1 Seemeile = 1,852 km. Die wirklichen Grenzen von A1 und A2 legt jeder Küstenstaat fest. A3 und A4 richten sich seit 2024 nach dem Satellitendienst an Bord (IMO MSC.496(105)). Annahme für die Grenze: Der Satellit steht mindestens 5° über dem Horizont."
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <!-- Wasserfläche -->
-    <rect x="0" y={SEA_TOP} width={W} height={SEA_BOTTOM - SEA_TOP} fill="var(--color-elevated)" />
+  {#snippet children(stageWidth)}
+    <div class="stage" class:stage--split={stageWidth >= SIDE_BY_SIDE}>
+      <div>
+        <h4>A1 und A2: Reichweite der Küstenfunkstellen</h4>
+        <Plot frame={coast} bind:width={coastWidth} aria-hidden="true">
+          <clipPath id={clipId}
+            ><rect x={x(0)} y={coast.top} width={x(SPAN_NM) - x(0)} height={coast.bottom - coast.top} /></clipPath
+          >
+          <g clip-path="url(#{clipId})">
+            <g opacity="0.16" fill={COLORS.A2}>
+              {#each stations as y (y)}<circle cx={x(0)} cy={y} r={rangeA2 * pxPerNm} />{/each}
+            </g>
+            <g opacity="0.3" fill={COLORS.A1}>
+              {#each stations as y (y)}<circle cx={x(0)} cy={y} r={rangeA1 * pxPerNm} />{/each}
+            </g>
+          </g>
+          <rect x="0" y={coast.top} width={x(0)} height={coast.bottom - coast.top} class="land" />
+          <line x1={x(0)} x2={x(0)} y1={coast.top} y2={coast.bottom} class="shore" />
+          <text x="6" y={coast.top + 18}>Land</text>
+          {#each stations as y (y)}
+            {#if y > coast.top + 4 && y < coast.bottom - 4}<circle cx={x(0)} cy={y} r="4" class="station" />{/if}
+          {/each}
+          {#each areaLabels as { id, at } (id)}
+            <text x={at} y={middle - 28} text-anchor="middle" class="area">{id}</text>
+          {/each}
+          <Dimension from={x(0)} to={x(rangeA1)} at={middle + 16} label="{rangeA1} sm" />
+          <Dimension from={x(0)} to={x(rangeA2)} at={middle + 56} label="{rangeA2} sm" />
+          <Axis
+            scale={x}
+            side="bottom"
+            grid={false}
+            values={[0, 50, 100, 150, 200]}
+            format={(nm) => formatNumber(nm, 0)}
+            title="Abstand von der Küste in Seemeilen (sm)"
+          />
+        </Plot>
+      </div>
+      <div>
+        <h4>A3 und A4: Reichweite des Satelliten</h4>
+        <MaritimeSatelliteReach polar={service === 'global'} />
+      </div>
+    </div>
+    <ul class="areas">
+      {#each GMDSS_SEA_AREAS as area (area.id)}
+        {@const absent = area.id === 'A4' && service === 'global'}
+        <li style:--swatch={COLORS[area.id]}>
+          <strong>{area.id}</strong>
+          <span>{absent ? 'entfällt für dieses Schiff' : area.systemDE}</span>
+        </li>
+      {/each}
+    </ul>
+  {/snippet}
 
-    <!-- Gebiete -->
-    {#each segments as segment (segment.area.id)}
-      <rect
-        x={segment.x}
-        y={SEA_TOP}
-        width={segment.width}
-        height={SEA_BOTTOM - SEA_TOP}
-        fill={FILLS[segment.index]}
-        opacity="0.22"
-      />
-      <line
-        x1={segment.x}
-        y1={SEA_TOP}
-        x2={segment.x}
-        y2={SEA_BOTTOM}
-        stroke="var(--color-line-strong)"
-        stroke-width="1"
-        stroke-dasharray="4,4"
-      />
-      <text x={segment.center} y={SEA_TOP + 30} text-anchor="middle" class="area-label">
-        {segment.area.id}
-      </text>
-      <text x={segment.center} y={SEA_TOP + 52} text-anchor="middle" class="chart-axis-text">
-        {segment.area.systemDE.split(' ')[0]}
-      </text>
-    {/each}
-
-    <!-- Land und Küstenfunkstelle -->
-    <rect x="0" y={SEA_TOP} width={COAST_X} height={SEA_BOTTOM - SEA_TOP} fill="var(--color-surface)" />
-    <line x1={COAST_X} y1={SEA_TOP} x2={COAST_X} y2={SEA_BOTTOM} stroke="var(--color-ink)" stroke-width="2" />
-    <line x1="52" y1={SEA_BOTTOM - 12} x2="52" y2={SEA_TOP + 24} stroke="var(--color-ink-subtle)" stroke-width="4" />
-    <path
-      d="M38,{SEA_TOP + 34} L52,{SEA_TOP + 22} L66,{SEA_TOP + 34}"
-      fill="none"
-      stroke="var(--color-series-1-solid)"
-      stroke-width="2.5"
-    />
-    <text x="52" y={SEA_BOTTOM + 20} text-anchor="middle" class="chart-axis-text">Küstenfunkstelle</text>
-
-    <!-- Satellit über dem A3-Gebiet -->
-    <g transform="translate({segments[2].center}, 44)">
-      <rect x="-16" y="-10" width="32" height="20" rx="3" fill="var(--color-series-3-solid)" />
-      <rect x="-34" y="-5" width="14" height="10" fill="var(--color-series-3-solid)" opacity="0.7" />
-      <rect x="20" y="-5" width="14" height="10" fill="var(--color-series-3-solid)" opacity="0.7" />
-    </g>
-    <line
-      x1={segments[2].center}
-      y1="58"
-      x2={segments[2].center}
-      y2={SEA_TOP - 4}
-      stroke="var(--color-series-3-solid)"
-      stroke-width="1.5"
-      stroke-dasharray="5,4"
-    />
-    <text x={segments[2].center} y="24" text-anchor="middle" class="chart-axis-text"> geostationärer Satellit </text>
-
-    <!-- Hinweis auf die Polargebiete über A4 -->
-    <text x={segments[3].center} y="44" text-anchor="middle" class="chart-axis-text">
-      Polargebiete: kein geostationärer Satellit
-    </text>
-    <text x={segments[3].center} y="64" text-anchor="middle" class="chart-axis-text"> Kurzwelle trägt allein </text>
-
-    <!-- Entfernungsachse -->
-    <line x1={COAST_X} y1={SEA_BOTTOM + 34} x2={W - 8} y2={SEA_BOTTOM + 34} class="chart-axis-line" />
-    <text x={W - 8} y={SEA_BOTTOM + 24} text-anchor="end" class="chart-axis-text">
-      zunehmende Entfernung von der Küste
-    </text>
-  </svg>
+  {#snippet controls()}
+    <div class="services" role="group" aria-label="Satellitendienst an Bord">
+      <span>Satellitendienst an Bord</span>
+      <div>
+        {#each SERVICES as { id, label } (id)}
+          <Button size="sm" pressed={service === id} onclick={() => (service = id)}>{label}</Button>
+        {/each}
+      </div>
+    </div>
+  {/snippet}
 
   {#snippet dataTable()}
     <table>
@@ -142,9 +150,75 @@
 </WidgetFrame>
 
 <style>
-  .area-label {
-    font-size: 1.25rem;
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem 1.5rem;
+  }
+
+  .stage--split {
+    grid-template-columns: minmax(0, 1fr) 340px;
+  }
+
+  h4 {
+    margin: 0 0 0.375rem;
+    font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
+    color: var(--color-ink);
+  }
+
+  .land {
+    fill: var(--color-band);
+  }
+
+  .shore {
+    stroke: var(--color-ink);
+  }
+
+  .station {
     fill: var(--color-ink);
+    stroke: var(--color-surface);
+  }
+
+  .area {
+    font-size: 16px;
+    font-weight: 600;
+    fill: var(--color-ink);
+  }
+
+  .areas {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr));
+    gap: 0.5rem 1.5rem;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--font-size-sm);
+    line-height: 1.125rem;
+    color: var(--color-ink-muted);
+  }
+
+  .areas li {
+    display: flex;
+    gap: 0.5rem;
+    padding-left: 0.5rem;
+    border-left: 4px solid var(--swatch);
+  }
+
+  .areas strong {
+    color: var(--color-ink);
+  }
+
+  .services {
+    display: grid;
+    gap: 0.375rem;
+    font-size: var(--font-size-sm);
+    color: var(--color-ink-muted);
+  }
+
+  .services div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
   }
 </style>

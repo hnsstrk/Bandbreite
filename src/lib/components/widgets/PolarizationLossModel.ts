@@ -13,7 +13,7 @@
  *
  * Quellen:
  * - Pozar, *Microwave Engineering* — Polarisationsverlustfaktor PLF = |ê_t · ê_r|²
- * - IEEE Std 145 — Kreuzpolarisationsentkopplung realer Antennen
+ * - Annahme: 20 bis 30 dB Kreuzpolarisationsentkopplung realer Antennen
  * - Balanis, *Antenna Theory*, Abschnitt 2.12 — PLF, zirkular ↔ linear = 0,5
  */
 
@@ -22,6 +22,9 @@ import { CIRCULAR_TO_LINEAR_LOSS_DB, CROSS_POLARIZATION_LOSS_DB, tiltLossDb } fr
 
 /** Grenzen und Vorgabewert des Verdrehungswinkels. */
 export const TILT_LIMITS = { angleDeg: { min: 0, max: 90, default: 30 } } as const;
+
+/** Annahme: So gut trennen reale Antennen gekreuzte Polarisationen, in dB. */
+export const REAL_ISOLATION_DB = [CROSS_POLARIZATION_LOSS_DB, 30] as const;
 
 /** Winkel, für die die Tabelle im Widget Referenzwerte zeigt. */
 export const TILT_REFERENCE_ANGLES = [0, 30, 45, 60, 90] as const;
@@ -88,15 +91,24 @@ export function tiltResult(angleDeg: number): TiltResult {
   };
 }
 
+/** Winkel in Grad, bei dem der ideale Verlust −20·log₁₀(cos α) den Wert `lossDb` erreicht. */
+export function angleForLossDeg(lossDb: number): number {
+  return (Math.acos(10 ** (-lossDb / 20)) * 180) / Math.PI;
+}
+
 /**
- * Verlustkurve über den Winkel für die Darstellung.
- * @param steps Zahl der Stützstellen zwischen 0° und 90°
+ * Ideale Verlustkurve −20·log₁₀(cos α) zwischen zwei Verlustwerten, ohne die
+ * Grenze realer Antennen. So lässt sich der angenommene Teil gestrichelt zeichnen.
  */
-export function lossCurve(steps: number = 91): { angleDeg: number; lossDb: number }[] {
-  const count = Math.max(2, Math.round(steps));
-  return Array.from({ length: count }, (_, index) => {
-    const angleDeg = (index / (count - 1)) * TILT_LIMITS.angleDeg.max;
-    return { angleDeg, lossDb: tiltLossDb(angleDeg) };
+export function idealLossCurve(
+  fromDb: number,
+  toDb: number,
+  steps: number = 60
+): { angleDeg: number; lossDb: number }[] {
+  const [start, end] = [angleForLossDeg(fromDb), angleForLossDeg(toDb)];
+  return Array.from({ length: steps + 1 }, (_, index) => {
+    const angleDeg = start + ((end - start) * index) / steps;
+    return { angleDeg, lossDb: -20 * safeLog(projectedFieldFactor(angleDeg), 10, 0) };
   });
 }
 

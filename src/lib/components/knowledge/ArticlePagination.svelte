@@ -1,11 +1,10 @@
 <script lang="ts">
   /**
-   * Vorheriges/nächstes Kapitel innerhalb desselben Hubs, abgeleitet aus dem
-   * Navigationsbaum (`getSiblings`/`getParent` in $lib/data/navigation).
-   * Geplante Seiten werden übersprungen.
+   * Blättern am Kapitelende. Links steht das vorherige Kapitel, beim ersten
+   * die Übersicht; rechts das nächste. Reihenfolge und Zugehörigkeit stammen
+   * aus dem Navigationsbaum.
    */
-  import { getParent, getSiblings, findNode, type NavNode } from '$lib/data/navigation';
-  import Icon from '$lib/components/ui/Icon.svelte';
+  import { getHubChildren, getParent, normalizeHref } from '$lib/data/navigation';
 
   interface Props {
     href: string;
@@ -13,91 +12,65 @@
 
   let { href }: Props = $props();
 
-  const neighbours = $derived.by(() => {
-    const current = findNode(href);
-    const parent = getParent(href);
-    const siblings = getSiblings(href);
-    if (!current || !parent) return { prev: undefined, next: undefined } as { prev?: NavNode; next?: NavNode };
-    const ordered = (parent.children ?? []).filter(
-      (node) => node.status === 'live' && (node.href === current.href || siblings.includes(node))
-    );
-    const index = ordered.findIndex((node) => node.href === current.href);
-    return {
-      prev: index > 0 ? ordered[index - 1] : undefined,
-      next: index >= 0 ? ordered[index + 1] : undefined
-    };
-  });
+  const parent = $derived(getParent(href));
+  /** Die Lernpfade stehen in „Verstehen“ vorn, sind aber kein Kapitel. */
+  const pages = $derived(
+    parent ? getHubChildren(parent.href).filter((node) => node.href !== '/wissen/lernpfade/') : []
+  );
+  const index = $derived(pages.findIndex((node) => node.href === normalizeHref(href)));
+  const prev = $derived(index > 0 ? pages[index - 1] : undefined);
+  const next = $derived(index >= 0 ? pages[index + 1] : undefined);
 </script>
 
-{#if neighbours.prev || neighbours.next}
-  <nav class="pagination" aria-label="Kapitelnavigation">
-    {#if neighbours.prev}
-      <a class="pagination__link pagination__link--prev" href={neighbours.prev.href}>
-        <Icon name="chevron-left" size={18} />
-        <span class="pagination__text">
-          <span class="pagination__kicker">Vorheriges Kapitel</span>
-          <span class="pagination__label">{neighbours.prev.label}</span>
-        </span>
-      </a>
-    {:else}
-      <span></span>
-    {/if}
-    {#if neighbours.next}
-      <a class="pagination__link pagination__link--next" href={neighbours.next.href}>
-        <span class="pagination__text">
-          <span class="pagination__kicker">Nächstes Kapitel</span>
-          <span class="pagination__label">{neighbours.next.label}</span>
-        </span>
-        <Icon name="chevron-right" size={18} />
+{#if parent}
+  <nav class="pager" aria-label="Kapitelnavigation">
+    <a href={(prev ?? parent).href}>
+      <small>{prev ? 'Vorheriges Kapitel' : 'Überblick'}</small>
+      <span aria-hidden="true">←</span>
+      {(prev ?? parent).label}
+    </a>
+    {#if next}
+      <a class="pager__next" href={next.href}>
+        <small>Nächstes Kapitel</small>
+        {next.label}
+        <span aria-hidden="true">→</span>
       </a>
     {/if}
   </nav>
 {/if}
 
 <style>
-  /* Schlichte Textlinks, durch eine Linie vom Kapitel getrennt. */
-  .pagination {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.75rem;
-    margin-top: 1.25rem;
-    padding-top: 0.5rem;
-    border-top: 1px solid var(--color-line-subtle);
+  .pager {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: 2.5rem;
+    border-top: 1px solid var(--color-line-head);
+    border-bottom: 1px solid var(--color-line);
   }
 
-  .pagination__link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0;
-    border: 0;
-    background: none;
+  .pager a {
+    padding: 0.625rem 0;
+    font-size: 1rem;
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.375rem;
     color: var(--color-brand);
     text-decoration: none;
-    font-size: var(--font-size-sm);
   }
 
-  .pagination__link:hover {
+  .pager a:hover {
     text-decoration: underline;
   }
 
-  .pagination__link--next {
-    justify-content: flex-end;
+  .pager__next {
+    border-left: 1px solid var(--color-line);
     text-align: right;
   }
 
-  .pagination__text {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-  }
-
-  .pagination__kicker {
-    font-size: var(--font-size-xs);
-    color: var(--color-ink-subtle);
-  }
-
-  .pagination__label {
+  small {
+    display: block;
+    font-size: 0.8125rem;
     font-weight: var(--font-weight-normal);
+    line-height: 1.125rem;
+    color: var(--color-ink-muted);
   }
 </style>

@@ -6,7 +6,13 @@
  * Bewertung/Dämpfung: `evaluateFresnelClearance` ($lib/utils/fresnelMath).
  */
 import { speedOfLight } from '$lib/stores/speedOfLight.svelte';
-import { calculateFresnelRadius, frequencyToWavelength } from '$lib/utils/calculations';
+import {
+  FRESNEL_CLEARANCE_FRACTION,
+  calculateFresnelRadius,
+  frequencyToWavelength
+} from '$lib/utils/calculations';
+import { formatFixed } from '$lib/utils/formatting';
+import { earthBulgeM } from '$lib/components/charts/terrain';
 import { evaluateFresnelClearance, type FresnelClearanceResult } from '$lib/utils/fresnelMath';
 
 /** Reglerbereiche des Widgets */
@@ -67,5 +73,76 @@ export function computeFresnelScene(
     d2M,
     obstacleAboveLosM,
     clearance: evaluateFresnelClearance(wavelengthM, d1M, d2M, obstacleAboveLosM)
+  };
+}
+
+/** Engste Stelle einer Strecke: am Hindernis oder dort, wo der Boden ihr am nächsten kommt */
+export interface TightestPoint {
+  cause: 'hindernis' | 'boden';
+  /** Abstand vom Sender in m */
+  atM: number;
+  clearance: FresnelClearanceResult;
+}
+
+export interface FresnelPath extends FresnelScene {
+  /** Erdbuckel am Ort des Hindernisses in m */
+  bulgeM: number;
+  tightest: TightestPoint;
+}
+
+/** Stützstellen, an denen der Abstand zum Boden geprüft wird */
+const GROUND_SAMPLES = 100;
+
+/**
+ * Wie `computeFresnelScene`, aber über gekrümmter Erde (k = 4/3): Das Hindernis
+ * steht auf dem Erdbuckel, und auch der Boden selbst kann die Zone einengen.
+ */
+export function computeFresnelPath(
+  distanceM: number,
+  frequencyHz: number,
+  obstaclePosition: number,
+  obstacleHeightM: number,
+  antennaHeightM: number,
+  c: number = speedOfLight.value
+): FresnelPath {
+  const d1M = distanceM * obstaclePosition;
+  const bulgeM = earthBulgeM(d1M, distanceM - d1M);
+  const scene = computeFresnelScene(
+    distanceM,
+    frequencyHz,
+    obstaclePosition,
+    obstacleHeightM + bulgeM,
+    antennaHeightM,
+    c
+  );
+
+  let tightest: TightestPoint = { cause: 'hindernis', atM: d1M, clearance: scene.clearance };
+  for (let i = 1; i < GROUND_SAMPLES; i++) {
+    const atM = (distanceM * i) / GROUND_SAMPLES;
+    const restM = distanceM - atM;
+    const heightM = earthBulgeM(atM, restM) - antennaHeightM;
+    const clearance = evaluateFresnelClearance(scene.wavelengthM, atM, restM, heightM);
+    if (clearance.clearanceFraction < tightest.clearance.clearanceFraction) {
+      tightest = { cause: 'boden', atM, clearance };
+    }
+  }
+  return { ...scene, bulgeM, tightest };
+}
+
+/** Urteil in Worten zur engsten Stelle */
+export function describeClearance({ cause, clearance }: TightestPoint): {
+  title: string;
+  text: string;
+} {
+  const needed = `${formatFixed(clearance.radiusM * FRESNEL_CLEARANCE_FRACTION, 1)} m`;
+  const free = `${formatFixed(Math.abs(clearance.clearanceM), 1)} m`;
+  const place = cause === 'hindernis' ? 'Am Hindernis' : 'Über dem Boden';
+  if (clearance.status === 'blockiert') {
+    const what = cause === 'hindernis' ? 'Das Hindernis' : 'Der Erdbuckel';
+    return { title: 'Sichtlinie blockiert', text: `${what} ragt ${free} über die Sichtlinie.` };
+  }
+  return {
+    title: clearance.status === 'frei' ? 'Strecke frei' : 'Fresnel-Zone zu eng',
+    text: `${place} sind ${free} frei, nötig sind ${needed}.`
   };
 }

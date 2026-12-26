@@ -1,32 +1,27 @@
 <script lang="ts">
-  /** Detailtafel eines ausgewählten Senders. */
-  import { TYPE_NAMES, type Transmitter } from '$lib/data/transmitters';
+  /** Einzelheiten eines Senders: Kennwerte, Beschreibung und Quelle der Angaben. */
+  import type { Transmitter } from '$lib/data/transmitters';
   import { formatFrequency, formatNumber, formatPowerWatts } from '$lib/utils/formatting';
-  import Badge from './Badge.svelte';
   import Button from './Button.svelte';
-  import Card from './Card.svelte';
-  import { POWER_TYPE_LABELS, STATUS_CONFIG, SUBTYPE_LABELS, formatVerified } from './transmitterDatabase.svelte';
+  import { POWER_TYPE_LABELS, SUBTYPE_LABELS, formatVerified } from './transmitterDatabaseLogic.svelte';
 
   interface Props {
     transmitter: Transmitter;
-    onclose: () => void;
-    onSelectFrequency?: (hz: number) => void;
   }
 
-  let { transmitter, onclose, onSelectFrequency }: Props = $props();
+  let { transmitter }: Props = $props();
 
-  let verified = $derived(formatVerified(transmitter.lastVerified));
+  const verified = $derived(formatVerified(transmitter.lastVerified));
 </script>
 
-<Card title={transmitter.nameDE} subtitle={TYPE_NAMES[transmitter.type].nameDE} level={3} tone="sunken">
-  {#snippet actions()}
-    <Button size="sm" variant="ghost" iconOnly icon="close" label="Auswahl aufheben" onclick={onclose} />
-  {/snippet}
+<div class="tx">
+  <p>{transmitter.descriptionDE}</p>
+  {#if transmitter.notes}<p>{transmitter.notes}</p>{/if}
 
   <dl class="details">
     <div class="details__item">
       <dt>Frequenz</dt>
-      <dd class="details__mono">
+      <dd>
         {formatFrequency(transmitter.frequencyHz)}
         {#if transmitter.frequencyHzSecondary}
           <span class="details__secondary">
@@ -41,7 +36,7 @@
       <dd>
         {transmitter.location.name}, {transmitter.location.country}
         {#if transmitter.location.latitude !== undefined && transmitter.location.longitude !== undefined}
-          <span class="details__secondary details__mono">
+          <span class="details__secondary">
             {formatNumber(transmitter.location.latitude, 4)}° N,
             {formatNumber(transmitter.location.longitude, 4)}° E
           </span>
@@ -82,15 +77,6 @@
       </div>
     {/if}
 
-    <div class="details__item">
-      <dt>Status</dt>
-      <dd>
-        <Badge tone={STATUS_CONFIG[transmitter.status].tone} dot>
-          {STATUS_CONFIG[transmitter.status].label}
-        </Badge>
-      </dd>
-    </div>
-
     {#if verified}
       <div class="details__item">
         <dt>Zuletzt geprüft</dt>
@@ -99,25 +85,22 @@
     {/if}
   </dl>
 
-  <p class="details__description">{transmitter.descriptionDE}</p>
+  <p class="source">
+    {#if transmitter.pruefung}<strong>Wert wird geprüft:</strong> {transmitter.pruefung}{/if}
+    {#if transmitter.quelle}Quelle: {transmitter.quelle}{/if}
+  </p>
 
-  {#if transmitter.notes}
-    <p class="details__notes"><strong>Hinweis:</strong> {transmitter.notes}</p>
-  {/if}
-
-  {#if onSelectFrequency}
-    <Button size="sm" variant="primary" icon="arrow-right" onclick={() => onSelectFrequency?.(transmitter.frequencyHz)}>
-      Frequenz übernehmen
-    </Button>
-  {/if}
-</Card>
+  <Button href="/spektrum/?f={Math.round(transmitter.frequencyHz)}" iconEnd="arrow-right" size="sm">
+    Im Spektrum öffnen
+  </Button>
+</div>
 
 <style>
   .details {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
     gap: 0.75rem;
-    margin: 0 0 1rem 0;
+    margin: 0.75rem 0;
   }
 
   .details__item dt {
@@ -134,28 +117,28 @@
     gap: 0.125rem;
   }
 
-  .details__mono {
-    font-family: var(--font-mono);
-  }
-
   .details__secondary {
     font-size: var(--font-size-xs);
     color: var(--color-ink-subtle);
   }
 
-  .details__description {
-    margin: 0 0 0.75rem 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-ink-muted);
-    line-height: var(--line-height-relaxed);
+  .tx {
+    padding-block: 0.25rem 0.75rem;
   }
 
-  .details__notes {
-    margin: 0 0 0.75rem 0;
-    padding: 0.625rem 0.75rem;
-    font-size: var(--font-size-sm);
+  .tx p {
+    max-width: 60rem;
+    margin: 0 0 0.5rem;
     color: var(--color-ink-muted);
-    background: var(--color-elevated);
-    border-radius: var(--radius-control);
+  }
+
+  .tx .source {
+    margin-block: 0 0.75rem;
+    font-size: var(--font-size-xs);
+    color: var(--color-ink-subtle);
+  }
+
+  .source strong {
+    color: var(--color-ink);
   }
 </style>

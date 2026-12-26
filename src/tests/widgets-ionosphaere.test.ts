@@ -1,8 +1,8 @@
 /**
  * Rechenmodell der Tag-Nacht-Ionosphäre (Widget `IonosphereDayNightWidget`).
  *
- * Referenzwerte: foF2 = 9·√N_e (ITU-R P.1239); N_e = 10¹² e⁻/m³ → foF2 = 9 MHz
- * am Tag, 2,5·10¹¹ e⁻/m³ → 4,5 MHz nachts (Davies, Ionospheric Radio).
+ * Referenzwerte: foF2 im Jahresmittel für 49,5° N, 10,5° O bei F10,7 = 100
+ * (Karten zu ITU-R P.1239): 6,9 MHz am Mittag, 3,8 MHz um Mitternacht.
  */
 import { describe, it, expect } from 'vitest';
 import {
@@ -35,17 +35,21 @@ describe('IonosphereDayNightModel: Tagesgang', () => {
   });
 
   it('interpoliert die Elektronendichte zwischen Nacht- und Tageswert', () => {
-    expect(layerDensity('f2-layer', 12)).toBeCloseTo(LAYER_DENSITY['f2-layer'].day, 0);
-    expect(layerDensity('f2-layer', 2)).toBeCloseTo(LAYER_DENSITY['f2-layer'].night, 0);
+    expect(layerDensity('e-layer', 12)).toBeCloseTo(LAYER_DENSITY['e-layer'].day, 0);
+    expect(layerDensity('e-layer', 2)).toBeCloseTo(LAYER_DENSITY['e-layer'].night, 0);
     expect(layerDensity('d-layer', 2)).toBeCloseTo(LAYER_DENSITY['d-layer'].night, 0);
     expect(layerDensity('gibt-es-nicht', 12)).toBe(0);
     // Mittags am dichtesten, nachts am dünnsten
     expect(layerDensity('e-layer', 12)).toBeGreaterThan(layerDensity('e-layer', 20));
   });
 
-  it('liefert foF2 = 9 MHz am Tag und 4,5 MHz nachts', () => {
-    expect(layerCriticalFrequencyMHz('f2-layer', 12)).toBeCloseTo(9, 6);
-    expect(layerCriticalFrequencyMHz('f2-layer', 1)).toBeCloseTo(4.5, 6);
+  it('liefert foF2 = 6,9 MHz am Mittag und 3,8 MHz um Mitternacht', () => {
+    expect(layerCriticalFrequencyMHz('f2-layer', 12)).toBeCloseTo(6.9, 1);
+    expect(layerCriticalFrequencyMHz('f2-layer', 0)).toBeCloseTo(3.85, 1);
+    // Dichte vor Sonnenaufgang: rund ein Viertel des Mittagswerts
+    const ratio = layerDensity('f2-layer', 4.7) / layerDensity('f2-layer', 12);
+    expect(ratio).toBeGreaterThan(0.2);
+    expect(ratio).toBeLessThan(0.3);
     // E-Schicht am Tag: foE rund 3 MHz
     expect(layerCriticalFrequencyMHz('e-layer', 12)).toBeCloseTo(2.985, 2);
   });
@@ -67,10 +71,10 @@ describe('IonosphereDayNightModel: Tagesgang', () => {
   });
 
   it('hebt die MUF mit der Sprungdistanz an (Sekantengesetz)', () => {
-    expect(mufMHz(12, 0)).toBeCloseTo(9, 6);
+    expect(mufMHz(12, 0)).toBeCloseTo(6.9, 1);
     const far = mufMHz(12, 3000);
-    expect(far).toBeGreaterThan(25);
-    expect(far).toBeLessThan(32);
+    expect(far).toBeGreaterThan(21);
+    expect(far).toBeLessThan(24);
     // Nachts sinkt die MUF mit foF2
     expect(mufMHz(2, 3000)).toBeLessThan(far);
   });
@@ -91,6 +95,19 @@ describe('IonosphereDayNightModel: Tagesgang', () => {
     );
     expect(peak.altitudeKm).toBeGreaterThan(250);
     expect(peak.altitudeKm).toBeLessThan(350);
+  });
+
+  it('trifft in der Höhe jedes Schichtmaximums die Dichte der Schicht', () => {
+    const at = (hour: number, km: number) => densityProfile(hour, 450, 451)[km].densityPerM3;
+    for (const layer of layerStates(12)) {
+      expect(at(12, layer.peakKm) / layer.densityPerM3, layer.id).toBeCloseTo(1, 6);
+    }
+    // Früher ragte die Flanke der E-Schicht herein: 30-fach zu dicht
+    expect(at(12, 75)).toBeLessThanOrEqual(1e10);
+    expect(at(2, 75)).toBeLessThan(at(12, 75) / 10);
+    // Nachts keine F1-Schicht: Die Dichte steigt von E bis F2 stetig an
+    expect(at(2, 200)).toBeGreaterThan(at(2, 110));
+    expect(at(2, 200)).toBeLessThan(at(2, 300));
   });
 
   it('nennt sinnvolle Reglergrenzen', () => {

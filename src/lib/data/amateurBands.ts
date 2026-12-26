@@ -345,7 +345,7 @@ export const AMATEUR_BANDS: AmateurBand[] = [
       }
     ],
     notesDE:
-      'Das „Topband" liegt unmittelbar über dem Mittelwellenrundfunk. Verbindungen über ' +
+      'Das „Topband“ liegt unmittelbar über dem Mittelwellenrundfunk. Verbindungen über ' +
       'große Entfernungen gelingen fast nur in der Dunkelheit, weil die D-Schicht am Tag ' +
       'stark dämpft. In Deutschland gelten oberhalb 1850 kHz zeitliche und leistungsbezogene ' +
       'Sonderregelungen.',
@@ -702,7 +702,7 @@ export const AMATEUR_BANDS: AmateurBand[] = [
       { minHz: 51e6, maxHz: 52e6, mode: 'fm', labelDE: 'FM-Simplex und Relaisfunk' }
     ],
     notesDE:
-      'Das „magische Band" liegt genau am Übergang von Kurzwelle zu UKW. Meist nur ' +
+      'Das „magische Band“ liegt genau am Übergang von Kurzwelle zu UKW. Meist nur ' +
       'Nahverkehr, aber im Frühsommer bringt sporadische E-Ausbreitung plötzlich ' +
       'Verbindungen über 1000 bis 2000 km. In Region 1 endet das Band bei 52 MHz, ' +
       'in den Regionen 2 und 3 bei 54 MHz.',

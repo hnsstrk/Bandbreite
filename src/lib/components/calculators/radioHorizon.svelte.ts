@@ -1,5 +1,5 @@
 /**
- * Bereiche, Presets und Zeichenmaße des Radiohorizont-Rechners.
+ * Bereiche und Vorgaben des Radiohorizont-Rechners.
  *
  * Gerechnet wird nicht hier: `horizonDistanceKm`, `losDistanceKm` und
  * `horizonFactor` stehen in `$lib/data/propagation`.
@@ -7,7 +7,7 @@
 
 import { REFRACTION_FACTOR_K, K_FACTOR_MAX, K_FACTOR_MIN } from '$lib/data/propagation';
 import type { ParamSpecs } from '$lib/utils/urlState.svelte';
-import type { PresetChip } from './presetChips.svelte';
+import type { PresetChip } from './presetChipsLogic.svelte';
 
 /** Antennenhöhe: 1 m bis 12 km (Reiseflughöhe), logarithmisch. */
 export const HEIGHT_MIN_M = 1;
@@ -39,24 +39,21 @@ export const HEIGHT_PRESETS: PresetChip[] = [
   { id: 'aircraft', label: 'Flugzeug 10 km', value: 10000, hint: 'Reiseflughöhe' }
 ];
 
-/** Marken des k-Reglers. */
-export const K_FACTOR_TICKS = [
-  { at: K_FACTOR_MIN, label: '1,0 geometrisch' },
-  { at: REFRACTION_FACTOR_K, label: '4/3 Standard' },
-  { at: K_FACTOR_MAX, label: '1,5 Überreichweite' }
+/** Vorgaben des k-Faktors. */
+export const K_FACTOR_PRESETS: PresetChip[] = [
+  { id: 'geometrisch', label: 'geometrisch 1,0', value: K_FACTOR_MIN, hint: 'gerader Strahl' },
+  { id: 'standard', label: 'Standard 4/3', value: REFRACTION_FACTOR_K, hint: 'Standardatmosphäre' },
+  { id: 'super', label: 'Superrefraktion 1,5', value: K_FACTOR_MAX, hint: 'stärker gebrochen' }
 ];
 
 /**
- * Kennzeichnung der Refraktionslage nach ITU-R P.834:
- * k < 1 Subrefraktion, k ≈ 4/3 Standardatmosphäre, k > 4/3 Superrefraktion.
+ * Kennzeichnung der Refraktionslage nach ITU-R P.834: k unter 4/3
+ * Subrefraktion, k ≈ 4/3 Standardatmosphäre, k darüber Superrefraktion.
+ * Ducts entstehen erst bei einem Gradienten unter −157 N/km (P.834-9, 7), also
+ * weit außerhalb des Reglers: k = 1,5 entspricht rund −52 N/km.
  */
 export function refractionLabel(kFactor: number): string {
-  if (kFactor < 1.15) return 'Subrefraktion — der Horizont rückt näher';
-  if (kFactor < 1.45) return 'Standardatmosphäre — 4/3-Erde-Modell';
-  return 'Superrefraktion — Überreichweiten bis hin zum Ducting';
-}
-
-/** Höchste Höhe, die die Skizze maßstäblich fassen muss (in km). */
-export function sketchAltitudeKm(height1M: number, height2M: number): number {
-  return Math.max(height1M, height2M) / 1000;
+  if (kFactor < 1.15) return 'Subrefraktion: Der Horizont rückt näher';
+  if (kFactor < 1.45) return 'Standardatmosphäre: 4/3 des Erdradius';
+  return 'Superrefraktion: Der Horizont rückt weiter weg';
 }

@@ -7,8 +7,11 @@
  *
  * Quellen der Formeln:
  * - Carson-Regel und Modulationsindex: ITU-R SM.328
- * - Besselreihe des frequenzmodulierten Signals: Abramowitz/Stegun 9.1.10
- * - Gray-Codierung und Symbolabbildung: ITU-T V.29 sowie 3GPP TS 36.211
+ * - Besselfunktionen des frequenzmodulierten Signals: NIST Digital Library of
+ *   Mathematical Functions, 10.6.1 (Rekursion), 10.12.4 (Normierung) und
+ *   10.74(iv) (warum rückwärts gerechnet wird)
+ * - Symbolabbildung von QPSK, 16-QAM und 64-QAM: 3GPP TS 36.211 V10.0.0,
+ *   Tab. 7.1.2-1, 7.1.3-1 und 7.1.4-1
  */
 
 import { safeDivide, safeLog } from './handlers';
@@ -24,14 +27,13 @@ export const TWO_PI = 2 * Math.PI;
 /** Grenzwert, unterhalb dessen eine Amplitude als Null gilt. */
 export const AMPLITUDE_EPSILON = 1e-6;
 
-/** Höchster Modulationsindex, für den die Besselreihe noch ausgewertet wird. */
-export const BESSEL_MAX_INDEX = 20;
-
-/** Höchste Ordnung der ausgewerteten Seitenbandpaare. */
-export const BESSEL_MAX_ORDER = 24;
-
-/** Zahl der Reihenglieder der Besselnäherung. */
-const BESSEL_TERMS = 40;
+/** Startwert der Bessel-Rekursion; er kürzt sich in der Normierung heraus. */
+const BESSEL_START_VALUE = 1e-30;
+/** Ab diesem Betrag wird die Bessel-Rekursion zurückskaliert (Überlaufschutz). */
+const BESSEL_RESCALE_LIMIT = 1e100;
+/** Auslauf der Besselfunktionen oberhalb von n = x: Faktor vor x^(1/3) und Sockel. */
+const BESSEL_TAIL_FACTOR = 8;
+const BESSEL_TAIL_MIN = 16;
 
 /** Amplitudenschwelle, ab der eine Spektrallinie gezeichnet wird. */
 export const SPECTRUM_LINE_THRESHOLD = 0.01;
@@ -219,33 +221,62 @@ export function amSidebandPowerRatio(depth: number): number {
 // ============================================================================
 
 /**
- * Besselfunktion erster Gattung, Ordnung n, über die Potenzreihe.
+ * Besselfunktionen erster Gattung J₀(x) … J_N(x) für x ≥ 0.
  *
- * Für Argumente über {@link BESSEL_MAX_INDEX} liefert die Reihe wegen
- * Auslöschung keine brauchbaren Werte mehr; dort ist die Carson-Bandbreite
- * die passende Darstellung.
+ * Rückwärtsrekursion J_{n−1} = (2n/x)·J_n − J_{n+1} ab einer Ordnung weit
+ * oberhalb von x, normiert mit 1 = J₀ + 2·(J₂ + J₄ + …). Anders als die
+ * Potenzreihe verliert sie bei großen Argumenten keine Stellen durch
+ * Auslöschung (NIST DLMF 10.6.1, 10.12.4 und 10.74(iv)).
  *
- * @param order Ordnung n (n ≥ 0)
+ * @param maxOrder höchste Ordnung N
+ * @param argument Argument x ≥ 0
+ */
+export function besselSeries(maxOrder: number, argument: number): number[] {
+  const values: number[] = new Array(maxOrder + 1).fill(0);
+  if (argument === 0) {
+    values[0] = 1;
+    return values;
+  }
+  // Gerade Startordnung oberhalb von N und x, damit der Startfehler abklingt.
+  const start = 2 * Math.ceil((besselCutoffOrder(Math.max(maxOrder, argument)) + 1) / 2);
+  let above = 0;
+  let current = BESSEL_START_VALUE;
+  let evenSum = 0;
+  for (let n = start; n >= 0; n -= 1) {
+    if (n <= maxOrder) values[n] = current;
+    evenSum += n === 0 ? current : n % 2 === 0 ? 2 * current : 0;
+    const below = ((2 * n) / argument) * current - above;
+    above = current;
+    current = below;
+    if (Math.abs(current) > BESSEL_RESCALE_LIMIT) {
+      above /= BESSEL_RESCALE_LIMIT;
+      current /= BESSEL_RESCALE_LIMIT;
+      evenSum /= BESSEL_RESCALE_LIMIT;
+      for (let k = n; k <= maxOrder; k += 1) values[k] /= BESSEL_RESCALE_LIMIT;
+    }
+  }
+  return values.map((value) => value / evenSum);
+}
+
+/**
+ * Ordnung, oberhalb derer J_n(x) vernachlässigbar klein ist. J_n fällt jenseits
+ * von n = x auf einer Breite ab, die mit x^(1/3) wächst.
+ */
+function besselCutoffOrder(argument: number): number {
+  return Math.ceil(argument + BESSEL_TAIL_FACTOR * Math.cbrt(argument) + BESSEL_TAIL_MIN);
+}
+
+/**
+ * Besselfunktion erster Gattung, Ordnung n.
+ *
+ * @param order Ordnung n; ausgewertet wird |n|, die Widgets nutzen nur Beträge
  * @param argument Argument x
  */
 export function besselJ(order: number, argument: number): number {
   const n = Math.abs(Math.round(order));
-  const x = argument;
-  if (x === 0) return n === 0 ? 1 : 0;
-
-  const half = x / 2;
-  let factorial = 1;
-  for (let k = 2; k <= n; k += 1) factorial *= k;
-
-  let term = Math.pow(half, n) / factorial;
-  let sum = term;
-  for (let k = 0; k < BESSEL_TERMS; k += 1) {
-    term = (-term * half * half) / ((k + 1) * (n + k + 1));
-    sum += term;
-    if (Math.abs(term) < 1e-15) break;
-  }
-  // J_-n(x) = (-1)^n J_n(x); die Widgets werten nur Beträge aus.
-  return sum;
+  const value = besselSeries(n, Math.abs(argument))[n];
+  // J_n(−x) = (−1)ⁿ · J_n(x)
+  return argument < 0 && n % 2 === 1 ? -value : value;
 }
 
 export interface SpectrumLine {
@@ -261,11 +292,17 @@ export interface SpectrumLine {
  * Vereinfachtes Linienspektrum des modulierten Signals.
  *
  * AM und ASK behalten den Träger, DSB-artige Verfahren (BPSK) nicht.
+ * ASK und BPSK zeigen die Bitfolge 1-0-1-0 aus {@link messageSample}: Ein Symbol
+ * dauert T = 1/f_m, die Folge wiederholt sich nach 2T. Ihre Grundfrequenz ist
+ * deshalb f_m/2, und die Linien liegen bei ungeraden Vielfachen davon. Bei ±f_m
+ * hat das Spektrum zufälliger Rechteckdaten seine erste Nullstelle.
  * Für FM und PM liefert die Besselreihe die Seitenbandpaare; FSK wird als
  * Paar zweier Träger im Abstand des Hubs dargestellt.
  */
 export function spectrumLines(kind: ModulationKind, params: WaveformParams): SpectrumLine[] {
   const fm = params.messageHz;
+  /** Grundfrequenz der Bitfolge 1-0-1-0: halbe Symbolrate. */
+  const patternHz = fm / 2;
   switch (kind) {
     case 'am': {
       const side = params.amDepth / 2;
@@ -282,8 +319,8 @@ export function spectrumLines(kind: ModulationKind, params: WaveformParams): Spe
       const lines: SpectrumLine[] = [{ offsetHz: 0, amplitude: 0.5, label: 'Träger' }];
       for (let n = 1; n <= SQUARE_HARMONICS * 2; n += 2) {
         const amplitude = Math.abs(safeDivide(1, Math.PI * n, 0));
-        lines.push({ offsetHz: -n * fm, amplitude, label: `${n}. Seitenlinie unten` });
-        lines.push({ offsetHz: n * fm, amplitude, label: `${n}. Seitenlinie oben` });
+        lines.push({ offsetHz: -n * patternHz, amplitude, label: `${n}. Seitenlinie unten` });
+        lines.push({ offsetHz: n * patternHz, amplitude, label: `${n}. Seitenlinie oben` });
       }
       return lines.sort((a, b) => a.offsetHz - b.offsetHz);
     }
@@ -291,8 +328,8 @@ export function spectrumLines(kind: ModulationKind, params: WaveformParams): Spe
       const lines: SpectrumLine[] = [];
       for (let n = 1; n <= SQUARE_HARMONICS * 2; n += 2) {
         const amplitude = Math.abs(safeDivide(2, Math.PI * n, 0));
-        lines.push({ offsetHz: -n * fm, amplitude, label: `${n}. Seitenlinie unten` });
-        lines.push({ offsetHz: n * fm, amplitude, label: `${n}. Seitenlinie oben` });
+        lines.push({ offsetHz: -n * patternHz, amplitude, label: `${n}. Seitenlinie unten` });
+        lines.push({ offsetHz: n * patternHz, amplitude, label: `${n}. Seitenlinie oben` });
       }
       return lines.sort((a, b) => a.offsetHz - b.offsetHz);
     }
@@ -306,12 +343,12 @@ export function spectrumLines(kind: ModulationKind, params: WaveformParams): Spe
     default: {
       const beta =
         kind === 'pm' ? params.phaseDeviationRad : fmModulationIndex(params.deviationHz, fm);
-      const limited = Math.min(beta, BESSEL_MAX_INDEX);
+      const bessel = besselSeries(besselCutoffOrder(beta), beta);
       const lines: SpectrumLine[] = [
-        { offsetHz: 0, amplitude: Math.abs(besselJ(0, limited)), label: 'Träger' }
+        { offsetHz: 0, amplitude: Math.abs(bessel[0]), label: 'Träger' }
       ];
-      for (let n = 1; n <= BESSEL_MAX_ORDER; n += 1) {
-        const amplitude = Math.abs(besselJ(n, limited));
+      for (let n = 1; n < bessel.length; n += 1) {
+        const amplitude = Math.abs(bessel[n]);
         if (amplitude < SPECTRUM_LINE_THRESHOLD) continue;
         lines.push({ offsetHz: -n * fm, amplitude, label: `Seitenband −${n}` });
         lines.push({ offsetHz: n * fm, amplitude, label: `Seitenband +${n}` });
@@ -324,8 +361,9 @@ export function spectrumLines(kind: ModulationKind, params: WaveformParams): Spe
 /**
  * Belegte Bandbreite des Signals in Hertz.
  *
- * AM, ASK und BPSK belegen die doppelte Nachrichten- bzw. Symbolrate,
- * FM, PM und FSK folgen der Carson-Regel B = 2 · (Δf + f_max).
+ * AM belegt die doppelte Nachrichtenfrequenz. Bei ASK und BPSK ist es die
+ * doppelte Symbolrate, gemessen von Nullstelle zu Nullstelle des Spektrums
+ * zufälliger Rechteckdaten. FM, PM und FSK folgen der Carson-Regel B = 2 · (Δf + f_max).
  */
 export function occupiedBandwidthHz(kind: ModulationKind, params: WaveformParams): number {
   switch (kind) {
@@ -356,7 +394,7 @@ export function amplitudeToDb(amplitude: number, floorDb: number = SPECTRUM_FLOO
 export type ConstellationScheme = 'bpsk' | 'qpsk' | 'psk8' | 'qam16' | 'qam64';
 
 export interface ConstellationPoint {
-  /** Symbolnummer vor der Gray-Codierung */
+  /** laufende Nummer des Punktes */
   index: number;
   /** Inphase-Komponente, mittlere Symbolleistung auf 1 normiert */
   i: number;
@@ -391,18 +429,38 @@ export function schemeBitsPerSymbol(scheme: ConstellationScheme): number {
 }
 
 /**
+ * Bits einer Achse zu einer Rasterstufe ±1, ±3, … nach 3GPP TS 36.211, Kap. 7.1.
+ *
+ * Das erste Bit trägt das Vorzeichen. Jedes weitere sagt, auf welcher Seite der
+ * Mitte des verbliebenen Bereichs der Betrag liegt. So unterscheiden sich
+ * benachbarte Stufen in genau einem Bit (Gray-Codierung).
+ */
+function axisBits(level: number, count: number): number[] {
+  const bits: number[] = [];
+  let rest = level;
+  for (let position = count - 1; position >= 0; position -= 1) {
+    bits.push(rest < 0 ? 1 : 0);
+    rest = 2 ** position - Math.abs(rest);
+  }
+  return bits;
+}
+
+/**
  * Punkte des Konstellationsdiagramms mit Gray-codierten Bitmustern.
  *
- * PSK-Verfahren liegen auf dem Einheitskreis, QAM auf einem quadratischen
- * Raster. Beide werden auf die mittlere Symbolleistung 1 normiert, damit der
+ * BPSK und 8-PSK liegen auf dem Einheitskreis, QAM auf einem quadratischen
+ * Raster. QPSK ist das Raster mit zwei Stufen je Achse: Das erste Bit bestimmt I,
+ * das zweite Q, die Punkte liegen bei 45°, 135°, 225° und 315°. Die Bitmuster von
+ * QPSK und QAM folgen 3GPP TS 36.211. BPSK liegt hier auf der reellen Achse; die
+ * Norm dreht es um 45°. Beide Gruppen werden auf die mittlere Symbolleistung 1 normiert, damit der
  * Rausch-Regler für alle Verfahren dieselbe Bedeutung hat.
  */
 export function constellationPoints(scheme: ConstellationScheme): ConstellationPoint[] {
   const states = SCHEME_STATES[scheme];
   const bits = schemeBitsPerSymbol(scheme);
-  const isQam = scheme === 'qam16' || scheme === 'qam64';
+  const isGrid = scheme === 'qpsk' || scheme === 'qam16' || scheme === 'qam64';
 
-  if (!isQam) {
+  if (!isGrid) {
     const points: ConstellationPoint[] = [];
     for (let index = 0; index < states; index += 1) {
       const angle = safeDivide(TWO_PI * index, states, 0);
@@ -426,11 +484,16 @@ export function constellationPoints(scheme: ConstellationScheme): ConstellationP
   for (let qIndex = 0; qIndex < levels; qIndex += 1) {
     for (let iIndex = 0; iIndex < levels; iIndex += 1) {
       const index = qIndex * levels + iIndex;
+      const iLevel = 2 * iIndex - (levels - 1);
+      const qLevel = levels - 1 - 2 * qIndex;
+      const iBits = axisBits(iLevel, halfBits);
+      const qBits = axisBits(qLevel, halfBits);
       points.push({
         index,
-        i: (2 * iIndex - (levels - 1)) * scale,
-        q: (levels - 1 - 2 * qIndex) * scale,
-        bits: toBitString(grayEncode(iIndex), halfBits) + toBitString(grayEncode(qIndex), halfBits)
+        i: iLevel * scale,
+        q: qLevel * scale,
+        // Die Norm verschränkt die Bits: gerade Stellen für I, ungerade für Q.
+        bits: iBits.map((bit, position) => `${bit}${qBits[position]}`).join('')
       });
     }
   }

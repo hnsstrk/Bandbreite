@@ -1,141 +1,184 @@
 <script lang="ts">
-  /** Tabelle der Bänder eines Bandsystems. */
-  import { getPropagationModeDescriptionDE, type FrequencyBandDetail } from '$lib/data/frequencyBands';
-  import Icon from '$lib/components/ui/Icon.svelte';
-  import { PROPAGATION_CONFIG, bandRange } from './bandCategories.svelte';
+  /**
+   * Tabelle der Bänder eines Bandsystems. Ein Klick auf den Namen öffnet die
+   * Einzelheiten unter der Zeile.
+   */
+  import type { FrequencyBandDetail } from '$lib/data/frequencyBands';
+  import BandDetails from './BandDetails.svelte';
+  import { PROPAGATION_LABELS, bandCenterHz, bandRange } from './bandCategories.svelte';
 
   interface Props {
     bands: FrequencyBandDetail[];
+    /** Kennungen der Bänder, die die gesuchte Frequenz enthalten */
+    matches: Set<string>;
     selectedId: string | null;
     onselect: (id: string | null) => void;
   }
 
-  let { bands, selectedId, onselect }: Props = $props();
-
-  /** So viele Anwendungen passen in die Übersichtszeile. */
-  const APPLICATION_PREVIEW = 2;
-
-  function handleRowClick(band: FrequencyBandDetail) {
-    onselect(selectedId === band.id ? null : band.id);
-  }
+  let { bands, matches, selectedId, onselect }: Props = $props();
 </script>
 
-<div class="table-scroll">
-  <table class="bands">
-    <caption class="sr-only">Bänder des gewählten Systems</caption>
-    <thead>
-      <tr>
-        <th scope="col">Band</th>
-        <th scope="col">Frequenzbereich</th>
-        <th scope="col">Wellenlänge</th>
-        <th scope="col">Ausbreitung</th>
-        <th scope="col">Anwendungen</th>
+<table>
+  <caption class="sr-only">Bänder des gewählten Systems</caption>
+  <thead>
+    <tr>
+      <th scope="col">Band</th>
+      <th scope="col">Frequenzbereich</th>
+      <th scope="col">Wellenlänge</th>
+      <th scope="col">Ausbreitung</th>
+      <th scope="col">Anwendungen</th>
+      <th scope="col"><span class="sr-only">Spektrum</span></th>
+    </tr>
+  </thead>
+  <tbody>
+    {#each bands as band (band.id)}
+      {@const open = selectedId === band.id}
+      <tr class="row" class:open class:match={matches.has(band.id)}>
+        <th scope="row">
+          <button type="button" aria-expanded={open} onclick={() => onselect(open ? null : band.id)}>
+            {band.nameDE}
+          </button>
+          {#if matches.has(band.id)}<span class="sr-only">enthält die gesuchte Frequenz</span>{/if}
+        </th>
+        <td class="number">{bandRange(band)}</td>
+        <td class="number">{band.wavelength.replace(' - ', '–')}</td>
+        <td>{PROPAGATION_LABELS[band.propagationMode]}</td>
+        <td>{band.applicationsDE.join(', ')}</td>
+        <td class="link">
+          <a href="/spektrum/?f={bandCenterHz(band)}" aria-label="{band.nameDE} im Spektrum zeigen">Spektrum</a>
+        </td>
       </tr>
-    </thead>
-    <tbody>
-      {#each bands as band (band.id)}
-        {@const config = PROPAGATION_CONFIG[band.propagationMode]}
-        <tr class:is-selected={selectedId === band.id}>
-          <th scope="row">
-            <button
-              type="button"
-              class="bands__button"
-              aria-pressed={selectedId === band.id}
-              onclick={() => handleRowClick(band)}
-            >
-              <span class="bands__dot" style="background-color: {band.color}" aria-hidden="true"></span>
-              {band.nameDE}
-            </button>
-          </th>
-          <td class="bands__mono">{bandRange(band)}</td>
-          <td class="bands__mono">{band.wavelength}</td>
-          <td>
-            <span class="bands__mode" style="--mode-color: {config.token}">
-              <Icon name={config.icon} size={14} />
-              {config.short}
-              <span class="sr-only">
-                {getPropagationModeDescriptionDE(band.propagationMode)}
-              </span>
-            </span>
-          </td>
-          <td>
-            {band.applicationsDE.slice(0, APPLICATION_PREVIEW).join(', ')}
-            {#if band.applicationsDE.length > APPLICATION_PREVIEW}
-              <span class="bands__more">
-                und {band.applicationsDE.length - APPLICATION_PREVIEW} weitere
-              </span>
-            {/if}
-          </td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-</div>
+      {#if open}
+        <tr class="details"><td colspan="6"><BandDetails {band} /></td></tr>
+      {/if}
+    {/each}
+  </tbody>
+</table>
 
 <style>
-  .bands {
+  table {
     width: 100%;
     border-collapse: collapse;
     font-size: var(--font-size-sm);
+    line-height: 1.25rem;
   }
 
-  .bands th,
-  .bands td {
-    padding: 0.25rem 0.5rem 0.25rem 0;
+  th,
+  td {
+    padding: 0.375rem 1rem 0.375rem 0;
     text-align: left;
     vertical-align: top;
+    color: var(--color-ink-muted);
     border-bottom: 1px solid var(--color-line-subtle);
   }
 
-  .bands thead th {
-    color: var(--color-ink-muted);
-    font-weight: var(--font-weight-medium);
-    white-space: nowrap;
-  }
-
-  .bands tbody tr.is-selected {
-    background: var(--color-info-soft);
-  }
-
-  .bands__button {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    background: none;
-    border: none;
-    padding: 0;
-    cursor: pointer;
-    font: inherit;
+  thead th {
+    border-bottom-color: var(--color-line-head);
+    font-size: var(--font-size-xs);
     font-weight: var(--font-weight-semibold);
+    color: var(--color-ink-subtle);
+  }
+
+  .number {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .row > .number:nth-child(2) {
     color: var(--color-ink);
   }
 
-  .bands__button:hover {
+  .link {
+    padding-right: 0;
+    text-align: right;
+  }
+
+  .link a {
     color: var(--color-brand);
+    text-decoration: underline;
+    text-underline-offset: 2px;
   }
 
-  .bands__dot {
-    width: 0.625rem;
-    height: 0.625rem;
-    border-radius: var(--radius-pill);
-    flex: none;
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    text-align: left;
+    color: var(--color-brand);
+    cursor: pointer;
   }
 
-  .bands__mono {
-    font-family: var(--font-mono);
-    color: var(--color-ink-muted);
-    white-space: nowrap;
+  button:hover {
+    text-decoration: underline;
   }
 
-  .bands__mode {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    color: var(--mode-color);
-    white-space: nowrap;
+  /* Orange markiert überall den eingestellten Wert: hier die gesuchte Frequenz */
+  .match > th {
+    box-shadow: inset 3px 0 0 var(--color-marker);
+    padding-left: 0.625rem;
   }
 
-  .bands__more {
-    color: var(--color-ink-subtle);
+  .open > :is(th, td) {
+    border-bottom-color: transparent;
+    background-color: var(--color-brand-soft);
+  }
+
+  .open button {
+    color: var(--color-ink);
+  }
+
+  /* Schmal: je Band ein kurzer Block statt einer rollenden Tabelle */
+  @media (max-width: 1023px) {
+    thead {
+      display: none;
+    }
+
+    table,
+    tbody,
+    .details,
+    .details td {
+      display: block;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.125rem 0.75rem;
+      padding-block: 0.5rem;
+      border-bottom: 1px solid var(--color-line-subtle);
+    }
+
+    .row > :is(th, td) {
+      padding-block: 0;
+      padding-right: 0;
+      border: 0;
+      background: none;
+    }
+
+    .row > .number {
+      text-align: right;
+    }
+
+    .row > td:nth-child(3) {
+      grid-area: 2 / 2;
+    }
+
+    .row > td:nth-child(4) {
+      grid-area: 2 / 1;
+    }
+
+    .row > td:nth-child(5) {
+      grid-area: 3 / 1;
+    }
+
+    .row > td:nth-child(6) {
+      grid-area: 3 / 2;
+    }
+
+    .row.open {
+      background-color: var(--color-brand-soft);
+    }
   }
 </style>

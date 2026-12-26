@@ -5,12 +5,14 @@ import {
   beamwidthFromGainDeg,
   dbiToDbd,
   effectiveApertureM2,
+  farFieldCondition,
   farFieldDistanceM,
   fieldToDb,
   frontToBackRatioDb,
   gainDbiFromLinear,
   gainLinearFromDbi,
   gaussianMainLobe,
+  gratingLobeSpacingWavelengths,
   halfPowerBeamwidthDeg,
   halfWaveDipolePattern,
   isotropicPattern,
@@ -55,9 +57,29 @@ describe('Grundumrechnungen', () => {
     expect(effectiveApertureM2(0, lambda)).toBeCloseTo((lambda * lambda) / (4 * Math.PI), 12);
   });
 
-  it('berechnet den Fernfeldbeginn nach 2·D²/λ', () => {
+  it('berechnet den Fernfeldbeginn großer Antennen nach 2·D²/λ', () => {
     expect(farFieldDistanceM(1, 0.03)).toBeCloseTo(66.667, 3);
     expect(farFieldDistanceM(1, 0)).toBe(0);
+    expect(farFieldCondition(1, 0.03)).toBe('phase');
+  });
+
+  it('verlangt bei Antennen unter einer Wellenlänge zwei Wellenlängen Abstand', () => {
+    // Nikolova, Lecture 3, Gl. (3.55). D = 1,2 m bei λ = 3 m: 2·D²/λ gäbe nur 0,96 m.
+    expect(farFieldDistanceM(1.2, 3)).toBeCloseTo(6, 12);
+    expect(farFieldCondition(1.2, 3)).toBe('wellenlaenge');
+    // Der Übergang bei D = λ ist stetig, und alle drei Bedingungen sind erfüllt.
+    expect(farFieldDistanceM(2.999, 3)).toBeCloseTo(farFieldDistanceM(3.001, 3), 1);
+    for (const [d, lambda] of [
+      [0.01, 3],
+      [2, 3],
+      [3, 3],
+      [10, 3]
+    ]) {
+      const r = farFieldDistanceM(d, lambda);
+      expect(r).toBeGreaterThanOrEqual((2 * d * d) / lambda);
+      expect(r).toBeGreaterThanOrEqual(2 * lambda);
+      expect(r).toBeGreaterThanOrEqual(2 * d);
+    }
   });
 });
 
@@ -83,8 +105,17 @@ describe('Richtdiagramme', () => {
 
   it('liefert für den Halbwellendipol rund 78° Halbwertsbreite', () => {
     const samples = samplePattern({ type: 'dipol' }, 0.5);
-    expect(halfPowerBeamwidthDeg(samples)).toBeGreaterThan(76);
-    expect(halfPowerBeamwidthDeg(samples)).toBeLessThan(80);
+    // Hum, University of Toronto, ECE422: 78°. Unabhängig von der Schrittweite.
+    expect(halfPowerBeamwidthDeg(samples)).toBeCloseTo(78.08, 1);
+    expect(halfPowerBeamwidthDeg(samplePattern({ type: 'dipol' }, 2))).toBeCloseTo(78.08, 1);
+  });
+
+  it('misst auch eine Keule, die schmaler ist als zwei Abtastschritte', () => {
+    // 50 dBi: θ = √(41253/10⁵) = 0,642°
+    const beamwidthDeg = beamwidthFromGainDeg(50);
+    expect(beamwidthDeg).toBeCloseTo(0.642, 3);
+    const samples = samplePattern({ type: 'parabol', beamwidthDeg }, 0.5);
+    expect(halfPowerBeamwidthDeg(samples)).toBeCloseTo(beamwidthDeg, 3);
   });
 
   it('hält bei der Gaußkeule die vorgegebene Halbwertsbreite ein', () => {
@@ -125,6 +156,28 @@ describe('Gruppenantenne', () => {
       0.5
     );
     expect(mainLobeAngleDeg(samples)).toBeCloseTo(90, 6);
+  });
+
+  it('hat erst ab d = λ/(1 + |cos θ₀|) eine zweite volle Hauptkeule', () => {
+    expect(gratingLobeSpacingWavelengths(90)).toBeCloseTo(1, 12);
+    expect(gratingLobeSpacingWavelengths(60)).toBeCloseTo(2 / 3, 12);
+    expect(gratingLobeSpacingWavelengths(0)).toBeCloseTo(0.5, 12);
+    /** Größter Gruppenfaktor außerhalb der Hauptkeule (±30° um θ₀, N = 16) */
+    const strongestElsewhere = (spacing: number, steerDeg: number) => {
+      const beta = steeringPhaseRad(spacing, steerDeg);
+      let best = 0;
+      for (let angle = 0; angle <= 180; angle += 0.05) {
+        if (Math.abs(angle - steerDeg) < 30) continue;
+        best = Math.max(best, arrayFactor(16, spacing, beta, deg(angle)));
+      }
+      return best;
+    };
+    for (const steerDeg of [90, 60, 45]) {
+      const limit = gratingLobeSpacingWavelengths(steerDeg);
+      expect(strongestElsewhere(limit * 1.01, steerDeg)).toBeGreaterThan(0.999);
+      // Mit dem Faktor (N−1)/N aus Gl. (13.31) bleibt auch die Flanke draußen.
+      expect(strongestElsewhere((limit * 15) / 16, steerDeg)).toBeLessThan(0.3);
+    }
   });
 
   it('erzeugt bei einem Element keinen Richteffekt', () => {

@@ -81,34 +81,18 @@
 {/if}
 
 <style>
-  /* Nur eine linke 2-px-Linie in der Semantikfarbe — keine Fläche. */
+  /* Nur eine linke 2-px-Linie, keine Fläche. Farbe trägt allein die Warnung. */
   .ui-callout {
     display: block;
-    border: 0;
-    border-left: 2px solid var(--callout-line);
-    border-radius: 0;
-    background-color: transparent;
+    border-left: 2px solid var(--callout-line, var(--color-line-strong));
     color: var(--color-ink-muted);
-    padding: 0.5rem 0.75rem;
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-normal);
-  }
-
-  .ui-callout--info {
-    --callout-line: var(--color-info);
+    padding: 0.125rem 0 0.125rem 0.875rem;
+    font-size: var(--font-size-base);
+    line-height: 1.5rem;
   }
 
   .ui-callout--warning {
     --callout-line: var(--color-warning);
-  }
-
-  .ui-callout--tip {
-    --callout-line: var(--color-success);
-  }
-
-  .ui-callout--formula {
-    --callout-line: var(--color-line-strong);
-    font-family: var(--font-mono);
   }
 
   .ui-callout__head,
@@ -141,7 +125,7 @@
 
   .ui-callout__head:not(:empty) + .ui-callout__body,
   .ui-callout__summary + .ui-callout__body {
-    margin-top: 0.25rem;
+    margin-top: 0.125rem;
   }
 
   .ui-callout__body :global(p) {
@@ -159,7 +143,8 @@
 
   .ui-callout__source {
     margin-top: 0.5rem;
-    font-size: var(--font-size-xs);
-    opacity: 0.8;
+    font-size: var(--font-size-sm);
+    line-height: 1.125rem;
+    color: var(--color-ink-subtle);
   }
 </style>

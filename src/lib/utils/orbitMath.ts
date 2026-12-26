@@ -238,6 +238,37 @@ export function maxDopplerShift(frequencyHz: number, altitudeM: number): number 
   return frequencyHz * safeDivide(v, SPEED_OF_LIGHT, NaN);
 }
 
+/** Zulässige Abweichung der Umlaufzeit vom Sterntag, bis zu der eine Bahn als geostationär gilt. */
+const GEOSTATIONARY_PERIOD_TOLERANCE = 0.01;
+
+/**
+ * Hat die Bahn die Höhe eines geostationären Satelliten? Dann läuft er mit der
+ * Erddrehung mit und steht von der Erde aus still.
+ *
+ * Annahme: Die Bahn liegt über dem Äquator und führt nach Osten.
+ */
+export function isGeostationaryAltitude(altitudeM: number): boolean {
+  const deviation = safeDivide(orbitalPeriod(altitudeM), SIDEREAL_DAY_S, NaN) - 1;
+  return Math.abs(deviation) <= GEOSTATIONARY_PERIOD_TOLERANCE;
+}
+
+/**
+ * Dopplerverschiebung in Hz beim Auf- oder Untergang: Δf = f · v · (R/r) / c.
+ *
+ * Am Horizont steht die Sichtlinie senkrecht auf dem Erdradius. Von der
+ * Bahngeschwindigkeit zeigt dann der Anteil R/r in Richtung Erdfunkstelle; das
+ * ist der größte Wert eines Überflugs. Auf geostationärer Höhe ist er 0.
+ *
+ * Annahme: Überflug durch den Zenit. Die Erddrehung ist sonst vernachlässigt.
+ */
+export function horizonDopplerShift(frequencyHz: number, altitudeM: number): number {
+  if (isGeostationaryAltitude(altitudeM)) return 0;
+  return (
+    maxDopplerShift(frequencyHz, altitudeM) *
+    safeDivide(EARTH_RADIUS_EQUATORIAL, orbitRadius(altitudeM), NaN)
+  );
+}
+
 /**
  * Antennengüte G/T in dB/K aus Gewinn und Systemrauschtemperatur.
  * Kennzahl jeder Empfangsstation im Satellitenfunk.

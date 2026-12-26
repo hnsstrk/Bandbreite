@@ -13,7 +13,7 @@
  * Frequenz-Preset für Quick-Buttons in Calculatorn/Convertern
  */
 export interface FrequencyPreset {
-  /** Anzeigelabel (z.B. "2.4 GHz") */
+  /** Anzeigelabel (z.B. "2,4 GHz") */
   label: string;
   /** Frequenz in Hertz */
   hz: number;
@@ -74,7 +74,7 @@ export interface LinkBudgetPreset {
  * Ausgewählt für häufige Anwendungsfälle
  */
 export const FREQUENCY_CONVERTER_PRESETS: FrequencyPreset[] = [
-  { label: '2.4 GHz', hz: 2.4e9, description: 'WLAN/Bluetooth', descriptionDE: 'WLAN/Bluetooth' },
+  { label: '2,4 GHz', hz: 2.4e9, description: 'WLAN/Bluetooth', descriptionDE: 'WLAN/Bluetooth' },
   { label: '5 GHz', hz: 5e9, description: 'WiFi 5', descriptionDE: 'WLAN 5' },
   { label: '28 GHz', hz: 28e9, description: '5G mmWave', descriptionDE: '5G mmWave' },
   { label: '77 GHz', hz: 77e9, description: 'Automotive Radar', descriptionDE: 'Kfz-Radar' }
@@ -92,9 +92,9 @@ export const FSPL_FREQUENCY_PRESETS: FrequencyPreset[] = [
   { label: '433 MHz', hz: 433e6, description: 'ISM/LoRa', descriptionDE: 'ISM/LoRa' },
   { label: '868 MHz', hz: 868e6, description: 'LoRa EU', descriptionDE: 'LoRa EU' },
   { label: '915 MHz', hz: 915e6, description: 'LoRa US', descriptionDE: 'LoRa US' },
-  { label: '2.4 GHz', hz: 2.4e9, description: 'WLAN/BT', descriptionDE: 'WLAN/BT' },
+  { label: '2,4 GHz', hz: 2.4e9, description: 'WLAN/BT', descriptionDE: 'WLAN/BT' },
   { label: '5 GHz', hz: 5e9, description: 'WiFi 5', descriptionDE: 'WLAN 5' },
-  { label: '5.8 GHz', hz: 5.8e9, description: 'FPV/ISM', descriptionDE: 'FPV/ISM' },
+  { label: '5,8 GHz', hz: 5.8e9, description: 'FPV/ISM', descriptionDE: 'FPV/ISM' },
   { label: '28 GHz', hz: 28e9, description: '5G mmWave', descriptionDE: '5G mmWave' },
   { label: '60 GHz', hz: 60e9, description: 'WiGig', descriptionDE: 'WiGig' },
   { label: '77 GHz', hz: 77e9, description: 'Automotive Radar', descriptionDE: 'Kfz-Radar' }
@@ -106,7 +106,7 @@ export const FSPL_FREQUENCY_PRESETS: FrequencyPreset[] = [
 export const FSPL_CHART_FREQUENCIES: ChartFrequency[] = [
   { hz: 433e6, label: '433 MHz', color: '#22c55e' },
   { hz: 868e6, label: '868 MHz', color: '#84cc16' },
-  { hz: 2.4e9, label: '2.4 GHz', color: '#3b82f6' },
+  { hz: 2.4e9, label: '2,4 GHz', color: '#3b82f6' },
   { hz: 5e9, label: '5 GHz', color: '#8b5cf6' },
   { hz: 28e9, label: '28 GHz', color: '#f97316' },
   { hz: 60e9, label: '60 GHz', color: '#ef4444' }
@@ -127,11 +127,15 @@ export const DISTANCE_PRESETS_METERS = [10, 50, 100, 500, 1000, 5000, 10000] as 
 
 /**
  * Vordefinierte Link-Budget-Szenarien
+ *
+ * Bei 2,4 GHz sind in der EU höchstens 100 mW EIRP (20 dBm) erlaubt:
+ * Durchführungsbeschluss (EU) 2025/105, Anhang. Die Sendeleistung ist deshalb so
+ * gewählt, dass Leistung plus Antennengewinn minus Kabel 20 dBm ergeben.
  */
 export const LINK_BUDGET_PRESETS: LinkBudgetPreset[] = [
   {
     name: 'WLAN Indoor',
-    txPower: 20,
+    txPower: 18.5,
     txGain: 2,
     txLoss: 0.5,
     distance: 30,
@@ -214,32 +218,6 @@ export const LINK_BUDGET_PRESETS: LinkBudgetPreset[] = [
     fade: 5
   }
 ];
-
-// ============================================================================
-// Power-Frequency-Chart Datenpunkte
-// ============================================================================
-
-/**
- * Kategorie-Farben für Power-Frequency-Chart
- */
-export const POWER_CHART_CATEGORY_COLORS = {
-  communication: '#3b82f6',
-  radar: '#f97316',
-  satellite: '#22c55e',
-  iot: '#8b5cf6',
-  industrial: '#ec4899'
-} as const;
-
-/**
- * Kategorie-Labels (Deutsch)
- */
-export const POWER_CHART_CATEGORY_LABELS = {
-  communication: 'Kommunikation',
-  radar: 'RADAR',
-  satellite: 'Satellit',
-  iot: 'IoT/RFID',
-  industrial: 'Industrie'
-} as const;
 
 // ============================================================================
 // Gruppierte Exporte

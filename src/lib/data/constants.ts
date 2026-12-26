@@ -170,6 +170,9 @@ export const EFFECTIVE_EARTH_RADIUS = EARTH_RADIUS_MEAN * EFFECTIVE_EARTH_RADIUS
 /**
  * Ionospheric layer definitions
  * Each layer has altitude range and typical behavior
+ * Source of the E/F1/F2 boundaries (140 km, 210 km): Australian Bureau of Meteorology,
+ * Space Weather Services, Introduction to HF Radio Propagation, p. 1.
+ * The regions merge into each other; other sources differ by some 10 km.
  */
 export interface IonosphericLayer {
   id: string;
@@ -212,14 +215,14 @@ export const IONOSPHERE_E_LAYER: IonosphericLayer = {
   name: 'E Layer',
   nameDE: 'E-Schicht',
   altitudeMinKm: 90,
-  altitudeMaxKm: 150,
+  altitudeMaxKm: 140,
   typicalPeakKm: 110,
   description: 'Reflects MF/lower HF, sporadic E allows VHF',
   descriptionDE: 'Reflektiert MF/unteres HF, Sporadische E ermöglicht VHF',
   daytimePresent: true,
   nighttimePresent: false, // Weakens but may persist
   affectsHF: true,
-  notes: 'Sporadic E (Es) patches can reflect up to 150 MHz.'
+  notes: 'Sporadic E (Es) patches occasionally reflect low VHF (ITU-R P.534).'
 };
 
 /**
@@ -229,8 +232,8 @@ export const IONOSPHERE_F1_LAYER: IonosphericLayer = {
   id: 'f1-layer',
   name: 'F1 Layer',
   nameDE: 'F1-Schicht',
-  altitudeMinKm: 150,
-  altitudeMaxKm: 250,
+  altitudeMinKm: 140,
+  altitudeMaxKm: 210,
   typicalPeakKm: 200,
   description: 'Daytime layer, merges with F2 at night',
   descriptionDE: 'Tagesschicht, verschmilzt nachts mit F2',
@@ -247,7 +250,7 @@ export const IONOSPHERE_F2_LAYER: IonosphericLayer = {
   id: 'f2-layer',
   name: 'F2 Layer',
   nameDE: 'F2-Schicht',
-  altitudeMinKm: 250,
+  altitudeMinKm: 210,
   altitudeMaxKm: 400,
   typicalPeakKm: 300,
   description: 'Primary HF reflection layer, present day and night',
@@ -273,27 +276,12 @@ export const IONOSPHERIC_LAYERS: IonosphericLayer[] = [
  * Source: ITU-R P.373
  */
 export const IONOSPHERE_PARAMETERS = {
-  /** Typical daytime critical frequency for F2 layer (MHz) - varies with solar activity */
-  typicalF2CriticalFrequencyMHz: { low: 4, high: 14 },
   /** Typical F2 reflection height used for MUF/skip estimates (km), ITU-R P.1239 */
   typicalF2HeightKm: 300,
   /** Reference distance for the classical MUF factor M(3000)F2 (km) */
   mufReferenceDistanceKm: 3000,
   /** Upper bound of the MUF factor M(3000)F2 (ITU-R P.1239: typ. 2.5-3.5) */
-  mufFactorMax: 3.5,
-  /**
-   * Night-time reduction of foF2 relative to the daytime value (typ. 0.4-0.6)
-   * Source: ITU-R P.1239 median maps, mid-latitudes
-   */
-  nightF2ReductionFactor: 0.5,
-  /**
-   * Didactic LUF estimate as a fraction of the MUF. The real LUF depends on D-layer
-   * absorption (∝ 1/f², solar zenith angle), transmitter power, antennas and noise -
-   * it has no fixed relation to the MUF. Used ONLY for schematic visualisation.
-   */
-  lufEstimateFactor: { day: 0.5, night: 0.2 },
-  /** Solar flux index range (10.7cm flux) */
-  solarFluxRange: { min: 65, max: 300 }
+  mufFactorMax: 3.5
 } as const;
 
 // ============================================================================
@@ -616,8 +604,7 @@ export const FSPL_REFERENCES = {
 
 // ============================================================================
 // Radar Cross Section Reference Values
-// Source: Skolnik, Introduction to Radar Systems, 3rd ed., Table 2.2 (X-band, typical);
-// Stealth values are public-domain estimates. Single source of truth for all RCS tables.
+// Single source of truth for all RCS tables.
 // ============================================================================
 
 export interface RcsReference {
@@ -626,58 +613,106 @@ export interface RcsReference {
   nameDE: string;
   /** Typischer Radarquerschnitt in m² */
   rcsM2: number;
+  /** Spanne in m², soweit die Quelle oder die Annahme eine nennt */
+  rcsRangeM2?: readonly [min: number, max: number];
   /** Kurzbeschreibung / typischer Bereich */
   descriptionDE: string;
 }
 
+/** Herkunft der Werte in {@link RCS_REFERENCE}, für Tabellen und Fußnoten. */
+export const RCS_SOURCE_NOTE =
+  'nach MIT Lincoln Laboratory, Introduction to Radar Systems; Stealth-Jet, Drohne und kleines Schiff sind Annahmen';
+
 /**
- * Typical monostatic radar cross sections in m² (microwave frequencies)
+ * Typische monostatische Radarquerschnitte in m² (Mikrowellenbereich).
+ *
+ * Quelle: MIT Lincoln Laboratory, Introduction to Radar Systems, Vorlesung zum
+ * Radarquerschnitt, Tafel „Examples of Radar Cross Sections“. Dort steht:
+ * Insekt 10⁻⁵–10⁻⁴, Vogel 10⁻³–10⁻², Mensch 1, einmotoriges Flugzeug 1,
+ * viersitziger Jet 2, großer Jäger 6, mittlerer Verkehrsjet 40, Jumbo 100,
+ * Pkw und Kleinlaster 100–200, Schiff mit 5000 t im L-Band 10⁴ m².
+ *
+ * Annahme: Stealth-Jet, Drohne und kleines Schiff stehen nicht in dieser Tafel.
  */
 export const RCS_REFERENCE: readonly RcsReference[] = [
-  { id: 'insect', nameDE: 'Insekt', rcsM2: 1e-5, descriptionDE: 'ca. 10⁻⁵ m²' },
-  { id: 'bird', nameDE: 'Vogel', rcsM2: 0.01, descriptionDE: 'Möwe, Taube: 0,001–0,01 m²' },
+  {
+    id: 'insect',
+    nameDE: 'Insekt',
+    rcsM2: 1e-5,
+    rcsRangeM2: [1e-5, 1e-4],
+    descriptionDE: '10⁻⁵–10⁻⁴ m²'
+  },
+  {
+    id: 'bird',
+    nameDE: 'Vogel',
+    rcsM2: 0.01,
+    rcsRangeM2: [0.001, 0.01],
+    descriptionDE: 'Möwe, Taube: 0,001–0,01 m²'
+  },
   {
     id: 'stealth-jet',
     nameDE: 'Stealth-Jet',
     rcsM2: 0.005,
-    descriptionDE: 'Öffentliche Schätzungen 0,001–0,01 m²'
+    rcsRangeM2: [0.001, 0.01],
+    descriptionDE: 'Annahme nach öffentlichen Schätzungen: 0,001–0,01 m²'
   },
-  { id: 'drone', nameDE: 'Drohne (klein)', rcsM2: 0.1, descriptionDE: 'Quadrocopter: 0,01–0,1 m²' },
-  { id: 'human', nameDE: 'Mensch', rcsM2: 1, descriptionDE: 'Typisch 0,5–1 m²' },
+  {
+    id: 'drone',
+    nameDE: 'Drohne (klein)',
+    rcsM2: 0.1,
+    rcsRangeM2: [0.01, 0.1],
+    descriptionDE: 'Annahme für Quadrocopter: 0,01–0,1 m²'
+  },
+  { id: 'human', nameDE: 'Mensch', rcsM2: 1, descriptionDE: 'ca. 1 m²' },
   {
     id: 'small-aircraft',
     nameDE: 'Kleinflugzeug',
     rcsM2: 2,
+    rcsRangeM2: [1, 2],
     descriptionDE: 'Cessna-Klasse: 1–2 m²'
   },
-  { id: 'fighter', nameDE: 'Kampfjet (konventionell)', rcsM2: 5, descriptionDE: '2–6 m²' },
-  { id: 'car', nameDE: 'PKW', rcsM2: 100, descriptionDE: 'Mittelklasse: ca. 100 m²' },
+  {
+    id: 'fighter',
+    nameDE: 'Kampfjet (konventionell)',
+    rcsM2: 5,
+    rcsRangeM2: [2, 6],
+    descriptionDE: '2–6 m²'
+  },
+  { id: 'car', nameDE: 'PKW', rcsM2: 100, rcsRangeM2: [100, 200], descriptionDE: '100–200 m²' },
   {
     id: 'airliner',
     nameDE: 'Verkehrsflugzeug',
     rcsM2: 100,
-    descriptionDE: 'Boeing 737: 20–100 m²'
+    rcsRangeM2: [40, 100],
+    descriptionDE: 'mittlerer Jet ca. 40 m², Großraumjet ca. 100 m²'
   },
-  { id: 'truck', nameDE: 'LKW', rcsM2: 200, descriptionDE: 'ca. 200 m²' },
+  {
+    id: 'truck',
+    nameDE: 'LKW',
+    rcsM2: 200,
+    rcsRangeM2: [100, 200],
+    descriptionDE: 'Kleinlaster: 100–200 m²'
+  },
   {
     id: 'boat',
     nameDE: 'Schiff (klein)',
     rcsM2: 1000,
-    descriptionDE: 'Kutter, Segelboot mit Reflektor'
+    descriptionDE: 'Annahme für Kutter und Segelboot mit Reflektor'
   },
-  { id: 'ship', nameDE: 'Schiff (groß)', rcsM2: 1e4, descriptionDE: 'Containerschiff: ≥ 10⁴ m²' }
+  { id: 'ship', nameDE: 'Schiff (groß)', rcsM2: 1e4, descriptionDE: '5000 t: ca. 10⁴ m² im L-Band' }
 ] as const;
 
 // ============================================================================
 // Digital Modulation Reference Data
-// Source: Proakis, Digital Communications, 5th ed., Ch. 4 - approximate SNR per bit
-// requirements for BER ≈ 1e-5 (uncoded, AWGN). Values are engineering rules of thumb.
+// Benötigtes E_s/N₀ (je Symbol, nicht je Bit) für BER = 10⁻³, uncodiert, AWGN.
+// Gerechnet mit `requiredSnrDb` aus `$lib/utils/modulationMath` und gerundet;
+// die Tests prüfen die Übereinstimmung.
 // ============================================================================
 
 export interface ModulationScheme {
   name: string;
   bitsPerSymbol: number;
-  /** Erforderliches SNR in dB für BER ≈ 10⁻⁵ (uncodiert, AWGN) */
+  /** Erforderliches E_s/N₀ in dB für BER = 10⁻³ (uncodiert, AWGN) */
   requiredSnrDb: number;
   color: string;
 }
@@ -685,7 +720,7 @@ export interface ModulationScheme {
 export const MODULATION_SCHEMES: readonly ModulationScheme[] = [
   { name: 'BPSK', bitsPerSymbol: 1, requiredSnrDb: 6.8, color: '#22c55e' },
   { name: 'QPSK', bitsPerSymbol: 2, requiredSnrDb: 9.8, color: '#3b82f6' },
-  { name: '8-PSK', bitsPerSymbol: 3, requiredSnrDb: 14, color: '#8b5cf6' },
+  { name: '8-PSK', bitsPerSymbol: 3, requiredSnrDb: 14.8, color: '#8b5cf6' },
   { name: '16-QAM', bitsPerSymbol: 4, requiredSnrDb: 16.5, color: '#f97316' },
   { name: '64-QAM', bitsPerSymbol: 6, requiredSnrDb: 22.5, color: '#ef4444' },
   { name: '256-QAM', bitsPerSymbol: 8, requiredSnrDb: 28.5, color: '#ec4899' },

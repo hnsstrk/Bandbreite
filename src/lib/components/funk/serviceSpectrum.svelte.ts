@@ -1,7 +1,7 @@
 /**
  * Aufbereitung der ITU-Funkdienste für die Spektrumsleiste.
  *
- * Trennt die Rechenarbeit (Filter, Geometrie, Trefferermittlung) von der
+ * Trennt die Rechenarbeit (Filter, Sortierung, Trefferermittlung) von der
  * Darstellung, damit sie ohne DOM getestet werden kann.
  */
 
@@ -13,7 +13,6 @@ import {
   type RadioServiceGroup,
   type ServiceAllocation
 } from '$lib/data/radioServices';
-import { segmentGeometry, type SegmentGeometry } from './spectrumScale.svelte';
 
 /** Untere Grenze der Darstellung: unterhalb liegt keine Zuweisung dieses Datensatzes. */
 export const SERVICE_SCALE_MIN_HZ = 9e3;
@@ -28,16 +27,10 @@ export const ALLOCATION_STATUS_LABELS: Record<AllocationStatus, string> = {
   gemischt: 'primär und sekundär'
 };
 
-/** Ein Balkensegment einer Dienstzeile. */
-export interface ServiceSegment extends SegmentGeometry {
-  allocation: ServiceAllocation;
-}
-
 /** Eine Zeile der Spektrumsleiste. */
 export interface ServiceRow {
   service: RadioService;
   groupLabel: string;
-  segments: ServiceSegment[];
   /** Kleinste und größte zugewiesene Frequenz des Dienstes in Hz. */
   minHz: number;
   maxHz: number;
@@ -65,12 +58,8 @@ export function filterServices(
   return group === 'alle' ? [...services] : services.filter((s) => s.group === group);
 }
 
-/** Zeilen mit fertiger Balkengeometrie, sortiert nach der tiefsten Zuweisung. */
-export function buildServiceRows(
-  services: RadioService[],
-  minHz: number = SERVICE_SCALE_MIN_HZ,
-  maxHz: number = SERVICE_SCALE_MAX_HZ
-): ServiceRow[] {
+/** Zeilen, sortiert nach der tiefsten Zuweisung. */
+export function buildServiceRows(services: readonly RadioService[]): ServiceRow[] {
   return services
     .map((service) => {
       const bounds = service.allocations.map((a) => a.minHz);
@@ -78,10 +67,6 @@ export function buildServiceRows(
       return {
         service,
         groupLabel: RADIO_SERVICE_GROUP_LABELS[service.group],
-        segments: service.allocations.map((allocation) => ({
-          allocation,
-          ...segmentGeometry(allocation.minHz, allocation.maxHz, minHz, maxHz)
-        })),
         minHz: Math.min(...bounds),
         maxHz: Math.max(...uppers)
       };

@@ -83,6 +83,19 @@ export const PATTERN_CHOICES: PatternChoice[] = [
   }
 ];
 
+/** Was in der Mitte des Polardiagramms steht. */
+export type SourceSymbol = 'punkt' | 'draht' | 'draht-stirn' | 'gruppe' | 'yagi' | 'spiegel';
+
+/** Titel und Symbol der ersten Schnittebene je Bauform. */
+export const PATTERN_VIEWS: Record<PatternType, { title: string; source: SourceSymbol }> = {
+  isotrop: { title: 'Jede Ebene', source: 'punkt' },
+  kurzdipol: { title: 'E-Ebene: Draht im Bild', source: 'draht' },
+  dipol: { title: 'E-Ebene: Draht im Bild', source: 'draht' },
+  yagi: { title: 'Schnitt durch die Hauptkeule', source: 'yagi' },
+  parabol: { title: 'Schnitt durch die Hauptkeule', source: 'spiegel' },
+  array: { title: 'Ebene durch die Gruppenachse', source: 'gruppe' }
+};
+
 /** Reglergrenzen der linearen Gruppe. */
 export const ARRAY_MIN_ELEMENTS = 2;
 export const ARRAY_MAX_ELEMENTS = 16;

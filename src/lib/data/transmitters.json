@@ -9,7 +9,7 @@
       "powerWatts": 50000,
       "location": {
         "name": "Mainflingen",
-        "country": "Germany",
+        "country": "Deutschland",
         "latitude": 50.0152,
         "longitude": 9.0054
       },
@@ -20,7 +20,8 @@
       "operator": "PTB / Media Broadcast",
       "notes": "Sendet UTC+1 (MEZ) bzw. UTC+2 (MESZ). Amplitudenmodulation mit Phasenmodulation.",
       "powerType": "tx",
-      "lastVerified": "2026-09"
+      "lastVerified": "2026-12",
+      "quelle": "PTB, Seite zur Sendeanlage von DCF77: 50 kW Nennleistung; ITU-R, Characteristics of standard frequency and time signal emissions (Stand 6. März 2026), Tabelle 2: 30 kW abgestrahlt"
     },
     {
       "id": "msf",
@@ -28,10 +29,10 @@
       "nameDE": "MSF Anthorn",
       "type": "time_signal",
       "frequencyHz": 60000,
-      "powerWatts": 17000,
+      "powerWatts": 15000,
       "location": {
         "name": "Anthorn",
-        "country": "United Kingdom",
+        "country": "Vereinigtes Königreich",
         "latitude": 54.9117,
         "longitude": -3.2792
       },
@@ -40,9 +41,10 @@
       "descriptionDE": "Britisches Zeitzeichensignal",
       "coverage": "ca. 1500 km",
       "operator": "NPL",
-      "notes": "Ähnliches Format wie DCF77, sendet UTC. Das NPL nennt 15 kW ERP; der hier angegebene Wert ist die Größenordnung der Senderausgangsleistung.",
-      "powerType": "erp",
-      "lastVerified": "2026-09"
+      "notes": "Sendet die britische Uhrzeit, also UTC im Winter und UTC+1 im Sommer. Das NPL gibt die Leistung als EMRP an, bezogen auf einen kurzen Monopol über Grund. Bei einer kurzen Vertikalantenne entspricht das der abgestrahlten Leistung.",
+      "powerType": "radiated",
+      "lastVerified": "2026-12",
+      "quelle": "NPL, MSF 60 kHz Time and Date Code, S. 1; ITU-R, Characteristics of standard frequency and time signal emissions (Stand 6. März 2026), Tabelle 2"
     },
     {
       "id": "wwvb",
@@ -64,7 +66,8 @@
       "operator": "NIST",
       "notes": "Sendet UTC. 70 kW ERP bei rund 50 kW Senderausgangsleistung (NIST SP 432). Reichweite bis ca. 3000 km bei guten Bedingungen.",
       "powerType": "erp",
-      "lastVerified": "2026-09"
+      "lastVerified": "2026-12",
+      "quelle": "NIST, Seite Radio Station WWVB: 70 kW ERP bei rund 51 kW je Sender"
     },
     {
       "id": "jjy-40",
@@ -85,8 +88,9 @@
       "coverage": "Japan, Ostasien",
       "operator": "NICT",
       "powerType": "tx",
-      "lastVerified": "2026-09",
-      "notes": "Standort Ōtakadoyayama; 50 kW Senderausgangsleistung."
+      "lastVerified": "2026-12",
+      "notes": "Standort Ōtakadoyayama; 50 kW Senderausgangsleistung.",
+      "quelle": "NICT, Seite zu den JJY-Sendeanlagen: 50 kW Antennenleistung, 10 kW ERP"
     },
     {
       "id": "jjy-60",
@@ -107,8 +111,9 @@
       "coverage": "Japan, Südostasien",
       "operator": "NICT",
       "powerType": "tx",
-      "lastVerified": "2026-09",
-      "notes": "Standort Hagane-yama an der Grenze der Präfekturen Saga und Fukuoka; 50 kW Senderausgangsleistung."
+      "lastVerified": "2026-12",
+      "notes": "Standort Hagane-yama an der Grenze der Präfekturen Saga und Fukuoka; 50 kW Senderausgangsleistung.",
+      "quelle": "NICT, Seite zu den JJY-Sendeanlagen: 50 kW Antennenleistung, 10 kW ERP"
     },
     {
       "id": "bpc",
@@ -120,8 +125,8 @@
       "location": {
         "name": "Shangqiu, Henan",
         "country": "China",
-        "latitude": 34.4333,
-        "longitude": 115.65
+        "latitude": 34.45,
+        "longitude": 115.833
       },
       "status": "active",
       "description": "Chinese time signal transmitter",
@@ -129,7 +134,8 @@
       "coverage": "China, Ostasien",
       "operator": "NTSC",
       "powerType": "tx",
-      "lastVerified": "2026-09"
+      "lastVerified": "2026-12",
+      "quelle": "Zhao et al., Measurement Science Review 26 (2026), Heft 1: 100 kW Sendeleistung"
     },
     {
       "id": "wwv",
@@ -148,9 +154,10 @@
       },
       "status": "active",
       "description": "NIST shortwave time and frequency standard station",
-      "descriptionDE": "Zeit- und Normalfrequenzsender auf 2,5, 5, 10, 15 und 20 MHz. Die Aussendung enthält Sekundenmarken, gesprochene Zeitansagen und einen Zeitcode. Über die Ionosphäre weltweit zu empfangen, allerdings mit laufzeitbedingter Ungenauigkeit.",
+      "descriptionDE": "Zeit- und Normalfrequenzsender auf 2,5, 5, 10, 15, 20 und 25 MHz. Die Aussendung enthält Sekundenmarken, gesprochene Zeitansagen und einen Zeitcode. Über die Ionosphäre weltweit zu empfangen, allerdings mit laufzeitbedingter Ungenauigkeit.",
       "operator": "NIST",
-      "lastVerified": "2026-09"
+      "lastVerified": "2026-12",
+      "quelle": "NIST, Seite Radio Station WWV: 10 kW auf 5, 10 und 15 MHz, 2,5 kW auf 2,5, 20 und 25 MHz"
     },
     {
       "id": "rwm",
@@ -159,7 +166,7 @@
       "type": "time_signal",
       "frequencyHz": 4996000,
       "frequencyHzSecondary": 9996000,
-      "powerWatts": 8000,
+      "powerWatts": 10000,
       "powerType": "tx",
       "location": {
         "name": "Taldom bei Moskau",
@@ -169,9 +176,10 @@
       },
       "status": "active",
       "description": "Russian standard frequency and time signal station",
-      "descriptionDE": "Russischer Normalfrequenz- und Zeitzeichensender auf 4996, 9996 und 14 996 kHz. Sendet unmodulierte Trägerabschnitte und Sekundenimpulse in reiner Telegrafie ohne Sprachansage.",
+      "descriptionDE": "Russischer Normalfrequenz- und Zeitzeichensender auf 4996, 9996 und 14.996 kHz. Sendet unmodulierte Trägerabschnitte und Sekundenimpulse in reiner Telegrafie ohne Sprachansage.",
       "operator": "VNIIFTRI",
-      "lastVerified": "2026-09"
+      "lastVerified": "2026-12",
+      "quelle": "ITU-R, Characteristics of standard frequency and time signal emissions (Stand 6. März 2026), Tabelle 1: je 10 kW Trägerleistung"
     },
     {
       "id": "chu",
@@ -190,9 +198,10 @@
       },
       "status": "active",
       "description": "Canadian time signal station on 3330, 7850 and 14670 kHz",
-      "descriptionDE": "Kanadischer Zeitzeichensender mit Ansagen in Englisch und Französisch sowie einem maschinenlesbaren Zeitcode. Sendet abweichend vom üblichen Raster auf 3330, 7850 und 14 670 kHz.",
+      "descriptionDE": "Kanadischer Zeitzeichensender mit Ansagen in Englisch und Französisch sowie einem maschinenlesbaren Zeitcode. Sendet abweichend vom üblichen Raster auf 3330, 7850 und 14.670 kHz.",
       "operator": "National Research Council Canada",
-      "lastVerified": "2026-09"
+      "lastVerified": "2026-12",
+      "quelle": "ITU-R, Characteristics of standard frequency and time signal emissions (Stand 6. März 2026), Tabelle 2: 3 kW auf 3330 kHz"
     },
     {
       "id": "allouis-162",
@@ -212,7 +221,8 @@
       "description": "French longwave transmitter, now carrying only the phase-modulated time code",
       "descriptionDE": "Langwellensender, der jahrzehntelang ein französisches Hörfunkprogramm ausstrahlte. Seit 2017 überträgt er nur noch den auf den Träger phasenmodulierten nationalen Zeitcode, der unter anderem für die Steuerung von Netzleittechnik genutzt wird.",
       "operator": "TDF / LNE-SYRTE",
-      "lastVerified": "2026-09"
+      "lastVerified": "2026-12",
+      "pruefung": "Die Quellen widersprechen sich: Die ITU-Liste vom 6. März 2026 nennt 2000 kW, ein Fachvortrag rund 800 kW. Eine Angabe des Betreibers lag nicht vor."
     },
     {
       "id": "rbu",
@@ -220,7 +230,7 @@
       "nameDE": "RBU Moskau (66,66 kHz)",
       "type": "time_signal",
       "frequencyHz": 66660,
-      "powerWatts": 10000,
+      "powerWatts": 50000,
       "powerType": "tx",
       "location": {
         "name": "Taldom bei Moskau",
@@ -232,7 +242,8 @@
       "description": "Russian LF time signal transmitter",
       "descriptionDE": "Russischer Zeitzeichensender im Langwellenbereich. Der Zeitcode unterscheidet sich im Aufbau deutlich von DCF77 und wird vor allem im europäischen Teil Russlands genutzt.",
       "operator": "VNIIFTRI",
-      "lastVerified": "2026-09"
+      "lastVerified": "2026-12",
+      "quelle": "ITU-R, Characteristics of standard frequency and time signal emissions (Stand 6. März 2026), Tabelle 2: 50 kW Trägerleistung"
     },
     {
       "id": "hbg-prangins",
@@ -252,7 +263,8 @@
       "description": "Swiss time signal transmitter, shut down at the end of 2011",
       "descriptionDE": "Schweizerischer Zeitzeichensender, Ende 2011 abgeschaltet. Schweizer Funkuhren orientieren sich seither an DCF77.",
       "operator": "METAS (bis 2011)",
-      "lastVerified": "2026-09"
+      "lastVerified": "2026-12",
+      "quelle": "ITU-R, Characteristics of standard frequency and time signal emissions (Ausgabe 2008), Tabelle 2: 20 kW"
     }
   ],
   "broadcast": [
@@ -265,7 +277,7 @@
       "powerWatts": 500000,
       "location": {
         "name": "Donebach",
-        "country": "Germany",
+        "country": "Deutschland",
         "latitude": 49.57,
         "longitude": 9.1917
       },
@@ -286,7 +298,7 @@
       "powerWatts": 2000000,
       "location": {
         "name": "Beidweiler",
-        "country": "Luxembourg",
+        "country": "Luxemburg",
         "latitude": 49.7258,
         "longitude": 6.3267
       },
@@ -306,7 +318,7 @@
       "powerWatts": 2000000,
       "location": {
         "name": "Felsberg-Berus",
-        "country": "Germany",
+        "country": "Deutschland",
         "latitude": 49.2603,
         "longitude": 6.7689
       },
@@ -327,7 +339,7 @@
       "powerWatts": 500000,
       "location": {
         "name": "Droitwich",
-        "country": "United Kingdom",
+        "country": "Vereinigtes Königreich",
         "latitude": 52.2969,
         "longitude": -2.1089
       },
@@ -431,7 +443,7 @@
       "frequencyHz": 428000,
       "location": {
         "name": "Friedrichshafen",
-        "country": "Germany",
+        "country": "Deutschland",
         "latitude": 47.6714,
         "longitude": 9.5106
       },
@@ -449,7 +461,7 @@
       "frequencyHz": 117200000,
       "location": {
         "name": "Dinkelsbühl",
-        "country": "Germany",
+        "country": "Deutschland",
         "latitude": 49.0697,
         "longitude": 10.3228
       },
@@ -466,18 +478,19 @@
       "type": "navigation",
       "frequencyHz": 1575420000,
       "powerWatts": 27,
-      "powerType": "eirp",
+      "powerType": "tx",
       "subtype": "gnss",
       "location": {
-        "name": "Mittlere Erdumlaufbahn, ca. 20 200 km",
+        "name": "Mittlere Erdumlaufbahn, ca. 20.200 km",
         "country": "weltweit"
       },
       "status": "active",
       "description": "Civil GPS signal, spread with a 1.023 Mchip/s code",
       "descriptionDE": "Das zivile Hauptsignal des amerikanischen Navigationssystems. Es ist mit einer Codefolge von 1,023 Millionen Chips je Sekunde gespreizt und erreicht die Erde mit rund minus 158 dBW, also schwächer als das thermische Rauschen. Erst die Korrelation mit der bekannten Codefolge macht es auswertbar.",
       "operator": "US Space Force",
-      "notes": "Trägerfrequenz = 154 · 10,23 MHz. Datenrate der Navigationsnachricht 50 Bit/s. Annahme: 27 W EIRP ist eine Größenordnung; maßgeblich ist die Mindestempfangsleistung von -158,5 dBW.",
-      "lastVerified": "2026-09"
+      "notes": "Trägerfrequenz = 154 · 10,23 MHz. Datenrate der Navigationsnachricht 50 Bit/s. 27 W (14,3 dBW) ist die Mindestleistung am Eingang der Sendeantenne; reale Satelliten senden meist 2 bis 4 dB mehr. Am Boden kommen mindestens -158,5 dBW an.",
+      "lastVerified": "2026-12",
+      "quelle": "Wang et al., Dynamic Calibration of GPS Effective Isotropic Radiated Power, IEEE Transactions on Geoscience and Remote Sensing (2021), S. 2"
     },
     {
       "id": "galileo-e1",
@@ -485,19 +498,20 @@
       "nameDE": "Galileo-Signal E1 (1575,42 MHz)",
       "type": "navigation",
       "frequencyHz": 1575420000,
-      "powerWatts": 25,
+      "powerWatts": 560,
       "powerType": "eirp",
       "subtype": "gnss",
       "location": {
-        "name": "Mittlere Erdumlaufbahn, ca. 23 200 km",
+        "name": "Mittlere Erdumlaufbahn, ca. 23.200 km",
         "country": "Europa"
       },
       "status": "active",
       "description": "European open service signal, sharing the L1 centre frequency with GPS",
       "descriptionDE": "Das offene europäische Navigationssignal liegt auf derselben Mittenfrequenz wie GPS L1, verwendet aber eine andere Codestruktur mit zwei versetzten Unterträgern. Dadurch arbeiten beide Systeme im selben Band, ohne sich zu stören, und lassen sich gemeinsam auswerten.",
       "operator": "EUSPA / ESA",
-      "notes": "Annahme: 25 W EIRP ist eine Größenordnung.",
-      "lastVerified": "2026-09"
+      "notes": "27,5 dBW EIRP in Richtung Erdmittelpunkt. Zum Rand der Erdscheibe hin sind es bis zu 29,3 dBW.",
+      "lastVerified": "2026-12",
+      "quelle": "Gemeinsame Forschungsstelle der EU, Antennenmodell GRAP für Galileo, Datei E1"
     },
     {
       "id": "galileo-e5a",
@@ -505,19 +519,20 @@
       "nameDE": "Galileo-Signal E5a (1176,45 MHz)",
       "type": "navigation",
       "frequencyHz": 1176450000,
-      "powerWatts": 25,
+      "powerWatts": 470,
       "powerType": "eirp",
       "subtype": "gnss",
       "location": {
-        "name": "Mittlere Erdumlaufbahn, ca. 23 200 km",
+        "name": "Mittlere Erdumlaufbahn, ca. 23.200 km",
         "country": "Europa"
       },
       "status": "active",
       "description": "Wideband signal on the same centre frequency as GPS L5",
       "descriptionDE": "Breitbandiges Signal auf derselben Mittenfrequenz wie GPS L5. Die große Signalbandbreite verbessert die Entfernungsmessung und die Unterdrückung von Mehrwegeempfang deutlich.",
       "operator": "EUSPA / ESA",
-      "notes": "Annahme: 25 W EIRP ist eine Größenordnung.",
-      "lastVerified": "2026-09"
+      "notes": "26,7 dBW EIRP in Richtung Erdmittelpunkt. Zum Rand der Erdscheibe hin ist es etwas mehr.",
+      "lastVerified": "2026-12",
+      "quelle": "Gemeinsame Forschungsstelle der EU, Antennenmodell GRAP für Galileo, Datei E5a"
     },
     {
       "id": "glonass-l1-k0",
@@ -525,19 +540,20 @@
       "nameDE": "GLONASS-Signal L1, Kanal 0 (1602,000 MHz)",
       "type": "navigation",
       "frequencyHz": 1602000000,
-      "powerWatts": 25,
+      "powerWatts": 400,
       "powerType": "eirp",
       "subtype": "gnss",
       "location": {
-        "name": "Mittlere Erdumlaufbahn, ca. 19 100 km",
+        "name": "Mittlere Erdumlaufbahn, ca. 19.100 km",
         "country": "Russland"
       },
       "status": "active",
       "description": "GLONASS uses frequency division: channel k at 1602 MHz + k * 562.5 kHz",
       "descriptionDE": "GLONASS trennt seine Satelliten nicht durch Codes, sondern durch Frequenzen: Kanal k liegt bei 1602 MHz plus k mal 562,5 kHz. Gegenüberliegende Satelliten teilen sich einen Kanal, da sie nie gleichzeitig sichtbar sind.",
       "operator": "Roskosmos",
-      "notes": "Annahme: 25 W EIRP ist eine Größenordnung.",
-      "lastVerified": "2026-09"
+      "notes": "Rechnung: höchstens 15 dBW Sendeleistung plus 11 dB Antennengewinn ergeben 26 dBW EIRP, also rund 400 W.",
+      "lastVerified": "2026-12",
+      "quelle": "ITU-R M.1787-6, Tabelle 2"
     }
   ],
   "amateur": [
@@ -550,7 +566,7 @@
       "frequencyHzSecondary": 431675000,
       "location": {
         "name": "Großer Feldberg",
-        "country": "Germany",
+        "country": "Deutschland",
         "latitude": 50.2217,
         "longitude": 8.4461
       },
@@ -570,7 +586,7 @@
       "frequencyHzSecondary": 145100000,
       "location": {
         "name": "Wasserkuppe",
-        "country": "Germany",
+        "country": "Deutschland",
         "latitude": 50.4983,
         "longitude": 9.9364
       },
@@ -589,7 +605,7 @@
       "frequencyHz": 439075000,
       "location": {
         "name": "Zugspitze",
-        "country": "Germany",
+        "country": "Deutschland",
         "latitude": 47.4211,
         "longitude": 10.9856
       },
@@ -622,8 +638,9 @@
       "descriptionDE": "Längstwellensender der Deutschen Marine für die Einwegkommunikation mit getauchten U-Booten. Die Antennenanlage besteht aus mehreren hundert Meter hohen Masten, die eine über Quadratkilometer gespannte Schirmantenne tragen.",
       "coverage": "Nordatlantik und angrenzende Seegebiete",
       "operator": "Deutsche Marine",
-      "notes": "Annahme: Die Sendeleistung ist eine Größenordnung aus Sekundärquellen.",
-      "lastVerified": "2026-09"
+      "notes": "Acht Sendeverstärker zu je 100 kW.",
+      "lastVerified": "2026-12",
+      "quelle": "Marinefunksendestelle Rhauderfehn, Informationsblatt, S. 1"
     },
     {
       "id": "naa-cutler",
@@ -631,8 +648,8 @@
       "nameDE": "NAA Cutler (US Navy VLF)",
       "type": "utility",
       "frequencyHz": 24000,
-      "powerWatts": 1800000,
-      "powerType": "tx",
+      "powerWatts": 679000,
+      "powerType": "radiated",
       "subtype": "military_vlf",
       "location": {
         "name": "Cutler, Maine",
@@ -644,8 +661,9 @@
       "description": "One of the most powerful radio transmitters in the world",
       "descriptionDE": "Einer der leistungsstärksten Funksender der Welt. Die Anlage besteht aus zwei sternförmigen Antennenfeldern und dient der Verbindung zu U-Booten im Nordatlantik.",
       "operator": "US Navy",
-      "notes": "Annahme: Die Sendeleistung ist eine Größenordnung aus Sekundärquellen.",
-      "lastVerified": "2026-09"
+      "notes": "Gemessen 1997 an der Südanlage bei 24,0 kHz: 679 kW abgestrahlt, Wirkungsgrad der Antenne 74,9 %. Am Antenneneingang sind das rechnerisch rund 907 kW.",
+      "lastVerified": "2026-12",
+      "quelle": "US Navy, Technical Report 1761 (1998), Tabelle ES-1"
     },
     {
       "id": "saq-grimeton",
@@ -676,7 +694,7 @@
       "nameDE": "Wetterradar des Deutschen Wetterdienstes (C-Band)",
       "type": "utility",
       "frequencyHz": 5640000000,
-      "powerWatts": 250000,
+      "powerWatts": 500000,
       "powerType": "tx",
       "subtype": "radar",
       "location": {
@@ -687,8 +705,9 @@
       "description": "Network of dual-polarisation Doppler weather radars",
       "descriptionDE": "Bundesweites Netz aus Doppler-Wetterradaren im C-Band mit doppelter Polarisation. Aus der Rückstreuung lässt sich die Niederschlagsintensität ableiten, aus der Frequenzverschiebung die Radialgeschwindigkeit der Tropfen und damit die Windstruktur. Die Polarisationsmessung erlaubt es, Regen, Hagel und Schnee zu unterscheiden.",
       "operator": "Deutscher Wetterdienst",
-      "notes": "Annahme: 250 kW ist die Impulsspitzenleistung als Größenordnung; die genaue Sendefrequenz variiert standortabhängig innerhalb des 5,6-GHz-Bereichs.",
-      "lastVerified": "2026-09"
+      "notes": "500 kW ist die Impulsspitzenleistung des Magnetrons. Die genaue Sendefrequenz variiert standortabhängig innerhalb des 5,6-GHz-Bereichs.",
+      "lastVerified": "2026-12",
+      "quelle": "Hald et al. (Deutscher Wetterdienst), Magnetron or SSPA for weather radars?, EGUsphere 2026-198, S. 4"
     },
     {
       "id": "dsn-x-downlink",
@@ -754,7 +773,7 @@
       "type": "utility",
       "frequencyHz": 3000000,
       "powerWatts": 3600000,
-      "powerType": "eirp",
+      "powerType": "tx",
       "subtype": "research",
       "location": {
         "name": "Gakona, Alaska",
@@ -766,8 +785,9 @@
       "description": "High-power HF facility for ionospheric research",
       "descriptionDE": "Forschungsanlage zur gezielten Anregung der Ionosphäre. Ein Feld aus 180 gekreuzten Dipolen bündelt Kurzwellenleistung im Bereich von etwa 2,7 bis 10 MHz senkrecht nach oben, um Plasmaprozesse in großer Höhe untersuchen zu können. Wird gelegentlich auch für Ausbreitungsexperimente mit Funkamateuren genutzt.",
       "operator": "University of Alaska Fairbanks",
-      "notes": "Annahme: 3,6 MW bezeichnet die abgestrahlte Leistung als Größenordnung; die Sendefrequenz ist einstellbar (2,7 bis 10 MHz).",
-      "lastVerified": "2026-09"
+      "notes": "3,6 MW ist die Summe aller 360 Sender zu je 10 kW. Durch die Bündelung der Antennen liegt die EIRP deutlich höher. Die Sendefrequenz ist zwischen 2,7 und 10 MHz einstellbar.",
+      "lastVerified": "2026-12",
+      "quelle": "University of Alaska Fairbanks, HAARP, Fragen und Antworten (FAQ)"
     }
   ],
   "typeNames": {

@@ -24,7 +24,7 @@ export type ContentBlock =
   | { kind: 'ul'; items: string[] }
   /** Nummerierte Aufzählung, z. B. für Ablauffolgen. */
   | { kind: 'ol'; items: string[] }
-  /** Begriffsliste „Begriff — Erklärung". */
+  /** Begriffsliste „Begriff — Erklärung“. */
   | { kind: 'dl'; items: { term: string; def: string }[] }
   /** Hinweiskasten; wird auf `ui/Callout.svelte` abgebildet. */
   | {

@@ -73,6 +73,51 @@ export function phasorSum(
   return { amplitude: Math.hypot(x, y), phaseRad, phaseDeg: radToDeg(phaseRad) };
 }
 
+/** Namen stehen um diesen Betrag hinter den Zeigerspitzen. */
+const NAME_GAP = 0.2;
+/** Näher dürfen sich zwei Namen nicht kommen: u₁ zu u₂, u₁ oder u₂ zu „Summe“. */
+const NAME_CLEARANCE = { short: 0.35, sum: 0.55 };
+/** Platz neben dem Zeiger: Anteil seiner Länge und Abstand quer dazu */
+const NAME_ASIDE = { along: 0.7, across: 0.28 };
+
+/**
+ * Orte der drei Zeigernamen in Amplituden. Fielen zwei Namen zusammen, rückt u₁
+ * oder u₂ neben seinen Zeiger, weg von der Summe. Maßgeblich sind nur Abstände,
+ * die sich beim Drehen nicht ändern; die Namen springen deshalb nicht.
+ */
+export function phasorNames(
+  amplitude1: number,
+  amplitude2: number,
+  phase2Rad: number,
+  omegaT: number
+): Record<'u1' | 'u2' | 'summe', PhasorPoint> {
+  const sum = phasorSum(amplitude1, 0, amplitude2, phase2Rad);
+  const behindTip = (amplitude: number, phaseRad: number) =>
+    phasorPoint(amplitude + NAME_GAP, phaseRad, omegaT);
+  const near = (a: PhasorPoint, b: PhasorPoint, limit: number) =>
+    Math.hypot(a.x - b.x, a.y - b.y) < limit;
+  const summe = behindTip(sum.amplitude, sum.phaseRad);
+  const tips = [behindTip(amplitude1, 0), behindTip(amplitude2, phase2Rad)];
+  const close = near(tips[0], tips[1], NAME_CLEARANCE.short);
+  const turn = phase2Rad >= 0 ? 1 : -1;
+  const name = (
+    tip: PhasorPoint,
+    amplitude: number,
+    phaseRad: number,
+    side: number
+  ): PhasorPoint => {
+    if (!close && !near(tip, summe, NAME_CLEARANCE.sum)) return tip;
+    const along = phasorPoint(amplitude * NAME_ASIDE.along, phaseRad, omegaT);
+    const across = phasorPoint(NAME_ASIDE.across, phaseRad + (side * Math.PI) / 2, omegaT);
+    return { x: along.x + across.x, y: along.y + across.y };
+  };
+  return {
+    u1: name(tips[0], amplitude1, 0, -turn),
+    u2: name(tips[1], amplitude2, phase2Rad, turn),
+    summe
+  };
+}
+
 /**
  * Momentanwert der Schwingung: v(t) = A·sin(ωt + φ).
  * @param omegaT Winkel ωt in Radiant
@@ -84,6 +129,9 @@ export function instantaneousValue(amplitude: number, phaseRad: number, omegaT: 
 /**
  * Abtastwerte der Schwingung über mehrere Perioden, beginnend beim aktuellen
  * Zeigerwinkel. So schließt die Kurve nahtlos an die Zeigerspitze an.
+ *
+ * `u` wächst in Richtung der Zeit: Auf der Zeitachse steht rechts, was später
+ * geschieht. Ein voreilender Zeiger (φ > 0) erreicht sein Maximum weiter links.
  *
  * @param cycles Zahl der dargestellten Perioden
  * @param samples Zahl der Stützstellen
@@ -100,7 +148,7 @@ export function waveSamples(
     const u = index / (count - 1);
     return {
       u,
-      value: instantaneousValue(amplitude, phaseRad, omegaT - TWO_PI * cycles * u)
+      value: instantaneousValue(amplitude, phaseRad, omegaT + TWO_PI * cycles * u)
     };
   });
 }

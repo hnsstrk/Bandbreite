@@ -23,13 +23,16 @@ Diese Seite dokumentiert für jeden Datensatz und jedes Rechenmodell der Anwendu
 | Quelle | Herausgeber | Verwendet für |
 |---|---|---|
 | Vollzugsordnung für den Funkdienst (VO Funk / Radio Regulations), Ausgabe 2020 inkl. WRC-23 | ITU-R | Funkdienst-Definitionen (Art. 1), Zuweisungstabelle (Art. 5), Not- und Sicherheitsfunk (Art. 30–34, Anhänge 13/18) |
+| Frequenzverordnung (FreqV) nach § 89 TKG | Bundesregierung | Zuweisung der Frequenzbereiche an Funkdienste in Deutschland |
 | Frequenzplan nach § 90 TKG | Bundesnetzagentur | Nationale Zuweisungen und Nutzungsbestimmungen |
-| Allgemeinzuteilungen (PMR446, Freenet, CB-Funk, SRD) | Bundesnetzagentur | Leistungsgrenzen und Kanäle des Jedermannfunks |
+| Allgemeinzuteilungen (PMR446, SRD, Freenet: Vfg. 45/2025, CB-Funk: Vfg. 88/2026, WLAN 5 GHz: Vfg. 136/2022) | Bundesnetzagentur | Leistungsgrenzen und Kanäle des Jedermannfunks |
 | ECC-Beschlüsse, European Common Allocation Table | CEPT / ECC | Europaweit harmonisierte Nutzungen |
 | Amateurfunkgesetz und Amateurfunkverordnung (AFuV), **Anlage 1, Fundstelle BGBl. 2024 I Nr. 175, S. 1–4**, in Kraft seit 24.06.2024 | Bundesrepublik Deutschland | Zeugnisklassen, Bandgrenzen, Leistungs- und Statusangaben je Band (lfd. Nrn. 1–44, verifiziert 2026-09-09) |
 | HF- und VHF/UHF/Mikrowellen-Bandpläne (Stand Generalkonferenz Novi Sad 2023) | IARU Region 1 | Betriebsartensegmente im Amateurfunk |
 | Genfer Wellenpläne GE75 (LW/MW), GE84 (UKW), GE06 (T-DAB, DVB-T) | ITU | Raster und Bereiche des Rundfunks |
-| SOLAS Kapitel IV, GMDSS-Regelwerk | IMO | Seenot- und Sicherheitsfunk, Seegebiete A1–A4 |
+| SOLAS Kapitel IV in der Fassung IMO Res. MSC.496(105), Regeln 2, 8 bis 11, in Kraft seit 01.01.2024 | IMO | Seenot- und Sicherheitsfunk, Seegebiete A1–A4 |
+| Durchführungsbeschlüsse (EU) 2025/105, 2021/1067 und 2015/750 | Europäische Kommission | Strahlungsleistungen bei 2,4 GHz, 5,9 bis 6,4 GHz und 1,5 GHz |
+| ERC/REC 70-03, ECC/REC/(06)04, ECC/DEC/(04)10, (06)03 und (19)03 | CEPT / ECC | Leistungsgrenzen von SRD, Breitband bei 5,8 GHz, Kfz-Radar, Satelliten-Endgeräten und UKW-Seefunk |
 | Annex 10 zum Abkommen über die internationale Zivilluftfahrt | ICAO | Flugfunk, Notfrequenzen, Navigationsverfahren |
 | COSPAS-SARSAT C/S T.001 | Cospas-Sarsat | 406-MHz-Notfunkbaken |
 | BDBOS-Veröffentlichungen | BDBOS | TETRA-Digitalfunk der BOS |
@@ -45,6 +48,25 @@ Diese Seite dokumentiert für jeden Datensatz und jedes Rechenmodell der Anwendu
 | ITU-R P.839-4 | Regenhöhe für Schrägpfade | `utils/atmosphericAttenuation.ts` |
 | ITU-R P.526 | Beugung, Messerschneiden-Modell | `utils/fresnelMath.ts` |
 | ITU-R P.530-18 | Richtfunk, Schwund, Nassschnee | `utils/atmosphericAttenuation.ts` |
+| ISO 21348 (Prüffassung), Abschnitte 6.3 bis 6.7 | Grenzen von Gamma- und Röntgenstrahlung, Infrarot | `data/spectrum.ts`, `components/spectrumBands.ts`, `data/bands.ts` |
+| CIE e-ILV 17-21-002, -003, -004 | Sichtbares Licht (380 bis 780 nm), IR-A, IR-B, IR-C | `data/spectrum.ts`, `components/spectrumBands.ts` |
+| ITU-R P.1239, Karten der Studiengruppe 3 (Repository ITU-R-HF) | Kritische Frequenz foF2 nach Stunde und Sonnenaktivität | `utils/criticalFrequencyF2.ts` |
+| Australian Bureau of Meteorology, Space Weather Services: Introduction to HF Radio Propagation, S. 1 | Höhengrenzen der Schichten E, F1, F2 | `data/constants.ts` |
+| ITU-R P.533-14, 5.3.2; P.371-9, Gl. (4); P.373-9 | Niedrigste nutzbare Frequenz (LUF) | `utils/lowestUsableFrequency.ts` |
+| AFRL, *Handbook of Geophysics and the Space Environment* (1985), Kap. 9, Bild 9-1, Tab. 9-1 | Elektronendichte der Schichten bei Tag und Nacht | `widgets/IonosphereDayNightModel.ts`, `charts/ionosphericData.ts` |
+| ITU-R P.534-6; P.834-9, Abschnitt 7 | Sporadic-E als Ausnahme; Ducts erst unter −157 N/km | `charts/skyWaveRays.ts`, `calculators/radioHorizon.svelte.ts` |
+| ITU-R P.341-7 | Freiraumformel nur für Abstände weit über der Wellenlänge | `calculators/linkBudget.svelte.ts` |
+| ITU-R BS.561-2 | Bezugsantennen: EMRP bei Lang- und Mittelwelle | `data/applications.json` |
+| ITU-R M.1463-3, M.1464-2, M.1465-3, M.1849-3 | Impulsleistungen von Boden-, Luftfahrt-, Schiffs- und Wetterradar | `data/applications.json` |
+| ITU-R M.1084-5, Kanaltabelle | Ein- und Zweifrequenzkanäle im UKW-Seefunk | `widgets/MaritimeDuplexModel.ts` |
+| ITU-R M.1313-1, M.1796-3, M.2059-0, M.2013-0 | Schiffsradar, Radar bei 8,5 bis 10,68 GHz, Radarhöhenmesser, TACAN | `data/applications.json` |
+| ITU-R M.1184-3, M.1787-6; GRAP-Antennenmodell der EU (Datei E1) | Sendeleistung von Mobilfunk- und Navigationssatelliten | `data/applications.json` |
+| ITU-R SM.1009-1; FAA AIM, Kapitel 1; Datenblatt Indra Normarc 7000B | Drehfunkfeuer und Instrumentenlandesystem | `data/applications.json` |
+| 47 CFR 15.247, 80.215 und 87.131 | Leistungsgrenzen der USA bei 915 MHz, im See- und im Flugfunk | `data/applications.json` |
+| ETSI EN 300 392-2, Tabellen 6.1 und 6.2 | Leistungsklassen von TETRA | `data/applications.json` |
+| BAKOM, Betriebsdaten T-DAB (Oktober 2026) | Strahlungsleistung der Schweizer DAB-Sender | `data/applications.json` |
+| ITU-R P.1147-4 | Raumwelle auf Lang- und Mittelwelle bei Nacht | `widgets/PropagationModel.ts` (Hinweis) |
+| FAA-H-8083-15B, S. 9-11 | VOR-Anzeige: 2° je Punkt, Vollausschlag ab 12° | `widgets/VorModel.ts` |
 | ITU-R P.368, P.372, P.1239 | Bodenwelle, Funkrauschen, Ionosphäre | `data/propagation.ts`, `data/constants.ts` |
 | ITU-R SM.328, SM.1138 | Spektren, notwendige Bandbreite | `data/modulation.ts` |
 | ITU-R M.493, M.541 | Digitaler Selektivruf (DSC) | `data/emergencyFrequencies.ts` |
@@ -53,13 +75,19 @@ Diese Seite dokumentiert für jeden Datensatz und jedes Rechenmodell der Anwendu
 | ETSI TS 145 005, EN 300 401, EN 302 755 | GSM, DAB, DVB-T2 | `data/broadcast.ts`, `data/mobileNetworks.ts` |
 | IEEE Std 521-2019 | Radarband-Buchstaben | `data/bands.ts`, `data/frequencyBands.ts` |
 | IEEE Std 145 | Antennenbegriffe | `data/antennas.ts` |
-| ICAO Annex 10 Vol. IV | Sekundärradar: Modi A, C und S, Impulsabstände, Antwortrahmen | `widgets/SsrModel.ts` |
+| ICAO Annex 10 Vol. IV (5. Ausgabe, Amdt. 91), Kap. 3.1.1, 3.1.2 und Anhang zu Kap. 3 | Sekundärradar: Modi A, C und S, Impulsabstände, Lage von P6, Antwortverzögerung, Höhencode, Prüfsumme | `widgets/SsrModel.ts`, `widgets/ModeSFrameModel.ts` |
 | ICAO Doc 4444 (PANS-ATM) | Squawk-Codes mit fester Bedeutung (7500, 7600, 7700) | `widgets/SsrModel.ts`, `widgets/SsrCodePicker.svelte` |
 | EUROCONTROL, *Principles of Mode S Operation and Interrogator Codes* | Mode-S-Abfragebetrieb, Interrogator-Kennungen | `widgets/SsrModel.ts` |
 | RTCA DO-260B / EUROCAE ED-102A | ADS-B auf 1090 MHz (Extended Squitter) | `widgets/SsrModel.ts`, `data/aviationBands.ts` |
-| ETSI EN 301 091 | Kfz-Radar im 76–77-GHz-Band | `widgets/FmcwModel.ts` |
-| NATO STANAG 4193 | NATO-Bandsystematik | `data/frequencyBands.ts` |
-| Skolnik, *Introduction to Radar Systems* (3. Aufl.) und *Radar Handbook* | Radargleichung, RCS, Doppler, Eindeutigkeit | `utils/radar.ts`, `data/constants.ts` |
+| ETSI EN 301 091-1 V2.1.1 (2017-01), Kap. 1 | Kfz-Radar, 76–77 GHz | `widgets/FmcwModel.ts`, `content/radar/verfahren.ts` |
+| ETSI EN 302 264 V2.1.1 (2017-05), Kap. 1 | Kfz-Radar kurzer Reichweite, 77–81 GHz | `widgets/FmcwModel.ts`, `content/radar/verfahren.ts` |
+| 3GPP TS 36.211 V10.0.0, Tab. 6.12-1, 7.1.2-1, 7.1.3-1, 7.1.4-1 | Symbolabbildung von QPSK, 16-QAM, 64-QAM; Unterträger 15 kHz, Schutzintervall | `utils/modulationMath.ts`, `widgets/OfdmModel.ts` |
+| 3GPP TR 36.942 V18.0.0, §5.1.1.4 · TR 25.912 V16.0.0, §7.2.2.7 | LTE-Simulationen mit N = 1; Koordination gegen Störungen zwischen Zellen (Uplink). `Annahme:` N = 1 auch im Betrieb von LTE und 5G üblich | `widgets/CellReuseWidget.svelte` |
+| MIT Lincoln Laboratory, *Introduction to Radar Systems*, Tafel „Examples of Radar Cross Sections“ | Radarquerschnitte | `data/constants.ts` (`RCS_REFERENCE`) |
+| N. K. Nikolova, *Antenna Engineering*, McMaster University, Lectures 3, 9 und 13 | Fernfeld mit drei Bedingungen (Gl. 3.53–3.55), kurzer Dipol (Gl. 9.1, 9.10), Gitterkeulen (Gl. 13.31, 13.44) | `utils/antennaMath.ts`, `widgets/NearFarFieldModel.ts`, `widgets/DipoleCurrentModel.ts` |
+| Haus/Melcher, *Electromagnetic Fields and Energy* (MIT), Kap. 12.4 | Strom und Ladung am mittengespeisten Dipol | `widgets/DipoleCurrentModel.ts` |
+| NIST Digital Library of Mathematical Functions, 10.6.1, 10.12.4, 10.74(iv) | Besselfunktionen | `utils/modulationMath.ts` |
+| Skolnik, *Introduction to Radar Systems* (3. Aufl.) und *Radar Handbook* | Radargleichung, Doppler, Eindeutigkeit | `utils/radar.ts`, `data/constants.ts` |
 | Balanis, *Antenna Theory*; ITU-R BS.1195, F.699 | Antennendiagramme und Kennwerte | `data/antennas.ts`, `utils/antennaMath.ts` |
 | Gunn & East (1954), Oguchi (Proc. IEEE 71/9, 1983), Ippolito (NASA Propagation Effects Handbook) | Schneedämpfung | `utils/atmosphericAttenuation.ts` |
 | Semtech AN1200.22 | LoRa/CSS | `data/modulation.ts` |
@@ -73,7 +101,7 @@ Die Lichtgeschwindigkeit ist seit der Neudefinition des Meters (1983) keine Mess
 
 ## Datensätze im Einzelnen
 
-### `data/radioServices.ts` — ITU-Funkdienste (18 Dienste, 79 Zuweisungen)
+### `data/radioServices.ts` — ITU-Funkdienste (18 Dienste, 93 Zuweisungen)
 
 - **Quelle:** VO Funk Art. 1 (Definitionen) und Art. 5 (Zuweisungstabelle), Ausgabe 2020 inkl. WRC-23; BNetzA-Frequenzplan.
 - **Stand:** WRC-23.
@@ -130,95 +158,11 @@ Die Lichtgeschwindigkeit ist seit der Neudefinition des Meters (1983) keine Mess
 - **Stand:** aktuelle Fassungen der genannten Regelwerke.
 - **Unsicherheiten:** Diskrete Kanallisten (HF-DSC, HF-Sprechfunk, Notfunk-Aktivitätsfrequenzen, Freenet) stehen im Feld `channelsHz` und spannen **keinen** durchgehenden Bereich auf — die Umkreissuche trifft nur nahe eines Kanals. **Für den realen Not- und Sicherheitsfunk gelten ausschließlich die amtlichen Unterlagen.**
 
-### `data/applications.ts` + `applications.json` — Frequenzzuweisungen (105 Einträge, 12 Kategorien)
-
-- **Quelle:** VO Funk, ETSI-Normen, nationale Zuweisungstabellen (BNetzA, FCC).
-- **Stand:** Werte gelten für Europa/Deutschland (ITU-Region 1), sofern nicht anders vermerkt.
-- **Unsicherheiten:** Zuweisungen unterscheiden sich je Region; hier stehen nur echte Frequenz**bereiche** (`minHz !== maxHz`). Einzelfrequenzen gehören in `transmitters.json`.
-
-### `data/transmitters.json` + `transmitters.ts` — Sender (37 Einträge)
-
-- **Quelle:** Betreiberangaben und Fachveröffentlichungen.
-- **Unsicherheiten:**
-  - **Sendeleistungen** von DHO38 (800 kW), NAA Cutler (1,8 MW), Nauen (500 kW), DWD-Radar (250 kW Impulsspitze) und HAARP (3,6 MW) sind **Größenordnungen aus Sekundärquellen**, je im `notes`-Feld gekennzeichnet.
-  - **GNSS-EIRP** (25–27 W) ist eine Größenordnung; maßgeblich sind die Mindestempfangsleistungen (−158,5 dBW für GPS L1 C/A).
-  - **Betriebszustände** von `bbc-radio4-198` und `bbc-r5-909` sind Annahmen — der Rückbau der britischen LW-/MW-Netze läuft.
-  - **Koordinaten** sind gerundete Näherungen aus Sekundärquellen, keine Vermessungsdaten.
-
-### `data/bands.ts` und `data/frequencyBands.ts` — Bandschemata
-
-- **Quelle:** VO Funk Art. 2 (ITU-Bänder ELF–THF), IEEE Std 521-2019, NATO STANAG 4193, IARU-R1-Bandpläne.
-- **Unsicherheiten / bekannte Altlasten:**
-  - **Doppelter `EM_BANDS`-Export** in `bands.ts` und `spectrum.ts` mit abweichenden Grenzen — in beiden Dateien dokumentiert, bewusst nicht zusammengeführt.
-  - **NATO-Bänder N und O** sind in der Literatur uneinheitlich belegt; dokumentiert, nicht entfernt.
-
-### `data/modulation.ts` — Modulationsverfahren (16 Einträge)
-
-- **Quelle:** ITU-R SM.328, SM.1138, IEEE 802.11, 3GPP, Semtech AN1200.22 (LoRa).
-- **Unsicherheiten:** `spectralEfficiencyBpsPerHz` sind **Richtwerte unter guten Empfangsbedingungen**, keine Normwerte. Exakt sind nur die log₂(M)-Werte.
-
-### `data/antennas.ts` — Antennentypen (10 Einträge)
-
-- **Quelle:** IEEE Std 145, ITU-R BS.1195, ITU-R F.699, Balanis *Antenna Theory*.
-- **Unsicherheiten:** `gainMin/MaxDbi` sind konservative Praxisspannen. **Exakt** sind: isotrop 0 dBi, Halbwellendipol 2,15 dBi / 73,1 Ω, Monopol 36,5 Ω, λ/4 über idealer Masse 5,15 dBi.
-
-### `data/history.ts` — Fernmeldegeschichte (48 Meilensteine)
-
-- **Quelle:** Fachliteratur und Betreiberangaben.
-- **Unsicherheiten:** Bei frühen Ereignissen (Hülsmeyer, Fessenden, erste Rundfunkaussendungen) weichen Datierungen je nach Quelle ab; angegeben ist jeweils die verbreitetste Zuordnung.
-
-### `data/constants.ts` und `data/propagation.ts` — Konstanten und Ausbreitung
-
-- **Quelle:** CODATA 2018 (NIST) für die Naturkonstanten; ITU-R P.368, P.372, P.1239 für Bodenwelle, Rauschen und Ionosphäre; Skolnik für die RCS-Referenztabelle.
-- **Unsicherheiten:** Ionosphärische Kennwerte (Schichthöhen, Elektronendichten, MUF-Faktoren) sind **typische Tages-/Nachtwerte**, keine Vorhersage; die Anwendung kennzeichnet die zugehörigen Darstellungen als „schematisch". Der Radiohorizont nutzt den Standard-k-Faktor 4/3.
-
-### `data/navigation.ts`, `relations.ts`, `searchIndex.ts`
-
-Redaktionelle Strukturdaten ohne externe Quelle: Navigationsbaum (34 Knoten), Themenverweise und Suchindex (271 Einträge). Sie werden aus den übrigen Datensätzen und dem Navigationsbaum abgeleitet und durch Tests konsistent gehalten.
-
----
-
-## Rechenmodelle: Gültigkeit und Grenzen
-
-| Modell | Gültigkeitsbereich | Anmerkung |
-|---|---|---|
-| Gasdämpfung P.676-13 Annex 1 | 1 GHz … 1000 GHz, Bodennähe bis ca. 10 km | numerisch gegen ITU-Rpy geprüft |
-| Schrägpfad P.676 Annex 2 | wie oben | h_w nach P.676-13, h_o in geschlossener Form nach P.676-12; Abweichung für f < 350 GHz < 10 % |
-| Regendämpfung P.838-3 | 1–1000 GHz, horizontale/vertikale/zirkulare Polarisation | zirkular über cos 2τ, abhängig vom Elevationswinkel |
-| Nebel/Wolken P.840-9 | Double-Debye | Flüssigwassergehalt als Eingabe |
-| Schnee | Nassschnee ≈ Regen gleicher Wasseräquivalent-Rate, Trockenschnee nach Gunn & East | stetiges Modell über die Temperaturschwelle |
-| FSPL P.525 | freier Raum, Fernfeld | keine Boden-, Bebauungs- oder Vegetationsverluste |
-| Radargleichung (Skolnik) | monostatisches Pulsradar | Systemverluste als Eingabe, Standard 0 dB |
-| Fresnel / Messerschneide P.526 | einzelnes ideales Hindernis | keine Mehrfachbeugung |
-| Bodenwellenreichweite im Ausbreitungs-Widget | — | dokumentierte Faustregel (log-Interpolation typischer Reichweiten), **kein** Ausbreitungsmodell; im Widget als „schematisch" gekennzeichnet |
-| Ionosphären-Widget (MUF, LUF, Skip) | — | Sekantengesetz und typische Tages-/Nachtfaktoren; als „schematisch" gekennzeichnet |
-| Modulationsspektren | Linienspektren einer reinen Sinus- bzw. Rechteck-Nachricht, ohne Sendefilter | FM/PM über die Besselreihe; oberhalb Modulationsindex 20 trägt allein der Carson-Balken die Aussage |
-| Richtdiagramme | Dipol und Kurzdipol analytisch, Gruppe über den Gruppenfaktor | Yagi und Parabol als Gaußkeule mit θ ≈ √(41253/G) und flacher Rückkeule — Näherung ohne Nebenkeulenstruktur |
-| Konstellation mit Rauschen | AWGN bei mittlerer Symbolleistung 1 | `requiredSnrDb` ist ein Richtwert (9,6 dB + 3 dB je zusätzlichem Bit), keine berechnete Fehlerrate |
-
----
-
-## Wie neue Daten aufgenommen werden
-
-1. Frequenzen als **Zahl in Hz**, keine Strings, keine Magic Numbers — benannte Konstanten im selben Modul.
-2. **Quelle im Dateikopf** oder im `source`-Feld des Eintrags; Fassung/Jahr mit angeben.
-3. Nicht gesicherte Angaben mit `Annahme:` kommentieren, hier unter „Unsicherheiten" und in `content/funktechnik/quellen.ts` ergänzen.
-4. Test in `src/tests/radioData.test.ts` (Struktur, Plausibilität, Überlappungsfreiheit) erweitern.
-5. Echte Umlaute in allen Klartextfeldern.
-
----
-
-## Nachtrag: See-, Flug-, Behörden- und Satellitenfunk
-
-Ergänzt am 08.09.2026 zusammen mit den Kapiteln `/wissen/funktechnik/seefunk/`,
-`/wissen/funktechnik/flugfunk/`, `/wissen/funktechnik/bos/` und
-`/wissen/funktechnik/satellitenfunk/`.
-
 ### `data/maritimeChannels.ts` — Seefunk (59 UKW-Kanäle, 21 MF/HF-Frequenzen, 4 Seegebiete)
 
 - **Quelle:** ITU Radio Regulations Appendix 18 (Rev. WRC-19) für die UKW-Kanaltabelle,
   Appendix 15 für die Not- und Sicherheitsfrequenzen auf Grenz- und Kurzwelle;
-  SOLAS Kapitel IV und IMO Res. A.801(19) für die Seegebiete A1–A4;
+  SOLAS Kapitel IV in der Fassung IMO Res. MSC.496(105) für die Seegebiete A1–A4;
   ITU-R M.493/M.541 (DSC), ITU-R M.1371 (AIS); BSH-Veröffentlichungen;
   RAINWAT (Basel 2000, Fassung Bukarest 2012) für die ATIS-Pflicht auf Binnenwasserstraßen.
 - **Modellierung:** Schiffs- und Küstensendefrequenz je Kanal, Duplexabstand fest 4,6 MHz,
@@ -249,6 +193,7 @@ Ergänzt am 08.09.2026 zusammen mit den Kapiteln `/wissen/funktechnik/seefunk/`,
 
 - **Quelle:** BNetzA-Frequenzplan für die analogen Bereiche; BDBOS für Gründung (2. April 2007)
   und Abschluss des Netzaufbaus (2016, letzter Netzabschnitt Schwaben Süd-West);
+  mehr als eine Million registrierte Teilnehmer seit September 2021 (BDBOS nach Europäische Sicherheit & Technik, Oktober 2021);
   ETSI EN 300 392 (TETRA) und EN 300 396 (Direktbetrieb);
   Verordnung (EU) 2015/758 und Durchführungsverordnung (EU) 2017/79 (eCall, Pflicht ab 31.03.2018);
   Advanced Mobile Location im deutschen Notruf seit Oktober 2019.
@@ -260,13 +205,14 @@ Ergänzt am 08.09.2026 zusammen mit den Kapiteln `/wissen/funktechnik/seefunk/`,
   rechnerischen Wert, weil der Kanal 510 nur im Unterband vorgesehen ist (im Feld `noteDE`
   festgehalten, im Test geprüft). Die Einträge „1950er", „1970er", „1980er" und „1990er" des
   Zeitstrahls fassen schrittweise Entwicklungen zusammen und sind **keine Stichtage**
-  (`Annahme:` im Dateikopf). Rufgruppen-, Kanal- und Betriebsdaten der Behörden sind nicht
+  (`Annahme:` im Dateikopf). `Annahme:` Der Balken des analogen Sprechfunks endet 2016; die Länder
+  stellten zu verschiedenen Zeiten um. Rufgruppen-, Kanal- und Betriebsdaten der Behörden sind nicht
   öffentlich und deshalb bewusst nicht Teil des Datensatzes.
 
 ### `data/satelliteSystems.ts` und `utils/orbitMath.ts` — Satellitenfunk (4 Bahnklassen, 6 Bänder, 10 Systeme)
 
 - **Quelle:** VO Funk Artikel 5 und 22; IEEE Std 521-2019 (Bandbuchstaben);
-  ITU-R P.618-13 (Erde-Weltraum-Strecke), P.838-3 (Regen), P.840-8 (Wolken);
+  ITU-R P.618-13 (Erde-Weltraum-Strecke), P.838-3 (Regen), P.840-9 (Wolken);
   WGS 84 / IERS Conventions 2010 für µ = 3,986 004 418 · 10¹⁴ m³/s²;
   ETSI EN 300 421 / EN 302 307 (DVB-S/S2); AMSAT-DL (QO-100); NOAA/NESDIS (APT).
 - **Modellierung:** Kreisbahn im Zweikörperproblem — Umlaufzeit T = 2π·√(r³/µ),
@@ -282,6 +228,56 @@ Ergänzt am 08.09.2026 zusammen mit den Kapiteln `/wissen/funktechnik/seefunk/`,
   Breitbandkonstellationen ändern sich laufend und sind deshalb mit `null` hinterlegt.
   Das S-Band ist als dokumentierte Ausnahme von der Regel „Aufwärtsstrecke über Abwärtsstrecke"
   gekennzeichnet (`uplinkAbove: false`).
+
+### `data/applications.ts` + `applications.json` — Frequenzzuweisungen (110 Einträge, 12 Kategorien)
+
+- **Quelle:** VO Funk, ETSI-Normen, nationale Zuweisungstabellen (BNetzA, FCC). Jeder Eintrag trägt genau eines von zwei Feldern: `quelle` nennt die gelesene Quelle mit Fundstelle, `pruefung` den Grund, warum ein Wert offen ist.
+- **Leistungsart:** `stage` trennt abgestrahlte Leistung, Leistung am Sender und Aufnahmeleistung. `reference` nennt bei abgestrahlter Leistung den Bezug: EIRP, ERP oder EMRP. Bei Lang- und Mittelwelle gilt EMRP (BS.561-2); ein Zuschlag von 2,15 dB entfällt dort. `measure` kennzeichnet Hüllkurvenspitze (PEP) und Impulsspitze.
+- **Offen:** 26 Einträge tragen `pruefung`. Ist nur ein Teil der Werte belegt, steht die Quelle dieses Teils im selben Satz.
+- **Grenzen aus den USA:** Bei See- und Flugfunk stammen Leistungsgrenzen aus 47 CFR 80.215 und 87.131. Der Kontext nennt das.
+- **Stand:** Werte gelten für Europa/Deutschland (ITU-Region 1), sofern nicht anders vermerkt.
+- **Unsicherheiten:** Zuweisungen unterscheiden sich je Region; hier stehen nur echte Frequenz**bereiche** (`minHz !== maxHz`). Einzelfrequenzen gehören in `transmitters.json`.
+
+### `data/transmitters.json` + `transmitters.ts` — Sender (37 Einträge)
+
+- **Quelle:** Betreiberangaben und Fachveröffentlichungen.
+- **Unsicherheiten:**
+  - **Belege:** 19 Einträge nennen ihre gelesene Quelle im Feld `quelle`, `allouis-162` trägt `pruefung` (ITU 2000 kW gegen 800 kW).
+  - **Nauen** (500 kW) ist eine Größenordnung aus Sekundärquellen, im `notes`-Feld gekennzeichnet.
+  - **Zeitzeichensender:** Das BIPM-Verzeichnis (Time Signals 2025) nennt Frequenz, Ort und Sendezeit, aber keine Leistung. Die Leistungen stammen von den Betreibern und aus der ITU-R-Liste vom 6. März 2026, für BPC aus einem Fachaufsatz.
+  - **NAA Cutler** steht mit 679 kW abgestrahlter Leistung (`powerType: 'radiated'`), gemessen von der US Navy 1997. Am Antenneneingang sind das bei 74,9 % Wirkungsgrad rund 907 kW.
+  - **GNSS:** GPS steht mit 27 W am Antenneneingang (`tx`), Galileo und GLONASS mit der EIRP. Die Zahlen sind deshalb nicht direkt vergleichbar.
+  - **Betriebszustände** von `bbc-radio4-198` und `bbc-r5-909` sind Annahmen — der Rückbau der britischen LW-/MW-Netze läuft.
+  - **Koordinaten** sind gerundete Näherungen aus Sekundärquellen, keine Vermessungsdaten.
+
+### `data/bands.ts` und `data/frequencyBands.ts` — Bandschemata
+
+- **Quelle:** VO Funk Art. 2 (ITU-Bänder ELF–THF), IEEE Std 521-2019, IARU-R1-Bandpläne; Strahlungsarten nach ISO 21348 und CIE e-ILV. Die NATO-Bänder A bis O sind ohne Primärquelle: STANAG 4193 regelt laut Katalogtitel die Freund-Feind-Kennung, nicht die Buchstabenbänder.
+- **Unsicherheiten:**
+  - **Röntgen und Gamma** trennt die Anwendung nach ISO 21348 bei 1 pm. Andere Fächer unterscheiden nach der Entstehung; dann überlappen die Bereiche.
+  - **Millimeterwellenband (110 bis 300 GHz):** Annahme nach einer Wiedergabe von IEEE Std 521-2002. Der Text der Norm lag nicht vor.
+  - **NATO-Bänder N und O** sind in der Literatur uneinheitlich belegt; dokumentiert, nicht entfernt.
+
+### `data/modulation.ts` — Modulationsverfahren (16 Einträge)
+
+- **Quelle:** ITU-R SM.328, SM.1138, IEEE 802.11, 3GPP, Semtech AN1200.22 (LoRa).
+- **Unsicherheiten:** `spectralEfficiencyBpsPerHz` sind **Richtwerte unter guten Empfangsbedingungen**, keine Normwerte. Exakt sind nur die log₂(M)-Werte.
+
+### `data/antennas.ts` — Antennentypen (10 Einträge)
+
+- **Quelle:** IEEE Std 145, ITU-R BS.1195, ITU-R F.699, Balanis *Antenna Theory*.
+- **Unsicherheiten:** `gainMin/MaxDbi` sind konservative Praxisspannen. **Exakt** sind: isotrop 0 dBi, Halbwellendipol 2,15 dBi / 73,1 Ω, Monopol 36,5 Ω, λ/4 über idealer Masse 5,15 dBi.
+
+### `data/history.ts` — Fernmeldegeschichte (48 Meilensteine)
+
+- **Quelle:** Fachliteratur und Betreiberangaben.
+- **Unsicherheiten:** Bei frühen Ereignissen (Hülsmeyer, Fessenden, erste Rundfunkaussendungen) weichen Datierungen je nach Quelle ab; angegeben ist jeweils die verbreitetste Zuordnung.
+
+### `data/constants.ts` und `data/propagation.ts` — Konstanten und Ausbreitung
+
+- **Quelle:** CODATA 2018 (NIST) für die Naturkonstanten; ITU-R P.368, P.372, P.1239 für Bodenwelle, Rauschen und Ionosphäre; MIT Lincoln Laboratory für die RCS-Referenztabelle.
+- **Annahmen:** Die Radarquerschnitte von Stealth-Jet, Drohne und kleinem Schiff stehen nicht in dieser Quelle.
+- **Unsicherheiten:** Ionosphärische Kennwerte (Schichthöhen, Elektronendichten, MUF-Faktoren) sind **typische Tages-/Nachtwerte**, keine Vorhersage; die Anwendung kennzeichnet die zugehörigen Darstellungen als „schematisch". Der Radiohorizont nutzt den Standard-k-Faktor 4/3. Die LUF rechnet nach P.533-14, 5.3.2. Die Empfehlung nennt das Verfahren für Strecken über 7000 km; die Anwendung benutzt es auch für kürzere (Annahme). Eine sporadische E-Schicht zeichnet `charts/skyWaveRays.ts` mit 10 MHz kritischer Frequenz (Annahme: kräftige Sommerwolke; ITU-R P.534 beschreibt foEs nur über Auftretenswahrscheinlichkeiten).
 
 ### `utils/fieldStrength.ts`, `widgets/EmWaveModel.ts` — Grundlagenkapitel (EIRP/ERP, Feldstärke, EM-Welle)
 
@@ -304,12 +300,6 @@ Ergänzt am 08.09.2026 zusammen mit den Kapiteln `/wissen/funktechnik/seefunk/`,
   werden im Kapitel nur genannt und verlinkt; es sind bewusst **keine Grenzwerttabellen**
   hinterlegt, weil die Werte frequenzabhängig sind und fortgeschrieben werden.
 
----
-
-## Nachtrag: Datensätze aus Welle 5 (Glossar, Lernpfade, Widget-Katalog)
-
-Diese drei Datensätze enthalten **keine neuen Messwerte** — sie ordnen vorhandene Inhalte. Trotzdem gehören sie hierher, damit die Übersicht vollständig bleibt.
-
 ### `data/glossary.ts` — Glossar (92 Begriffe, 7 Kategorien)
 
 - **Quelle:** Die Definitionen sind eigenständig formuliert und stützen sich auf die bereits in diesem Dokument geführten Regelwerke und Normen (VO Funk, ITU-R P-Serie, IEEE Std 145/521, 3GPP, ICAO Annex 10). Elf Kurztexte (u. a. FSPL, EIRP, Empfindlichkeit, Schwundreserve, ITU-/IEEE-/NATO-Bänder, Regendämpfung) werden aus `data/explanations.ts` **eingebunden**, nicht kopiert — es gibt für sie weiterhin nur eine Fassung.
@@ -322,8 +312,45 @@ Diese drei Datensätze enthalten **keine neuen Messwerte** — sie ordnen vorhan
 - **Unsicherheiten / Annahme:** `durationMin` (70–80 min je Pfad) ist ausdrücklich als **Annahme** gekennzeichnet — gerechnet mit rund 10 min je Kapitel und 5 min je Rechner. Der Wert ist eine Orientierung, keine Messung.
 - **Konsistenz:** `src/tests/learningPaths.test.ts` verlangt, dass jeder Schritt ein lebender Knoten aus `NAV_TREE` ist; `resolvePathSteps()` blendet fehlende Ziele zur Laufzeit aus.
 
-### `data/widgets.ts` — Widget-Katalog (20 Einträge)
+### `data/widgets.ts` — Widget-Katalog (42 Einträge)
 
 - **Quelle:** Metadaten zu den interaktiven Widgets (Bezeichnung, Beschreibung, Stichworte, Kapitel). Die fachlichen Grundlagen der Widgets stehen bei den jeweiligen Rechenmodellen und sind oben in diesem Dokument belegt.
-- **Modellierung:** `embed: 'content'` für Widgets, die als Block in den Kapiteldaten stehen (von `widgetLocations()` auffindbar), `embed: 'markup'` für die sechs Widgets, die direkt in den Seitenkomponenten von `/wissen/modulation/` und `/wissen/antennen/` sitzen und ihre Anker-ID dort tragen.
+- **Modellierung:** `embed: 'content'` für Widgets, die als Block in den Kapiteldaten stehen (von `widgetLocations()` auffindbar), `embed: 'markup'` für die sieben Widgets, die direkt in den Seitenkomponenten von `/wissen/modulation/` und `/wissen/antennen/` sitzen und ihre Anker-ID dort tragen.
 - **Unsicherheiten:** keine — `src/tests/widgetRegistry.test.ts` prüft für jeden Eintrag Komponente, Kapitelknoten und Fundstelle.
+
+### `data/navigation.ts`, `relations.ts`, `searchIndex.ts` — Strukturdaten
+
+Redaktionelle Strukturdaten ohne externe Quelle: Navigationsbaum (48 Knoten), Themenverweise und Suchindex (412 Einträge). Sie werden aus den übrigen Datensätzen und dem Navigationsbaum abgeleitet und durch Tests konsistent gehalten.
+
+---
+
+## Rechenmodelle: Gültigkeit und Grenzen
+
+| Modell | Gültigkeitsbereich | Anmerkung |
+|---|---|---|
+| Gasdämpfung P.676-13 Annex 1 | 1 GHz … 1000 GHz, Bodennähe bis ca. 10 km | numerisch gegen ITU-Rpy geprüft |
+| Schrägpfad P.676 Annex 2 | wie oben | h_w nach P.676-13, h_o in geschlossener Form nach P.676-12; Abweichung für f < 350 GHz < 10 % |
+| Regendämpfung P.838-3 | 1–1000 GHz, horizontale/vertikale/zirkulare Polarisation | zirkular über cos 2τ, abhängig vom Elevationswinkel |
+| Nebel/Wolken P.840-9 | Double-Debye | Flüssigwassergehalt als Eingabe |
+| Schnee | Nassschnee ≈ Regen gleicher Wasseräquivalent-Rate, Trockenschnee nach Gunn & East | stetiges Modell über die Temperaturschwelle |
+| FSPL P.525 | freier Raum, Fernfeld | keine Boden-, Bebauungs- oder Vegetationsverluste |
+| Radargleichung (Skolnik) | monostatisches Pulsradar | Systemverluste als Eingabe, Standard 0 dB |
+| Fresnel / Messerschneide P.526 | einzelnes ideales Hindernis | keine Mehrfachbeugung |
+| Bodenwellenreichweite im Ausbreitungs-Widget | — | dokumentierte Faustregel (log-Interpolation typischer Reichweiten), **kein** Ausbreitungsmodell; im Widget als „schematisch" gekennzeichnet |
+| Ionosphären-Widget (MUF, Skip) | — | Sekantengesetz und typische Tages-/Nachtfaktoren; als „schematisch" gekennzeichnet |
+| foF2 nach P.1239 | Süddeutschland (49,5° N, 10,5° O), Jahresmittel | einzelne Monate weichen ab: mittags bei R12 = 100 im Juni 7,0 MHz, im November 10,7 MHz; ab R12 = 160 konstant |
+| LUF nach P.533-14 | Strecken über 7000 km; hier auch darunter benutzt | feste Annahmen: 50° Breite, Tagundnachtgleiche, Kreiselfrequenz 1,3 MHz; ohne Leistung, Antennen und Störpegel |
+| Modulationsspektren | AM, FM, PM: Linienspektren einer Sinus-Nachricht. Digitale Verfahren: Leistungsdichte zufälliger Rechtecksymbole ohne Sendefilter | FM/PM über Besselfunktionen, geprüft bis Modulationsindex 240. Digital ein si² mit Nullstellen bei Vielfachen der Symbolrate (Proakis/Salehi, Kap. 3.4). Annahme bei FSK: zwei unabhängig getastete Träger |
+| Beginn des Fernfelds | r = max(2·D²/λ; 2·λ; 2·D) | Annahme: Die Faktoren 2 vor λ und D sind Richtwerte der Quelle, keine scharfen Grenzen |
+| Richtdiagramme | Dipol und Kurzdipol analytisch, Gruppe über den Gruppenfaktor | Yagi und Parabol als Gaußkeule mit θ ≈ √(41253/G) und flacher Rückkeule — Näherung ohne Nebenkeulenstruktur |
+| Konstellation mit Rauschen | AWGN bei mittlerer Symbolleistung 1 | `requiredSnrDb` kehrt die Fehlerratenformel numerisch um (Referenz 10⁻⁶); die Schwellen in `MODULATION_SCHEMES` gelten für 10⁻³ je Symbol |
+
+---
+
+## Wie neue Daten aufgenommen werden
+
+1. Frequenzen als **Zahl in Hz**, keine Strings, keine Magic Numbers — benannte Konstanten im selben Modul.
+2. **Quelle im Dateikopf** oder im `source`-Feld des Eintrags; Fassung/Jahr mit angeben.
+3. Nicht gesicherte Angaben mit `Annahme:` kommentieren, hier unter „Unsicherheiten" und in `content/funktechnik/quellen.ts` ergänzen.
+4. Test in `src/tests/radioData.test.ts` (Struktur, Plausibilität, Überlappungsfreiheit) erweitern.
+5. Echte Umlaute in allen Klartextfeldern.

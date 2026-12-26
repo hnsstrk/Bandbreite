@@ -14,6 +14,7 @@ import {
   vorIndication,
   VOR_CHANNEL_SPACING_HZ,
   VOR_DEGREES_PER_DOT,
+  VOR_DOT_DEFLECTIONS,
   VOR_FULL_SCALE_DEG,
   VOR_MAX_HZ,
   VOR_MIN_HZ,
@@ -69,13 +70,19 @@ describe('Anzeige des Empfängers', () => {
     expect(result.deviationDeg).toBeCloseTo(0, 10);
   });
 
-  it('10 Grad Ablage sind Vollausschlag, 2 Grad ein Punkt', () => {
-    const result = vorIndication(100, 90);
+  // FAA-H-8083-15B, S. 9-11: 2° je Punkt, Vollausschlag ab 12°
+  it('12 Grad Ablage sind Vollausschlag, 2 Grad ein Punkt', () => {
+    expect(vorIndication(100, 90).fullScale).toBe(false);
+    const result = vorIndication(102, 90);
     expect(result.flag).toBe('FROM');
     expect(result.deviationDeg).toBeCloseTo(VOR_FULL_SCALE_DEG, 10);
     expect(result.deflection).toBeCloseTo(1, 10);
     expect(result.fullScale).toBe(true);
     expect(vorIndication(94, 90).dots).toBeCloseTo(4 / VOR_DEGREES_PER_DOT, 10);
+    // Bei 4° Ablage steht der Zeiger genau auf dem zweiten Punkt rechts der Mitte
+    const middle = (VOR_DOT_DEFLECTIONS.length - 1) / 2;
+    expect(VOR_DOT_DEFLECTIONS[middle]).toBeCloseTo(0, 10);
+    expect(VOR_DOT_DEFLECTIONS[middle + 2]).toBeCloseTo(vorIndication(94, 90).deflection, 10);
   });
 
   it('der Ausschlag wird bei mehr als Vollausschlag gekappt', () => {

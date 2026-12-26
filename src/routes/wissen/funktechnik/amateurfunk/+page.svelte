@@ -2,7 +2,7 @@
   import ArticleLayout from '$lib/components/knowledge/ArticleLayout.svelte';
   import ArticleSection from '$lib/components/knowledge/ArticleSection.svelte';
   import AmateurBandplan from '$lib/components/funk/AmateurBandplan.svelte';
-  import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
+  import ArticleHeading from '$lib/components/knowledge/ArticleHeading.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
   import { LEARNING_GOALS, SECTIONS } from '$lib/content/funktechnik/amateurfunk';
   import { tocItems } from '$lib/content/funktechnik/types';
@@ -21,7 +21,7 @@
   lead="Bandplan der IARU-Region 1, die deutschen Zeugnisklassen A, E und N, Betriebsarten von Telegrafie bis FT8 und die Frage, welches Band zu welcher Tageszeit trägt."
   meta={[
     { label: 'Grundlage', value: 'AFuV, IARU-R1-Bandplan' },
-    { label: 'Bänder', value: '2200 m bis 1,2 cm' }
+    { label: 'Bänder', value: '2200 m bis 1,2 mm' }
   ]}
   goals={LEARNING_GOALS}
   {toc}
@@ -33,7 +33,7 @@
   <ArticleSection section={section('bandplan-prinzip')} />
 
   <section aria-labelledby="bandplan-visualisierer">
-    <SectionHeader
+    <ArticleHeading
       title="Bandplan-Visualisierer"
       id="bandplan-visualisierer"
       description="Klasse wählen, Segment anklicken: Betriebsart, Grenzen, Wellenlänge und eine Ausbreitungsregel je Band."

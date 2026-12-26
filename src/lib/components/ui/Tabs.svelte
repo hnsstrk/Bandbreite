@@ -148,7 +148,7 @@
     font-family: inherit;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
-    color: var(--color-ink-subtle);
+    color: var(--color-ink-muted);
     cursor: pointer;
     white-space: nowrap;
     transition:
@@ -167,13 +167,20 @@
   }
 
   .ui-tabs__tab[aria-selected='true'] {
-    color: var(--color-brand);
+    color: var(--color-ink);
     border-bottom-color: var(--color-brand);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  @media (max-width: 767px) {
+    .ui-tabs__tab {
+      min-height: 2.75rem;
+    }
   }
 
   .ui-tabs__badge {
-    font-size: var(--text-2xs);
-    color: var(--color-ink-faint);
+    font-size: var(--font-size-xs);
+    color: var(--color-ink-subtle);
     font-variant-numeric: tabular-nums;
   }
 

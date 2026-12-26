@@ -121,6 +121,8 @@ export interface AlertPath {
   /** Einordnung für den Hinweiskasten */
   noteDE: string;
   source: string;
+  /** Grund, falls eine Angabe noch an keiner Primärquelle belegt ist */
+  pruefung?: string;
 }
 
 /** Die drei Alarmierungswege im Vergleich. */
@@ -144,7 +146,8 @@ export const ALERT_PATHS: Record<AlertVariant, AlertPath> = {
       'POCSAG überträgt Stichwort und Adresse als Text. Es ist außerordentlich robust und ' +
       'wird vielerorts weiter parallel zum Digitalfunk betrieben, weil ein zweiter, ' +
       'unabhängiger Weg im Ernstfall zählt.',
-    source: 'ITU-R M.584-2'
+    source: 'ITU-R M.584-2',
+    pruefung: 'Hub ±4,5 kHz: M.584-2 nennt für POCSAG keinen Hub, die TR BOS lag nicht vor.'
   },
   tetra: {
     id: 'tetra',

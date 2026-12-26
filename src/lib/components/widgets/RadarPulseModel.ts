@@ -1,6 +1,6 @@
 /**
  * Logik des Radar-Impuls-Widgets (W1): Laufzeit, Auflösung, Eindeutigkeit
- * und die Position des Impulses auf der Zeitachse.
+ * und die Position des Impulses zwischen Radar und Ziel.
  *
  * Alle Radarformeln kommen aus `$lib/utils/radar` — hier wird nur kombiniert.
  */
@@ -19,9 +19,6 @@ export const RADAR_PULSE_LIMITS = {
   prfHz: { min: 100, max: 5000, default: 1000 }
 } as const;
 
-/** Anteil der Zeitachse, den ein Impuls mindestens einnimmt (für Sichtbarkeit) */
-export const MIN_PULSE_DRAW_FRACTION = 0.015;
-
 export interface RadarPulseResult {
   /** Signallaufzeit hin und zurück in s */
   roundTripS: number;
@@ -39,6 +36,15 @@ export interface RadarPulseResult {
   ambiguous: boolean;
   /** true, wenn das Ziel im Blindbereich liegt */
   blind: boolean;
+  /**
+   * Zahl der ganzen Pulsperioden, die während der Laufzeit vergehen. Das Echo
+   * gehört zu dem Sendeimpuls, der so viele Perioden zurückliegt.
+   */
+  skippedPeriods: number;
+  /** Zeit seit dem letzten Sendeimpuls, wenn das Echo eintrifft, in s */
+  apparentDelayS: number;
+  /** Scheinbare Entfernung R − n·R_u in m: Sie liest das Radar ab */
+  apparentRangeM: number;
 }
 
 export function computeRadarPulse(
@@ -51,6 +57,8 @@ export function computeRadarPulse(
   const rangeResolutionM = calculateRangeResolution(pulseWidthS, c);
   const unambiguousRangeM = calculateUnambiguousRange(prfHz, c);
   const priS = safeDivide(1, prfHz, 0);
+  const skippedPeriods =
+    unambiguousRangeM > 0 ? Math.floor(safeDivide(rangeM, unambiguousRangeM, 0)) : 0;
   return {
     roundTripS,
     rangeResolutionM,
@@ -59,7 +67,10 @@ export function computeRadarPulse(
     blindRangeM: rangeResolutionM,
     dutyCycle: pulseWidthS * prfHz,
     ambiguous: rangeM > unambiguousRangeM,
-    blind: rangeM < rangeResolutionM
+    blind: rangeM < rangeResolutionM,
+    skippedPeriods,
+    apparentDelayS: roundTripS - skippedPeriods * priS,
+    apparentRangeM: rangeM - skippedPeriods * unambiguousRangeM
   };
 }
 
@@ -87,11 +98,13 @@ export function pulsePositionAt(
   return { phase: 'pause', fraction: 0 };
 }
 
+/** Die Zeitachse zeigt mindestens so viele Pulsperioden. */
+const MIN_PERIODS = 3;
+
 /**
- * Bildet einen Zeitpunkt (s) auf die Zeitachse ab, die zwei PRI umfasst,
- * damit der nächste Sendeimpuls sichtbar bleibt.
+ * Zahl der Pulsperioden auf der Zeitachse: genug, dass das Echo des ersten
+ * Impulses und die Periode danach noch darauf liegen.
  */
-export function timelineFraction(tS: number, priS: number): number {
-  if (priS <= 0) return 0;
-  return Math.max(0, Math.min(1, tS / (2 * priS)));
+export function shownPeriods(skippedPeriods: number): number {
+  return Math.max(MIN_PERIODS, skippedPeriods + 2);
 }

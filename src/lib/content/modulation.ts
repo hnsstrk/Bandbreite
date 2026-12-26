@@ -1,5 +1,5 @@
 /**
- * Textbausteine und Formeln der Wissensseite „Modulation".
+ * Textbausteine und Formeln der Wissensseite „Modulation“.
  *
  * Die Inhalte stehen bewusst als typisierte Daten und nicht im Markup: so
  * bleibt die Route unter der 300-Zeilen-Grenze, die Texte sind für die Suche
@@ -84,7 +84,7 @@ export const MODULATION_TEXT: Record<string, string[]> = {
       'Seitenband, die Einseitenbandmodulation (SSB). SSB halbiert die Bandbreite und steckt ' +
       'die gesamte Leistung ins Nutzsignal. Der Preis ist ein aufwendigerer Empfänger: Weil der ' +
       'Träger im Empfänger neu erzeugt wird, macht sich jede Frequenzabweichung sofort als ' +
-      'Tonhöhenverschiebung bemerkbar — der bekannte „Donald-Duck-Effekt" beim Abstimmen.'
+      'Tonhöhenverschiebung bemerkbar — der bekannte „Donald-Duck-Effekt“ beim Abstimmen.'
   ],
   fm: [
     'Bei der Frequenzmodulation bleibt die Amplitude konstant, die Augenblicksfrequenz folgt ' +

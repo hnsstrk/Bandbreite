@@ -51,7 +51,7 @@
 </div>
 
 <style>
-  /* Nur Text. Ebene 2 bekommt eine dünne Unterlinie, mehr nicht. */
+  /* Nur Text. Ebene 2 steht unter einer Kopflinie. */
   .ui-section-header {
     display: flex;
     align-items: flex-end;
@@ -61,13 +61,13 @@
   }
 
   .ui-section-header--l2 {
-    margin-top: 1.5rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--color-line-subtle);
+    margin-top: 2.5rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--color-line-head);
   }
 
   .ui-section-header--l3 {
-    margin-top: 1rem;
+    margin-top: 1.5rem;
   }
 
   .ui-section-header__text {
@@ -85,12 +85,12 @@
     margin: 0;
     color: var(--color-ink);
     line-height: var(--line-height-tight);
-    scroll-margin-top: 3.5rem;
+    scroll-margin-top: 6rem;
   }
 
   .ui-section-header--l2 .ui-section-header__title {
     font-size: var(--font-size-2xl);
-    font-weight: var(--font-weight-semibold);
+    font-weight: var(--font-weight-heading);
   }
 
   .ui-section-header--l3 .ui-section-header__title {
@@ -105,7 +105,7 @@
   .ui-section-header__anchor {
     display: inline-flex;
     margin-left: 0.4rem;
-    color: var(--color-ink-faint);
+    color: var(--color-ink-subtle);
     opacity: 0;
     transition: opacity var(--transition-fast);
     vertical-align: middle;

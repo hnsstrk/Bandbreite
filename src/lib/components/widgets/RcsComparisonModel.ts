@@ -1,8 +1,8 @@
 /**
- * Logik des RCS-Vergleichs (W12): logarithmische Balken der Referenzobjekte
- * und die Reichweitenänderung nach der Radargleichung (R ∝ σ^¼).
+ * Logik des RCS-Vergleichs (W12): Referenzobjekte, Maß dBsm und die Reichweitenänderung nach der Radargleichung (R ∝ σ^¼).
  */
 import { RCS_REFERENCE, type RcsReference } from '$lib/data/constants';
+import { formatLocaleNumber } from '$lib/utils/formatting';
 import { safeDivide, safeLog, safePow } from '$lib/utils/handlers';
 
 /** Exponent der Radargleichung: R_max ∝ σ^(1/4) */
@@ -16,24 +16,9 @@ export const RCS_OBJECTS: readonly RcsReference[] = [...RCS_REFERENCE].sort(
   (a, b) => a.rcsM2 - b.rcsM2
 );
 
-/** Untere/obere Grenze der logarithmischen Skala (eine Dekade Reserve) */
-export const RCS_SCALE_MIN_M2 = RCS_OBJECTS[0].rcsM2 / 10;
-export const RCS_SCALE_MAX_M2 = RCS_OBJECTS[RCS_OBJECTS.length - 1].rcsM2 * 10;
-
-/** Anteil (0 … 1) auf der logarithmischen Skala */
-export function rcsScaleFraction(
-  rcsM2: number,
-  minM2: number = RCS_SCALE_MIN_M2,
-  maxM2: number = RCS_SCALE_MAX_M2
-): number {
-  if (rcsM2 <= 0 || maxM2 <= minM2) return 0;
-  const fraction = safeDivide(
-    safeLog(rcsM2, 10, 0) - safeLog(minM2, 10, 0),
-    safeLog(maxM2, 10, 0) - safeLog(minM2, 10, 0),
-    0
-  );
-  return Math.max(0, Math.min(1, fraction));
-}
+/** Untere/obere Grenze der logarithmischen Skala */
+export const RCS_SCALE_MIN_M2 = RCS_OBJECTS[0].rcsM2;
+export const RCS_SCALE_MAX_M2 = RCS_OBJECTS[RCS_OBJECTS.length - 1].rcsM2;
 
 /** Verhältnis der Reichweiten zweier Ziele bei sonst gleichem Radar: (σ/σ_ref)^¼ */
 export function relativeRadarRange(rcsM2: number, referenceRcsM2: number): number {
@@ -72,9 +57,26 @@ export function formatPowerOfTen(value: number): string {
     .map((ch) => SUPERSCRIPT_DIGITS[ch] ?? ch)
     .join('');
   const roundedMantissa = Math.round(mantissa * 10) / 10;
-  return roundedMantissa === 1 ? `10${superscript}` : `${roundedMantissa}·10${superscript}`;
+  return roundedMantissa === 1
+    ? `10${superscript}`
+    : `${formatLocaleNumber(roundedMantissa, { maxFrac: 1 })}·10${superscript}`;
 }
 
 export function findRcsObject(id: string): RcsReference | undefined {
   return RCS_OBJECTS.find((entry) => entry.id === id);
+}
+
+/** Kleinere Querschnitte stehen als Zehnerpotenz. */
+const POWER_OF_TEN_BELOW_M2 = 0.001;
+
+/** Radarquerschnitt durchgehend in m², damit Werte vergleichbar bleiben. */
+export function formatSquareMeters(rcsM2: number): string {
+  if (!(rcsM2 > 0)) return '—';
+  if (rcsM2 < POWER_OF_TEN_BELOW_M2) return `${formatPowerOfTen(rcsM2)} m²`;
+  return `${formatLocaleNumber(Number(rcsM2.toPrecision(2)), { maxFrac: 4 })} m²`;
+}
+
+/** Hinweis zum Ziel; entfällt, wenn er nur den Querschnitt selbst wiederholt. */
+export function rcsNote({ rcsM2, descriptionDE }: RcsReference): string | undefined {
+  return descriptionDE === `ca. ${formatSquareMeters(rcsM2)}` ? undefined : descriptionDE;
 }

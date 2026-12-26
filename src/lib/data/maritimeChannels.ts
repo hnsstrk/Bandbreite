@@ -101,7 +101,7 @@ export const MARITIME_USAGE_LABELS: Record<MaritimeUsage, string> = {
 
 /** Ein Kanal des UKW-Seefunks. */
 export interface MaritimeChannel {
-  /** Kanalbezeichnung nach Appendix 18, z. B. „16", „70", „AIS 1". */
+  /** Kanalbezeichnung nach Appendix 18, z. B. „16“, „70“, „AIS 1“. */
   channel: string;
   /** Sendefrequenz der Schiffsfunkstelle in Hz. */
   shipTxHz: number;
@@ -362,7 +362,7 @@ export function findMaritimeChannel(channel: string): MaritimeChannel | undefine
   const wanted = channel.trim().toUpperCase();
   const direct = MARITIME_VHF_CHANNELS.find((entry) => entry.channel.toUpperCase() === wanted);
   if (direct) return direct;
-  // „6" statt „06", „AIS1" statt „AIS 1"
+  // „6“ statt „06“, „AIS1“ statt „AIS 1“
   const compact = wanted.replace(/\s+/g, '');
   return MARITIME_VHF_CHANNELS.find((entry) => {
     const id = entry.channel.replace(/\s+/g, '').toUpperCase();
@@ -418,7 +418,7 @@ export type MaritimeHfMode = 'sprechfunk' | 'dsc' | 'nbdp' | 'navtex';
 /** Eine Not- oder Sicherheitsfrequenz unterhalb des UKW-Bereichs. */
 export interface MaritimeHfFrequency {
   id: string;
-  /** Bandbezeichnung, z. B. „Grenzwelle 2 MHz" oder „8-MHz-Band". */
+  /** Bandbezeichnung, z. B. „Grenzwelle 2 MHz“ oder „8-MHz-Band“. */
   bandDE: string;
   frequencyHz: number;
   mode: MaritimeHfMode;
@@ -599,6 +599,9 @@ export interface GmdssSeaArea {
 }
 
 /**
+ * Seegebiete nach SOLAS IV in der seit 1.1.2024 geltenden Fassung, IMO
+ * MSC.496(105): Regel 2.1.15 bis 2.1.18 (Gebiete), Regeln 8 bis 11 (Ausrüstung).
+ *
  * Annahme: Die Reichweitenangaben sind Richtwerte. SOLAS definiert die Gebiete
  * über die tatsächliche Funkabdeckung der Küstenfunkstellen, die jede
  * Verwaltung selbst festlegt und in der ITU List of Coast Stations bekannt gibt.
@@ -629,6 +632,7 @@ export const GMDSS_SEA_AREAS: GmdssSeaArea[] = [
     equipmentDE: [
       'Grenzwellenanlage mit DSC (2187,5 kHz)',
       'Sprechfunk auf 2182 kHz',
+      'zweiter Alarmweg: EPIRB, Kurzwelle mit DSC oder Satellit',
       'zusätzlich die A1-Ausrüstung'
     ],
     descriptionDE:
@@ -638,29 +642,32 @@ export const GMDSS_SEA_AREAS: GmdssSeaArea[] = [
     id: 'A3',
     nameDE: 'Seegebiet A3',
     extentDE:
-      'Außerhalb von A1 und A2 innerhalb der Ausleuchtzone geostationärer Kommunikationssatelliten, etwa zwischen 76° Nord und 76° Süd',
+      'Außerhalb von A1 und A2, soweit der anerkannte Satellitendienst reicht, den das Schiff an Bord nutzt',
     typicalRangeNm: null,
-    systemDE: 'Satellitenfunk (Inmarsat, Iridium) oder Kurzwelle mit DSC',
+    systemDE: 'Satellitenfunk über einen anerkannten Dienst (Inmarsat, Iridium)',
     equipmentDE: [
-      'Schiffs-Erdfunkstelle mit Notruftaste',
-      'Kurzwellenanlage mit DSC',
+      'Schiffs-Erdfunkstelle eines anerkannten Dienstes',
+      'zweiter Alarmweg: EPIRB, Kurzwelle mit DSC oder zweite Erdfunkstelle',
       'EGC-Empfänger für Sicherheitsmeldungen',
       'zusätzlich die A1- und A2-Ausrüstung'
     ],
     descriptionDE:
-      'Ein geostationärer Satellit steht über dem Äquator; in hohen Breiten sinkt er unter den Horizont. Daraus ergibt sich die Grenze des Gebiets A3.'
+      'Die Grenze hängt vom Satellitendienst an Bord ab. Geostationäre Satelliten versorgen das Meer bis etwa 76° Breite; ein Dienst mit polnahen Umlaufbahnen reicht weiter, und das Gebiet A3 wächst mit.'
   },
   {
     id: 'A4',
     nameDE: 'Seegebiet A4',
-    extentDE: 'Die Polargebiete außerhalb von A1, A2 und A3',
+    extentDE:
+      'Außerhalb von A1, A2 und A3 — also dort, wo der Satellitendienst an Bord nicht reicht',
     typicalRangeNm: null,
-    systemDE: 'Kurzwelle mit DSC; ergänzend Satellitensysteme in polaren Umlaufbahnen',
+    systemDE: 'Kurzwelle mit DSC und Sprechfunk',
     equipmentDE: [
-      'Kurzwellenanlage mit DSC und Funkfernschreiben',
-      'zusätzlich die A1-, A2- und A3-Ausrüstung'
+      'Grenz- und Kurzwellenanlage mit DSC und Sprechfunk',
+      'DSC-Wache auf 2187,5 und 8414,5 kHz und einer weiteren Frequenz',
+      'Satelliten-EPIRB 406 MHz',
+      'zusätzlich die A1-Ausrüstung'
     ],
     descriptionDE:
-      'Ohne geostationäre Abdeckung bleibt die Kurzwelle das tragende System. Systeme in polnaher Umlaufbahn schließen die Lücke zunehmend.'
+      'Ohne Satellitendienst bleibt die Kurzwelle das tragende System. Mit einem geostationären Dienst sind das die Polargebiete; mit einem weltweiten Dienst entfällt das Gebiet für dieses Schiff.'
   }
 ];

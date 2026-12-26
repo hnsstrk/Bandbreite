@@ -3,7 +3,7 @@
   import ArticleSection from '$lib/components/knowledge/ArticleSection.svelte';
   import ChannelConverter from '$lib/components/funk/ChannelConverter.svelte';
   import ShortwaveTable from '$lib/components/funk/ShortwaveTable.svelte';
-  import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
+  import ArticleHeading from '$lib/components/knowledge/ArticleHeading.svelte';
   import { LEARNING_GOALS, SECTIONS } from '$lib/content/funktechnik/rundfunk';
   import { tocItems } from '$lib/content/funktechnik/types';
   import { articleSection } from '$lib/content/funktechnik/adapt';
@@ -31,7 +31,7 @@
   <ArticleSection section={section('am-bereiche')} />
 
   <section aria-labelledby="kurzwellenbaender">
-    <SectionHeader
+    <ArticleHeading
       title="Kurzwellenbänder"
       id="kurzwellenbaender"
       description="Alle Rundfunkbänder zwischen 2,3 und 26,1 MHz mit Faustregel zur nutzbaren Tageszeit."
@@ -44,7 +44,7 @@
   <ArticleSection section={section('dvbt2')} />
 
   <section aria-labelledby="kanalrechner">
-    <SectionHeader
+    <ArticleHeading
       title="Kanal-Umrechner"
       id="kanalrechner"
       description="DAB-Block, DVB-T2-Kanal und UKW-Rasterplatz in beide Richtungen umrechnen."

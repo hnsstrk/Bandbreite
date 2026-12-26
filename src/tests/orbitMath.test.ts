@@ -17,6 +17,8 @@ import {
   coverageFraction,
   figureOfMerit,
   footprintRadius,
+  horizonDopplerShift,
+  isGeostationaryAltitude,
   maxDopplerShift,
   orbitRadius,
   orbitalPeriod,
@@ -154,8 +156,20 @@ describe('Doppler und Antennengüte', () => {
     expect(b / a).toBeCloseTo(2, 9);
   });
 
-  it('ist auf der geostationären Bahn für den festen Beobachter belanglos klein im Vergleich', () => {
+  it('ist mit der Bahngeschwindigkeit gerechnet bei hohen Bahnen kleiner als bei niedrigen', () => {
     expect(maxDopplerShift(1e9, GEO_ALTITUDE_M)).toBeLessThan(maxDopplerShift(1e9, ISS_ALTITUDE_M));
+  });
+
+  it('verschwindet auf der geostationären Bahn, denn der Satellit steht still', () => {
+    expect(isGeostationaryAltitude(GEO_ALTITUDE_M)).toBe(true);
+    expect(isGeostationaryAltitude(25_000_000)).toBe(false);
+    expect(horizonDopplerShift(11.7e9, GEO_ALTITUDE_M)).toBe(0);
+  });
+
+  it('zählt am Horizont nur den Anteil R/r der Bahngeschwindigkeit', () => {
+    const ratio =
+      horizonDopplerShift(145.8e6, ISS_ALTITUDE_M) / maxDopplerShift(145.8e6, ISS_ALTITUDE_M);
+    expect(ratio).toBeCloseTo(6378.137 / (6378.137 + 420), 4);
   });
 
   it('rechnet G/T als Gewinn minus 10·log₁₀(T)', () => {

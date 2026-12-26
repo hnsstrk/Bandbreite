@@ -10,9 +10,9 @@ import { describe, it, expect } from 'vitest';
 import {
   NEAR_FAR_LIMITS,
   REACTIVE_FACTOR,
-  decadeTicks,
+  aperturePhaseErrorDeg,
+  farFieldRequirements,
   isElectricallyLarge,
-  logPosition,
   radiatingNearFieldStartM,
   reactiveBoundaryM,
   zoneAt,
@@ -21,7 +21,8 @@ import {
 import {
   TILT_LIMITS,
   circularLossDb,
-  lossCurve,
+  angleForLossDeg,
+  idealLossCurve,
   lossDbFromFactor,
   projectedFieldFactor,
   tiltLossFactor,
@@ -50,6 +51,24 @@ describe('NearFarFieldModel: Zonengrenzen', () => {
     expect(bounds.farFieldStartM).toBeCloseTo(2 / LAMBDA_1GHZ, 4);
     expect(bounds.farFieldStartM).toBeCloseTo(6.671_3, 3);
     expect(bounds.apertureInWavelengths).toBeCloseTo(3.336, 3);
+  });
+
+  it('lässt das Fernfeld kleiner Antennen erst bei zwei Wellenlängen beginnen', () => {
+    // D = 5 cm bei 100 MHz: 2·D²/λ wären 1,7 mm, λ/2π wären 0,48 m.
+    const small = zoneBoundaries(100e6, 0.05);
+    expect(small.farFieldStartM).toBeCloseTo(2 * small.wavelengthM, 9);
+    expect(small.farFieldCondition).toBe('wellenlaenge');
+    expect(zoneAt(1, small)).toBe('strahlend');
+    expect(zoneBoundaries(GHZ, 1).farFieldCondition).toBe('phase');
+    // Gegenprobe am kurzen Dipol: Bei r = λ/2π beträgt |E/H| erst Z₀/√2 = 266 Ω,
+    // bei r = 2λ weicht es weniger als 1 % von Z₀ ab.
+    const relativeImpedance = (r: number) => {
+      const kr = (2 * Math.PI * r) / small.wavelengthM;
+      // Z/Z₀ = (1 + 1/(jkr) + 1/(jkr)²) / (1 + 1/(jkr))
+      return Math.hypot(1 - 1 / kr ** 2, 1 / kr) / Math.hypot(1, 1 / kr);
+    };
+    expect(relativeImpedance(small.lambdaOverTwoPiM)).toBeCloseTo(Math.SQRT1_2, 9);
+    expect(relativeImpedance(small.farFieldStartM)).toBeGreaterThan(0.99);
   });
 
   it('benutzt den Balanis-Vorfaktor 0,62', () => {
@@ -85,17 +104,33 @@ describe('NearFarFieldModel: Zonengrenzen', () => {
     }
   });
 
-  it('bildet Abstände logarithmisch auf 0 … 1 ab und klemmt außerhalb', () => {
-    expect(logPosition(0.1, 0.1, 100)).toBeCloseTo(0, 9);
-    expect(logPosition(1, 0.1, 100)).toBeCloseTo(1 / 3, 9);
-    expect(logPosition(100, 0.1, 100)).toBeCloseTo(1, 9);
-    expect(logPosition(1000, 0.1, 100)).toBe(1);
-    expect(logPosition(0, 0.1, 100)).toBe(0);
+  it('nennt drei Fernfeldbedingungen, die größte legt den Beginn fest', () => {
+    for (const [frequencyHz, apertureM] of [
+      [10 * GHZ, 1],
+      [0.1 * GHZ, 0.5],
+      [GHZ, 0.3]
+    ]) {
+      const boundaries = zoneBoundaries(frequencyHz, apertureM);
+      const requirements = farFieldRequirements(apertureM, boundaries);
+      const { wavelengthM } = boundaries;
+      expect(requirements.map((entry) => entry.distanceM)).toEqual([
+        expect.closeTo((2 * apertureM ** 2) / wavelengthM, 9),
+        expect.closeTo(2 * wavelengthM, 9),
+        2 * apertureM
+      ]);
+      const decisive = requirements.filter((entry) => entry.decisive);
+      expect(decisive).toHaveLength(1);
+      expect(decisive[0].distanceM).toBeCloseTo(
+        Math.max(...requirements.map((entry) => entry.distanceM)),
+        9
+      );
+    }
   });
 
-  it('setzt Dekadenmarken innerhalb des Bereichs', () => {
-    expect(decadeTicks(0.05, 500)).toEqual([0.1, 1, 10, 100]);
-    expect(decadeTicks(0, 10)).toEqual([]);
+  it('der Phasenfehler beträgt bei 2·D²/λ genau 22,5° und sinkt mit dem Abstand', () => {
+    expect(aperturePhaseErrorDeg(200, 1, 0.01)).toBeCloseTo(22.5, 9);
+    expect(aperturePhaseErrorDeg(400, 1, 0.01)).toBeCloseTo(11.25, 9);
+    expect(aperturePhaseErrorDeg(1.9, 1, 0.01)).toBeNull();
   });
 
   it('nennt sinnvolle Reglergrenzen', () => {
@@ -139,13 +174,20 @@ describe('PolarizationLossModel: cos²α', () => {
     expect(circularLossDb()).toBeCloseTo(3.0103, 4);
   });
 
-  it('liefert eine monoton steigende Verlustkurve über den ganzen Winkelbereich', () => {
-    const curve = lossCurve();
+  it('liefert eine monoton steigende ideale Verlustkurve zwischen zwei Verlusten', () => {
+    const curve = idealLossCurve(0, CROSS_POLARIZATION_LOSS_DB, 90);
     expect(curve).toHaveLength(91);
     expect(curve[0].angleDeg).toBe(0);
-    expect(curve[curve.length - 1].angleDeg).toBe(TILT_LIMITS.angleDeg.max);
+    expect(curve[curve.length - 1].lossDb).toBeCloseTo(CROSS_POLARIZATION_LOSS_DB, 9);
+    expect(curve[curve.length - 1].angleDeg).toBeLessThan(TILT_LIMITS.angleDeg.max);
     for (let i = 1; i < curve.length; i++) {
       expect(curve[i].lossDb, `${curve[i].angleDeg}°`).toBeGreaterThanOrEqual(curve[i - 1].lossDb);
     }
+  });
+
+  it('angleForLossDeg kehrt den Verlust um: 3,01 dB bei 45°, 6,02 dB bei 60°', () => {
+    expect(angleForLossDeg(0)).toBe(0);
+    expect(angleForLossDeg(tiltResult(45).lossDb)).toBeCloseTo(45, 9);
+    expect(angleForLossDeg(tiltResult(60).lossDb)).toBeCloseTo(60, 9);
   });
 });

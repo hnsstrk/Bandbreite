@@ -1,42 +1,56 @@
 <script lang="ts">
   /**
-   * UKW-Multiplex: Basisbandspektrum (Summensignal, Pilotton, Differenzsignal,
-   * RDS) und die daraus folgende belegte Bandbreite nach Carson.
-   * Rechnung in FmMultiplexModel.ts (Konstanten aus $lib/data/broadcast).
+   * UKW-Multiplex: oben das Basisband (Summensignal, Pilotton, Differenzsignal,
+   * RDS), unten zwei Sender in zwei Rasterabständen mit der belegten Bandbreite
+   * nach Carson. Rechnung in FmMultiplexModel.ts.
    */
+  import { scaleLinear } from 'd3-scale';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
+  import {
+    Axis,
+    INITIAL_WIDTH,
+    Plot,
+    SERIES,
+    Threshold,
+    measureText,
+    plotFrame,
+    shortNumber
+  } from '$lib/components/plot';
+  import MathText from '$lib/components/ui/MathText.svelte';
   import Slider from '$lib/components/ui/Slider.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
   import { formatFrequency, formatNumber } from '$lib/utils/formatting';
   import { FM_CHANNEL_RASTER_HZ, FM_PILOT_TONE_HZ, RDS_SUBCARRIER_HZ } from '$lib/data/broadcast';
+  import SceneLabel from './SceneLabel.svelte';
   import {
     componentsForMode,
     computeFmMultiplex,
+    neighbourOverlapHz,
     FM_DEVIATION_LIMITS,
     MPX_AXIS_MAX_HZ,
     MPX_MODES,
+    NEIGHBOUR_SPACINGS_HZ,
     STEREO_SUBCARRIER_HZ
   } from './FmMultiplexModel';
 
-  const W = 800;
-  const H = 300;
-  const PAD = { left: 46, right: 24 };
-  const PLOT_W = W - PAD.left - PAD.right;
-  /** Grundlinie des Basisbandspektrums und Höhe der Blöcke */
-  const MPX_BASE_Y = 130;
-  const MPX_H = 74;
-  /** Grundlinie der Hochfrequenzachse */
-  const RF_Y = 244;
-  /** Halbe Breite der HF-Achse in Hz */
-  const RF_SPAN_HZ = 220e3;
-  const BAND_COLORS: Record<string, string> = {
-    summe: 'var(--color-series-1)',
-    pilot: 'var(--color-series-3)',
-    differenz: 'var(--color-series-2)',
-    rds: 'var(--color-series-4)'
+  const KHZ = 1000;
+  /** Höhe der Blöcke als Anteil der Fläche; sie unterscheidet nur, sie misst nichts. */
+  const BLOCK_HEIGHT: Record<string, number> = { summe: 1, pilot: 0.45, differenz: 0.7, rds: 0.45 };
+  const BLOCK_COLOR: Record<string, string> = {
+    summe: SERIES[0],
+    pilot: 'var(--color-ink)',
+    differenz: SERIES[1],
+    rds: SERIES[2]
   };
+  const BASEBAND_TICKS = [0, 15, 19, 23, 38, 53, 57];
+  const RF_TICKS = [-100, 0, 100, 200, 300, 400, 500];
+  const RF_DOMAIN = [-160, 560];
+  const ROW_HEIGHT = 84;
+  const STATION_HEIGHT = 30;
+  /** So viel Platz braucht „Sender 1" rechts vom Träger in px. */
+  const NAME_WIDTH = 60;
 
   let deviationHz = $state<number>(FM_DEVIATION_LIMITS.default);
   let modeId = $state('stereo-rds');
@@ -44,18 +58,53 @@
   const result = $derived(computeFmMultiplex(deviationHz, modeId));
   const parts = $derived(componentsForMode(result.mode));
   const options = MPX_MODES.map((mode) => ({ value: mode.id, label: mode.label }));
+  const kHz = (hz: number) => formatNumber(hz / KHZ, hz % KHZ === 0 ? 0 : 1);
 
-  /** Basisbandfrequenz in Hz → x-Koordinate */
-  const mpxX = (hz: number) => PAD.left + (hz / MPX_AXIS_MAX_HZ) * PLOT_W;
-  /** Ablage von der Trägermitte in Hz → x-Koordinate */
-  const rfX = (hz: number) => PAD.left + PLOT_W / 2 + (hz / (2 * RF_SPAN_HZ)) * PLOT_W;
-  const kHz = (hz: number) => formatNumber(hz / 1000, hz % 1000 === 0 ? 0 : 1);
+  const fullWidth = (id: string) => computeFmMultiplex(FM_DEVIATION_LIMITS.max, id).bandwidthHz;
+
+  let baseWidth = $state(INITIAL_WIDTH);
+  const base = $derived(plotFrame(baseWidth, { height: 212, top: 46, left: 8, right: 14, bottom: 50 }));
+  const bx = $derived(scaleLinear([0, MPX_AXIS_MAX_HZ / KHZ], [base.left, base.right]));
+  /** Schmal passen die langen Namen nicht nebeneinander. */
+  const SHORT_NAMES: Record<string, string> = { summe: 'Summe L+R', pilot: 'Pilot', differenz: 'Differenz L−R' };
+  const partName = (part: { id: string; label: string }) => (base.compact && SHORT_NAMES[part.id]) || part.label;
+  /** Mitte des Namens über seinem Block; er endet vor der gestrichelten Linie bei f_max. */
+  const nameX = (center: number, text: string) =>
+    Math.min(center, bx(result.maxBasebandHz / KHZ) - 4 - measureText(text, 12, 600) / 2);
+
+  let rfWidth = $state(INITIAL_WIDTH);
+  const rf = $derived(
+    plotFrame(rfWidth, {
+      height: 24 + NEIGHBOUR_SPACINGS_HZ.length * ROW_HEIGHT + 50,
+      top: 24,
+      left: 8,
+      right: 8,
+      bottom: 50
+    })
+  );
+  const rx = $derived(scaleLinear(RF_DOMAIN, [rf.left, rf.right]));
+  const half = $derived(result.bandwidthHz / 2 / KHZ);
+  const rows = $derived(
+    NEIGHBOUR_SPACINGS_HZ.map((spacingHz, index) => {
+      const spacing = spacingHz / KHZ;
+      const overlap = neighbourOverlapHz(result.bandwidthHz, spacingHz) / KHZ;
+      return {
+        spacing,
+        overlap,
+        y: rf.top + index * ROW_HEIGHT + 40,
+        text:
+          overlap > 0
+            ? `${shortNumber(spacing)} kHz Abstand: überlappen auf ${shortNumber(overlap)} kHz`
+            : `${shortNumber(spacing)} kHz Abstand: ${shortNumber(spacing - 2 * half)} kHz bleiben frei`
+      };
+    })
+  );
 </script>
 
 <WidgetFrame
   title="UKW-Multiplex: vom Basisband zur Bandbreite"
-  description="Oben das Basisbandsignal eines UKW-Senders mit Summensignal, Pilotton, Differenzsignal und RDS; unten die daraus folgende belegte Bandbreite im Vergleich zum Kanalraster."
-  footnote="Belegte Bandbreite nach Carson: B ≈ 2·(Δf + f_max). Pilotton {formatFrequency(
+  description="Oben das Basisbandsignal eines UKW-Senders mit Summensignal, Pilotton, Differenzsignal und RDS. Unten zwei gleich breite Sender: Im Abstand von einem Rasterplatz überlappen sie, im Abstand von vier Rasterplätzen bleibt eine Lücke."
+  footnote="Bandbreite nach Carson; Blockhöhen schematisch. Pilotton {formatFrequency(
     FM_PILOT_TONE_HZ,
     0
   )}, Hilfsträger {formatFrequency(STEREO_SUBCARRIER_HZ, 0)}, RDS {formatFrequency(
@@ -63,100 +112,81 @@
     0
   )} — ITU-R BS.450 und IEC 62106."
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <text x={PAD.left} y="24" class="chart-axis-text">Basisband (Multiplexsignal) in kHz</text>
-
+  <Plot frame={base} bind:width={baseWidth}>
+    <text x="0" y="14" class="title">Basisband: was der Sender auf den Träger moduliert</text>
+    <Axis
+      scale={bx}
+      side="bottom"
+      format={(v) => shortNumber(v)}
+      values={BASEBAND_TICKS}
+      title="Frequenz in kHz"
+      grid={false}
+    />
+    <Threshold
+      scale={bx}
+      axis="x"
+      value={result.maxBasebandHz / KHZ}
+      label="f_max = {kHz(result.maxBasebandHz)} kHz"
+      flip={result.maxBasebandHz > MPX_AXIS_MAX_HZ / 2}
+    />
     {#each parts as part (part.id)}
+      {@const top = base.bottom - (base.bottom - base.top - 22) * BLOCK_HEIGHT[part.id]}
+      {@const x0 = bx(part.minHz / KHZ)}
+      {@const x1 = bx(part.maxHz / KHZ)}
       {#if part.kind === 'line'}
-        <line
-          x1={mpxX(part.minHz)}
-          y1={MPX_BASE_Y}
-          x2={mpxX(part.minHz)}
-          y2={MPX_BASE_Y - MPX_H}
-          stroke={BAND_COLORS[part.id]}
-          stroke-width="3"
-        />
-        <text x={mpxX(part.minHz)} y={MPX_BASE_Y - MPX_H - 8} text-anchor="middle" class="chart-legend-text">
-          {part.label}
-        </text>
+        <line x1={x0} x2={x0} y1={base.bottom} y2={top} stroke={BLOCK_COLOR[part.id]} stroke-width="2.5" />
       {:else}
-        <rect
-          x={mpxX(part.minHz)}
-          y={MPX_BASE_Y - MPX_H * (part.id === 'summe' ? 1 : 0.7)}
-          width={mpxX(part.maxHz) - mpxX(part.minHz)}
-          height={MPX_H * (part.id === 'summe' ? 1 : 0.7)}
-          fill={BAND_COLORS[part.id]}
-          opacity="0.75"
-          stroke={BAND_COLORS[part.id]}
-        />
-        <text
-          x={(mpxX(part.minHz) + mpxX(part.maxHz)) / 2}
-          y={MPX_BASE_Y - MPX_H * (part.id === 'summe' ? 1 : 0.7) - 8}
-          text-anchor="middle"
-          class="chart-legend-text"
-        >
-          {part.label}
-        </text>
+        <rect x={x0} y={top} width={x1 - x0} height={base.bottom - top} fill={BLOCK_COLOR[part.id]} class="part" />
       {/if}
-    {/each}
-
-    {#if result.mode.id !== 'mono'}
-      <line
-        x1={mpxX(STEREO_SUBCARRIER_HZ)}
-        y1={MPX_BASE_Y}
-        x2={mpxX(STEREO_SUBCARRIER_HZ)}
-        y2={MPX_BASE_Y - MPX_H * 0.7}
-        stroke="var(--color-ink-subtle)"
-        stroke-dasharray="4 4"
+      <SceneLabel
+        x={nameX((x0 + x1) / 2, partName(part))}
+        y={top - 7}
+        anchor="middle"
+        tone="strong"
+        text={partName(part)}
       />
-    {/if}
-
-    <line x1={PAD.left} y1={MPX_BASE_Y} x2={W - PAD.right} y2={MPX_BASE_Y} class="chart-axis-line" />
-    {#each [0, 10e3, 19e3, 30e3, 38e3, 50e3, 57e3, 60e3] as tick (tick)}
-      <line x1={mpxX(tick)} y1={MPX_BASE_Y} x2={mpxX(tick)} y2={MPX_BASE_Y + 5} class="chart-axis-line" />
-      <text x={mpxX(tick)} y={MPX_BASE_Y + 18} text-anchor="middle" class="chart-axis-text">{kHz(tick)}</text>
     {/each}
+  </Plot>
 
-    <!-- Hochfrequenzseite -->
-    <text x={PAD.left} y={RF_Y - 52} class="chart-axis-text"
-      >Belegte Bandbreite der Aussendung, Ablage vom Träger in kHz</text
-    >
-    <line x1={PAD.left} y1={RF_Y} x2={W - PAD.right} y2={RF_Y} class="chart-axis-line" />
-    {#each [-200e3, -100e3, 0, 100e3, 200e3] as tick (tick)}
-      <line x1={rfX(tick)} y1={RF_Y - 34} x2={rfX(tick)} y2={RF_Y + 5} class="chart-grid-line" />
-      <text x={rfX(tick)} y={RF_Y + 18} text-anchor="middle" class="chart-axis-text">{kHz(tick)}</text>
+  <Plot frame={rf} bind:width={rfWidth}>
+    <text x="0" y="14" class="title">Hochfrequenz: zwei gleich breite Sender nebeneinander</text>
+    <Axis
+      scale={rx}
+      side="bottom"
+      format={(v) => shortNumber(v)}
+      values={RF_TICKS}
+      title="Ablage vom ersten Sender in kHz"
+    />
+    {#each rows as row (row.spacing)}
+      {#each [0, row.spacing] as center, index (index)}
+        <rect
+          x={rx(center - half)}
+          y={row.y}
+          width={rx(center + half) - rx(center - half)}
+          height={STATION_HEIGHT}
+          class="station station--{index}"
+        />
+      {/each}
+      {#if row.overlap > 0}
+        <rect
+          x={rx(row.spacing - half)}
+          y={row.y}
+          width={rx(half) - rx(row.spacing - half)}
+          height={STATION_HEIGHT}
+          class="overlap"
+        />
+      {/if}
+      {#each [0, row.spacing] as center (center)}
+        <line x1={rx(center)} x2={rx(center)} y1={row.y} y2={row.y + STATION_HEIGHT} class="carrier" />
+      {/each}
+      {#if row.overlap === 0 && rx(half) - rx(0) > NAME_WIDTH}
+        {#each [0, row.spacing] as center, index (index)}
+          <text x={rx(center) + 6} y={row.y + STATION_HEIGHT / 2 + 4} class="name">Sender {index + 1}</text>
+        {/each}
+      {/if}
+      <SceneLabel x={rf.left} y={row.y - 10} tone="strong" text={row.text} />
     {/each}
-    <rect
-      x={rfX(-result.bandwidthHz / 2)}
-      y={RF_Y - 34}
-      width={rfX(result.bandwidthHz / 2) - rfX(-result.bandwidthHz / 2)}
-      height="34"
-      fill="var(--color-series-1)"
-      opacity="0.55"
-    />
-    <text x={rfX(0)} y={RF_Y - 42} text-anchor="middle" class="chart-legend-text">
-      B ≈ {formatFrequency(result.bandwidthHz, 0)}
-    </text>
-    <line
-      x1={rfX(-FM_CHANNEL_RASTER_HZ / 2)}
-      y1={RF_Y - 44}
-      x2={rfX(-FM_CHANNEL_RASTER_HZ / 2)}
-      y2={RF_Y}
-      stroke="var(--color-series-6)"
-      stroke-dasharray="5 4"
-    />
-    <line
-      x1={rfX(FM_CHANNEL_RASTER_HZ / 2)}
-      y1={RF_Y - 44}
-      x2={rfX(FM_CHANNEL_RASTER_HZ / 2)}
-      y2={RF_Y}
-      stroke="var(--color-series-6)"
-      stroke-dasharray="5 4"
-    />
-    <text x={rfX(FM_CHANNEL_RASTER_HZ / 2) + 6} y={RF_Y - 48} class="chart-legend-text"
-      >Kanalraster {kHz(FM_CHANNEL_RASTER_HZ)} kHz</text
-    >
-  </svg>
+  </Plot>
 
   {#snippet dataTable()}
     <table>
@@ -164,7 +194,11 @@
       <tbody>
         <tr><th>Betriebsart</th><td>{result.mode.label}</td></tr>
         <tr><th>Frequenzhub Δf</th><td>{formatFrequency(deviationHz, 0)}</td></tr>
-        <tr><th>Höchste Basisbandfrequenz f_max</th><td>{formatFrequency(result.maxBasebandHz, 1)}</td></tr>
+        <tr
+          ><th><MathText text="Höchste Basisbandfrequenz f_max" /></th><td
+            >{formatFrequency(result.maxBasebandHz, 1)}</td
+          ></tr
+        >
         <tr><th>Belegte Bandbreite B</th><td>{formatFrequency(result.bandwidthHz, 1)}</td></tr>
         <tr><th>Modulationsindex</th><td>{formatNumber(result.modulationIndex, 2)}</td></tr>
         <tr><th>Rasterplätze zu {kHz(FM_CHANNEL_RASTER_HZ)} kHz</th><td>{formatNumber(result.rasterSlots, 2)}</td></tr>
@@ -190,7 +224,6 @@
       label="Belegte Bandbreite B ≈ 2·(Δf + f_max)"
       value={formatFrequency(result.bandwidthHz, 1)}
       emphasis="hero"
-      tone="success"
       copyable={false}
     />
     <ResultCard
@@ -203,17 +236,50 @@
       label="Bedarf im Kanalraster"
       value="{formatNumber(result.rasterSlots, 1)} Rasterplätze"
       hint="Raster {kHz(FM_CHANNEL_RASTER_HZ)} kHz"
-      tone={result.fitsInRaster ? 'success' : 'warning'}
       copyable={false}
     />
-    <Callout tone="info" title="Warum Stereo teurer ist">
-      Mono braucht nur die 15 kHz des Summensignals. Das Differenzsignal schiebt die höchste Basisbandfrequenz auf 53
-      kHz, RDS auf {kHz(RDS_SUBCARRIER_HZ)} kHz plus Seitenbänder — und weil f_max in der Carson-Regel unmittelbar in die
-      Bandbreite eingeht, wächst die Aussendung von {formatFrequency(
-        computeFmMultiplex(deviationHz, 'mono').bandwidthHz,
-        0
-      )} auf {formatFrequency(computeFmMultiplex(deviationHz, 'stereo-rds').bandwidthHz, 0)}. Deshalb halten Sender am
-      selben Standort mehrere Rasterplätze Abstand.
+  {/snippet}
+
+  {#snippet note()}
+    <Callout tone="info" title="Warum Nachbarkanäle am selben Ort frei bleiben">
+      Bei vollem Hub von {kHz(FM_DEVIATION_LIMITS.max)} kHz belegt Mono {formatFrequency(fullWidth('mono'), 0)}, Stereo
+      mit RDS {formatFrequency(fullWidth('stereo-rds'), 0)}. Beides ist breiter als ein Rasterplatz von {kHz(
+        FM_CHANNEL_RASTER_HZ
+      )} kHz. Sender am selben Standort halten deshalb mehrere Rasterplätze Abstand. Die Plätze dazwischen nutzen weit entfernte
+      Sender.
     </Callout>
   {/snippet}
 </WidgetFrame>
+
+<style>
+  .title {
+    font-weight: 500;
+    fill: var(--color-ink);
+  }
+
+  .part {
+    fill-opacity: 0.8;
+  }
+
+  .station {
+    fill: var(--color-step-1);
+  }
+
+  .station--1 {
+    fill: var(--color-band);
+    stroke: var(--color-rest);
+  }
+
+  .overlap {
+    fill: var(--color-step-4);
+  }
+
+  .name {
+    fill: var(--color-ink);
+  }
+
+  .carrier {
+    stroke: var(--color-ink);
+    stroke-width: 1.5;
+  }
+</style>

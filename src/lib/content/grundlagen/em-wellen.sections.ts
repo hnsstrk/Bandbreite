@@ -1,5 +1,5 @@
 /**
- * Zweite Hälfte des Kapitels „Elektromagnetische Wellen": Polarisation,
+ * Zweite Hälfte des Kapitels „Elektromagnetische Wellen“: Polarisation,
  * Feldwellenwiderstand, Photonenenergie und die Einordnung im Spektrum.
  *
  * Ausgelagert, damit `em-wellen.ts` unter 300 Zeilen bleibt; die Zahlenwerte
@@ -77,7 +77,7 @@ export const EM_WELLEN_SECTIONS_TAIL: ArticleSection[] = [
       },
       {
         type: 'paragraph',
-        html: `Zwei linear polarisierte Antennen verlieren bei einer Verdrehung um den Winkel α den Faktor cos²α an Leistung, also −20·log₁₀(cos α) in Dezibel. Bei 90° ist der Verlust theoretisch unendlich; reale Antennen erreichen eine Kreuzpolarisationsentkopplung von ${crossPolLoss} bis 30 dB. Der Übergang linear ↔ zirkular kostet dagegen immer ${circularLoss} dB — die Hälfte der Leistung steckt in der falschen Komponente und lässt sich nicht zurückholen.`
+        html: `Zwei linear polarisierte Antennen verlieren bei einer Verdrehung um den Winkel α den Faktor cos²α an Leistung, also −20·log₁₀(cos α) in Dezibel. Bei 90° ist der Verlust theoretisch unendlich. Annahme: Reale Antennen erreichen eine Kreuzpolarisationsentkopplung von ${crossPolLoss} bis 30 dB. Der Übergang linear ↔ zirkular kostet dagegen immer ${circularLoss} dB — die Hälfte der Leistung steckt in der falschen Komponente und lässt sich nicht zurückholen.`
       },
       {
         type: 'paragraph',
@@ -178,7 +178,7 @@ export const EM_WELLEN_SECTIONS_TAIL: ArticleSection[] = [
         items: [
           'Das gesamte Spektrum interaktiv: <a href="/spektrum/">Spektrum-Dashboard</a>.',
           'Alle Bandgrenzen im Detail: <a href="/datenbanken/frequenzbaender/">Datenbank der Frequenzbänder</a>.',
-          'Wer welches Band nutzt: <a href="/spektrum/anwendungen/">Anwendungen im Spektrum</a>.'
+          'Wer welches Band nutzt: <a href="/datenbanken/funkdienste/">Funkanwendungen</a>.'
         ]
       }
     ]

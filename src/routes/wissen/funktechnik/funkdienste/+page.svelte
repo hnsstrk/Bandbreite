@@ -2,7 +2,7 @@
   import ArticleLayout from '$lib/components/knowledge/ArticleLayout.svelte';
   import ArticleSection from '$lib/components/knowledge/ArticleSection.svelte';
   import ServiceSpectrumBar from '$lib/components/funk/ServiceSpectrumBar.svelte';
-  import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
+  import ArticleHeading from '$lib/components/knowledge/ArticleHeading.svelte';
   import { LEARNING_GOALS, SECTIONS } from '$lib/content/funktechnik/funkdienste';
   import { tocItems } from '$lib/content/funktechnik/types';
   import { articleSection } from '$lib/content/funktechnik/adapt';
@@ -13,7 +13,7 @@
 </script>
 
 <ArticleLayout
-  title="Funkdienste & Frequenzplan"
+  title="Frequenzplan und Zuweisung"
   icon="radio"
   lead="Warum eine Frequenz jemandem „gehört“: die Systematik der ITU-Funkdienste, der Unterschied zwischen primärer und sekundärer Zuweisung und der Weg von der Vollzugsordnung bis zur einzelnen Zuteilung."
   meta={[
@@ -29,7 +29,7 @@
   <ArticleSection section={section('primaer-sekundaer')} />
 
   <section aria-labelledby="spektrumleiste">
-    <SectionHeader
+    <ArticleHeading
       title="Dienste im Spektrum"
       id="spektrumleiste"
       description="Kategorie wählen, Frequenzzeiger setzen, Zeile anklicken — die Detailtafel zeigt alle Zuweisungen des Dienstes."

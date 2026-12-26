@@ -85,6 +85,9 @@ describe('parseLocaleNumber', () => {
 
   it('behält Vorzeichen und Exponentialschreibweise', () => {
     expect(parseLocaleNumber('-12,5')).toBe(-12.5);
+    expect(parseLocaleNumber('−12,5')).toBe(-12.5);
+    expect(parseLocaleNumber('1,2e−6')).toBe(1.2e-6);
+    expect(parseLocaleNumber('−')).toBeNaN();
     expect(parseLocaleNumber('2,4e9')).toBe(2.4e9);
     expect(parseLocaleNumber('2.4e9')).toBe(2.4e9);
   });
@@ -103,6 +106,7 @@ describe('parseNumericInput', () => {
     expect(parseNumericInput(createInputEvent('123'))).toBe(123);
     expect(parseNumericInput(createInputEvent('123.45'))).toBe(123.45);
     expect(parseNumericInput(createInputEvent('-50'))).toBe(-50);
+    expect(parseNumericInput(createInputEvent('−50'))).toBe(-50);
     // Deutsches Komma ist gleichberechtigt
     expect(parseNumericInput(createInputEvent('123,45'))).toBe(123.45);
     expect(parseNumericInput(createInputEvent('1.234,5'))).toBe(1234.5);

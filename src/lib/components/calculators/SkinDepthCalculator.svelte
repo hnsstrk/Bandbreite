@@ -1,36 +1,26 @@
 <script lang="ts">
-  /**
-   * Skin-Tiefe (Eindringtiefe) elektromagnetischer Wellen in leitenden Medien.
-   *
-   * Materialdaten und Kennlinien liegen in `skinDepth.svelte.ts`, Ergebnisse in
-   * `SkinDepthResults.svelte`, das Diagramm in `charts/SkinDepthChart.svelte`.
-   */
-  import { browser } from '$app/environment';
-  import { page } from '$app/state';
-  import { GOOD_CONDUCTOR_LOSS_TANGENT_MIN } from '$lib/data/constants';
-  import { calculateSkinDepth, calculateSkinDepthWithValidity } from '$lib/utils/calculations';
-  import { formatDistance, formatFrequency, formatNumber } from '$lib/utils/formatting';
-  import {
-    UrlStateSync,
-    buildShareLink,
-    defaultValues,
-    hasNonDefaults,
-    readParams,
-    syncParamsOnNavigate
-  } from '$lib/utils/urlState.svelte';
-  import Callout from '$lib/components/ui/Callout.svelte';
-  import FormulaBlock from '$lib/components/ui/FormulaBlock.svelte';
-  import NumberInput from '$lib/components/ui/NumberInput.svelte';
-  import Select from '$lib/components/ui/Select.svelte';
+  /** Skin-Tiefe: Wie tief dringt ein Feld in Seewasser, Erde oder Metall ein? */
   import SkinDepthChart from '$lib/components/charts/SkinDepthChart.svelte';
-  import CalculatorActions from './CalculatorActions.svelte';
-  import SkinDepthResults from './SkinDepthResults.svelte';
+  import { shortFrequency, shortLength, shortNumber } from '$lib/components/plot';
+  import { GOOD_CONDUCTOR_LOSS_TANGENT_MIN } from '$lib/data/constants';
+  import { FREQUENCY_UNITS } from '$lib/data/units';
+  import { calculateSkinDepthWithValidity } from '$lib/utils/calculations';
+  import { formatFixed } from '$lib/utils/formatting';
+  import CalculatorChoice from './CalculatorChoice.svelte';
+  import CalculatorField from './CalculatorField.svelte';
+  import CalculatorGroup from './CalculatorGroup.svelte';
+  import CalculatorSection from './CalculatorSection.svelte';
+  import CalculatorShell from './CalculatorShell.svelte';
+  import PresetChips from './PresetChips.svelte';
+  import { CalculatorState } from './calculatorState.svelte';
+  import { pickFrequencyUnit } from './fspl.svelte';
   import {
     CONDUCTIVITY_MAX,
     CONDUCTIVITY_MIN,
     MEDIA,
     PRACTICAL_DEPTH_FACTOR,
-    SEAWATER_EXAMPLES,
+    SEAWATER_ROWS,
+    SIGNAL_AT_TWO_DEPTHS,
     SKIN_FREQUENCY_MAX_HZ,
     SKIN_FREQUENCY_MIN_HZ,
     SKIN_FREQUENCY_PRESETS,
@@ -38,210 +28,132 @@
     mediumForConductivity
   } from './skinDepth.svelte';
 
-  interface Props {
-    /** Höhe des Diagramms in Pixeln */
-    height?: number;
-  }
-
-  let { height = 400 }: Props = $props();
-
-  const initial = browser ? readParams(page.url.searchParams, SKIN_PARAMS) : defaultValues(SKIN_PARAMS);
-
-  let frequencyHz = $state(initial.f);
-  let conductivity = $state(initial.sigma);
-  let relativePermittivity = $state(initial.eps);
-
-  const sync = new UrlStateSync(SKIN_PARAMS);
-
-  // Gleiche Route, andere Parameter: Zustand aus der URL nachziehen.
-  syncParamsOnNavigate(SKIN_PARAMS, sync, (next) => {
-    frequencyHz = next.f;
-    conductivity = next.sigma;
-    relativePermittivity = next.eps;
-  });
-
-  let values = $derived({ f: frequencyHz, sigma: conductivity, eps: relativePermittivity });
-
-  $effect(() => {
-    sync.push(values);
-    return () => sync.cancel();
-  });
-
-  let shareLink = $derived(buildShareLink(page.url.pathname, values, SKIN_PARAMS));
-  let canReset = $derived(hasNonDefaults(values, SKIN_PARAMS));
-
+  /** Auswahlwert, wenn die Leitfähigkeit zu keinem Stoff passt */
+  const CUSTOM_MEDIUM = 'eigen';
   const MEDIUM_OPTIONS = [
     ...MEDIA.map((medium) => ({ value: medium.id, label: medium.label })),
-    { value: 'custom', label: 'Eigener Wert' }
+    { value: CUSTOM_MEDIUM, label: 'Eigener Wert' }
   ];
 
-  let selectedMedium = $derived(mediumForConductivity(conductivity)?.id ?? 'custom');
-  let isSeawater = $derived(selectedMedium === 'seawater');
+  const calc = new CalculatorState(SKIN_PARAMS);
 
-  let skinDepthResult = $derived(calculateSkinDepthWithValidity(frequencyHz, conductivity, relativePermittivity));
-  let skinDepthM = $derived(skinDepthResult.depthM);
+  const skin = $derived(calculateSkinDepthWithValidity(calc.values.f, calc.values.sigma, calc.values.eps));
+  const medium = $derived(mediumForConductivity(calc.values.sigma));
+  const depth = $derived(shortLength(skin.depthM));
+  const conductivity = $derived(`${shortNumber(calc.values.sigma)} S/m`);
 
   function handleMediumChange(id: string) {
-    const medium = MEDIA.find((entry) => entry.id === id);
-    if (!medium) return;
-    conductivity = medium.conductivity;
-    relativePermittivity = medium.relativePermittivity;
-  }
-
-  /**
-   * Die Beispielzahlen im Hinweistext werden gerechnet, nicht abgeschrieben —
-   * so bleiben sie auch bei einer Korrektur der Materialdaten richtig.
-   */
-  const seawaterExamples = SEAWATER_EXAMPLES.map((example) => {
-    const depth = calculateSkinDepth(example.frequencyHz, example.conductivity);
-    return {
-      ...example,
-      depthText: formatDistance(depth),
-      practicalText: formatDistance(depth * PRACTICAL_DEPTH_FACTOR)
-    };
-  });
-
-  function handleReset() {
-    frequencyHz = SKIN_PARAMS.f.default;
-    conductivity = SKIN_PARAMS.sigma.default;
-    relativePermittivity = SKIN_PARAMS.eps.default;
+    const next = MEDIA.find((entry) => entry.id === id);
+    if (next) calc.apply({ sigma: next.conductivity, eps: next.relativePermittivity });
   }
 </script>
 
-<div class="calc">
-  <div class="calc__bar">
-    <p class="calc__sub">Eindringtiefe in leitende Medien</p>
-    <CalculatorActions {shareLink} {canReset} onreset={handleReset} />
-  </div>
-  <div class="skin">
-    <div class="skin__inputs">
-      <NumberInput
-        label="Frequenz"
-        bind:value={frequencyHz}
-        units={[{ id: 'hz', symbol: 'Hz', factor: 1 }]}
-        min={SKIN_FREQUENCY_MIN_HZ}
-        max={SKIN_FREQUENCY_MAX_HZ}
-        slider
-        sliderScale="log"
-        presets={SKIN_FREQUENCY_PRESETS}
-        hint="1 Hz bis 1 GHz — U-Boot-Funk arbeitet im ELF- und VLF-Bereich"
-      />
+<CalculatorShell
+  href="/rechner/skin-tiefe/"
+  state={calc}
+  result={{
+    label: 'Skin-Tiefe',
+    value: depth,
+    detail: `${medium?.label ?? 'Eigener Stoff'} bei ${shortFrequency(calc.values.f)}, das Feld ist dort auf 37 % gefallen`
+  }}
+  readings={[
+    { label: 'Nutzbar bis etwa', value: shortLength(skin.depthM * PRACTICAL_DEPTH_FACTOR) },
+    { label: 'Feld in doppelter Tiefe', value: `${formatFixed(SIGNAL_AT_TWO_DEPTHS * 100, 1)} %` }
+  ]}
+  notice={skin.isGoodConductor
+    ? undefined
+    : `Die Näherung gilt hier nicht: Der Verlustfaktor σ/(ωε) ist ${shortNumber(skin.lossTangent)}, nötig ist mindestens ${GOOD_CONDUCTOR_LOSS_TANGENT_MIN}. Das Feld dringt tiefer ein als angegeben.`}
+  about="In einem leitenden Stoff fällt das Feld mit der Tiefe. Nach einer Skin-Tiefe sind noch 37 % der Feldstärke übrig, nach zwei 13,5 %. Je höher Frequenz und Leitfähigkeit, desto dünner die Schicht. Als nutzbar gelten beim U-Boot-Funk etwa 2,5 Skin-Tiefen."
+  formulas={[
+    {
+      text: 'δ = √(2 / (2π · f · μ_0 · σ))',
+      numbers: `= √(2 / (2π · ${shortFrequency(calc.values.f)} · μ_0 · ${conductivity})) = ${depth}`
+    }
+  ]}
+  quantities={[
+    { symbol: 'δ', meaning: 'Skin-Tiefe', value: depth },
+    { symbol: 'f', meaning: 'Frequenz', value: shortFrequency(calc.values.f) },
+    { symbol: 'σ', meaning: 'Leitfähigkeit', value: conductivity },
+    { symbol: 'μ_0', meaning: 'Permeabilität des Vakuums', value: '4π · 10⁻⁷ H/m' },
+    { symbol: 'ε_r', meaning: 'Permittivität, nur für die Gültigkeit', value: shortNumber(calc.values.eps) }
+  ]}
+  source="Pozar, Microwave Engineering, Abschnitt 1.4; Stoffwerte ITU-R P.527"
+>
+  {#snippet presets()}
+    <PresetChips
+      label="Vorgaben Frequenz"
+      title="Frequenz"
+      presets={SKIN_FREQUENCY_PRESETS}
+      value={calc.values.f}
+      onselect={(chip) => calc.apply({ f: chip.value })}
+    />
+  {/snippet}
 
-      <div class="skin__medium">
-        <Select
-          label="Medium"
-          value={selectedMedium}
+  {#snippet inputs()}
+    {#key calc.generation}
+      <CalculatorGroup title="Welle">
+        <CalculatorField
+          label="Frequenz"
+          bind:value={calc.values.f}
+          min={SKIN_FREQUENCY_MIN_HZ}
+          max={SKIN_FREQUENCY_MAX_HZ}
+          unit={FREQUENCY_UNITS}
+          pickUnit={pickFrequencyUnit}
+          log
+        />
+      </CalculatorGroup>
+      <CalculatorGroup title="Stoff">
+        <CalculatorChoice
+          label="Stoff"
+          value={medium?.id ?? CUSTOM_MEDIUM}
           options={MEDIUM_OPTIONS}
           onchange={handleMediumChange}
-          hint="Setzt Leitfähigkeit und relative Permittivität"
         />
-
-        <NumberInput
-          label="Leitfähigkeit σ"
-          bind:value={conductivity}
-          units={[{ id: 'sm', symbol: 'S/m', factor: 1 }]}
+        <CalculatorField
+          label="Leitfähigkeit"
+          bind:value={calc.values.sigma}
           min={CONDUCTIVITY_MIN}
           max={CONDUCTIVITY_MAX}
-          slider
-          sliderScale="log"
-          hint="Seewasser 4 S/m, feuchte Erde 0,1 S/m, Kupfer 5,96 · 10⁷ S/m"
+          unit="S/m"
+          log
         />
-      </div>
-    </div>
+      </CalculatorGroup>
+    {/key}
+  {/snippet}
 
-    <SkinDepthResults {frequencyHz} {skinDepthM} {isSeawater} />
-
-    <FormulaBlock
-      formula="δ = √( 2 / (ω · μ · σ) ) = √( 2 / (2π f · μ₀ · σ) )"
-      alt="Delta gleich Wurzel aus 2 geteilt durch Omega mal My mal Sigma"
-      label="Skin-Tiefe im guten Leiter"
-      number="(1)"
-      variables={[
-        { symbol: 'δ', meaning: 'Skin-Tiefe', unit: 'm' },
-        { symbol: 'f', meaning: 'Frequenz', unit: 'Hz' },
-        { symbol: 'μ₀', meaning: 'Permeabilität des Vakuums (4π · 10⁻⁷)', unit: 'H/m' },
-        { symbol: 'σ', meaning: 'Leitfähigkeit', unit: 'S/m' }
-      ]}
+  {#snippet chart()}
+    <SkinDepthChart
+      frequencyHz={calc.values.f}
+      conductivity={calc.values.sigma}
+      relativePermittivity={calc.values.eps}
+      onfrequencychange={(hz) => (calc.values.f = hz)}
     />
+  {/snippet}
 
-    {#if skinDepthM > 0 && !skinDepthResult.isGoodConductor}
-      <Callout tone="warning" title="Näherung außerhalb ihres Gültigkeitsbereichs">
-        Bei dieser Frequenz ist σ/(ωε) ≈ {formatNumber(skinDepthResult.lossTangent, 1)} und damit kleiner als {GOOD_CONDUCTOR_LOSS_TANGENT_MIN}.
-        Die Guter-Leiter-Näherung δ = √(2/(ωμσ)) setzt σ ≫ ωε voraus; das Medium verhält sich hier eher wie ein
-        verlustbehaftetes Dielektrikum, und die tatsächliche Eindringtiefe strebt gegen einen frequenzunabhängigen
-        Grenzwert.
-      </Callout>
-    {/if}
-
-    <SkinDepthChart {frequencyHz} {skinDepthM} {height} />
-
-    <Callout tone="info" title="U-Boot-Kommunikation">
-      <p>
-        Getauchte U-Boote empfangen nur bei sehr niedrigen Frequenzen. In Seewasser (σ = 4 S/m) ergeben sich diese
-        Eindringtiefen:
-      </p>
-      <ul class="skin__examples">
-        {#each seawaterExamples as example (example.frequencyHz)}
-          <li>
-            <strong>{formatFrequency(example.frequencyHz, 0)}</strong> ({example.label}): δ = {example.depthText},
-            praktisch nutzbar bis etwa {example.practicalText}
-          </li>
-        {/each}
-      </ul>
-      <p>
-        Der Preis ist die Datenrate: im ELF-Bereich typisch unter 1 bit pro Minute, weshalb nur kurze Befehle übertragen
-        werden.
-      </p>
-    </Callout>
-  </div>
-</div>
-
-<style>
-  .skin {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .skin__inputs {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: 0.75rem;
-  }
-
-  .skin__medium {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .skin__examples {
-    margin: 0.5rem 0;
-    padding-inline-start: 1.25rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .calc {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .calc__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .calc__sub {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-ink-subtle);
-  }
-</style>
+  <CalculatorSection
+    title="U-Boot-Funk in Seewasser"
+    intro="Getauchte U-Boote empfangen nur sehr niedrige Frequenzen. Der Preis ist die Datenrate: Im ELF-Bereich ist es typisch weniger als 1 Bit je Minute, das reicht nur für kurze Befehle."
+  >
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Frequenz</th><th scope="col">Beispiel</th><th scope="col">Skin-Tiefe</th>
+            <th scope="col">Nutzbar, gerechnet</th><th scope="col">Nutzbar, Literatur</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each SEAWATER_ROWS as row (row.frequencyHz)}
+            <tr>
+              <th scope="row">{shortFrequency(row.frequencyHz)}</th>
+              <td>{row.use}</td>
+              <td>{shortLength(row.skinDepthM)}</td>
+              <td>{shortLength(row.practicalDepthM)}</td>
+              <td>{row.publishedDepthM ? shortLength(row.publishedDepthM) : '—'}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  </CalculatorSection>
+</CalculatorShell>

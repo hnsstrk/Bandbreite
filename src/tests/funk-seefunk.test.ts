@@ -204,6 +204,16 @@ describe('GMDSS-Seegebiete', () => {
     }
   });
 
+  // MSC.496(105), Regeln 2.1.17/.18, 10 und 11
+  it('A3 folgt dem Satellitendienst an Bord, A4 der Kurzwelle ohne Funkfernschreiben', () => {
+    const [, , a3, a4] = GMDSS_SEA_AREAS;
+    expect(a3.extentDE).toContain('anerkannte Satellitendienst');
+    expect(a3.extentDE).not.toContain('76°');
+    expect(a3.systemDE).not.toContain('Kurzwelle');
+    expect(a4.systemDE).toContain('Kurzwelle');
+    expect(a4.equipmentDE.join(' ')).not.toContain('Funkfernschreiben');
+  });
+
   it('gibt nur für die küstennahen Gebiete eine Reichweite an', () => {
     expect(GMDSS_SEA_AREAS[0].typicalRangeNm).toBeGreaterThan(0);
     expect(GMDSS_SEA_AREAS[1].typicalRangeNm).toBeGreaterThan(

@@ -1,9 +1,10 @@
 <script lang="ts">
   /**
-   * Lernziele eines Kapitels — kompakte Liste unter der Überschrift
-   * „Lernziele". Kein Kasten, keine Fläche, keine Icons: nur eine
-   * Aufzählung im Datenblatt-Stil.
+   * Lernziele eines Kapitels als Aufzählung. Die Ziele sind Satzteile und
+   * vervollständigen den Einleitungssatz.
    */
+  import MathText from './MathText.svelte';
+
   interface Props {
     goals: string[];
     /** Überschrift der Liste */
@@ -22,9 +23,10 @@
   <svelte:element this={`h${level}`} id={headingId} class="ui-goals__title">
     {title}
   </svelte:element>
+  <p class="ui-goals__lead">Nach diesem Kapitel können Sie …</p>
   <ul class="ui-goals__list">
     {#each goals as goal (goal)}
-      <li class="ui-goals__item">{goal}</li>
+      <li class="ui-goals__item"><MathText text={goal} /></li>
     {/each}
   </ul>
 </section>
@@ -35,21 +37,28 @@
   }
 
   .ui-goals__title {
-    margin: 0 0 0.25rem;
-    font-size: var(--font-size-xs);
+    margin: 0 0 0.375rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--color-line-head);
+    font-size: 1rem;
     font-weight: var(--font-weight-semibold);
-    color: var(--color-ink-subtle);
+    line-height: 1.375rem;
+    color: var(--color-ink);
+  }
+
+  .ui-goals__lead {
+    margin: 0 0 0.375rem;
   }
 
   .ui-goals__list {
     list-style: disc;
     margin: 0;
-    padding-left: 1.125rem;
+    padding-left: 1.25rem;
   }
 
   .ui-goals__item {
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-normal);
-    color: var(--color-ink-muted);
+    margin: 0;
+    line-height: 1.5rem;
+    color: var(--color-ink);
   }
 </style>

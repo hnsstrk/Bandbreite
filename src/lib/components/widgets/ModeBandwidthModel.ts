@@ -87,12 +87,8 @@ export const AMATEUR_MODES: OperatingMode[] = [
 /** Bezugsbetriebsart des Vergleichs. */
 export const REFERENCE_MODE_ID = 'ssb';
 
-/** Wählbare Maßstäbe der Balkendarstellung in Hz. */
-export const MODE_SCALES = [
-  { id: 'schmal', label: 'Schmalbandfenster 3 kHz', spanHz: 3000 },
-  { id: 'fm', label: 'FM-Kanal 20 kHz', spanHz: 20_000 },
-  { id: 'atv', label: 'Fernsehkanal 6 MHz', spanHz: 6e6 }
-];
+/** Gemeinsame logarithmische Achse aller Betriebsarten in Hz. */
+export const MODE_AXIS_HZ: [number, number] = [10, 10e6];
 
 /** Rauschleistung in dBm bei 290 K für die Bandbreite einer Betriebsart. */
 export function noiseFloorDbm(bandwidthHz: number, temperatureK?: number): number {
@@ -107,17 +103,6 @@ export function noiseFloorDbm(bandwidthHz: number, temperatureK?: number): numbe
 export function noiseAdvantageDb(bandwidthHz: number, referenceHz: number): number {
   if (!(bandwidthHz > 0) || !(referenceHz > 0)) return 0;
   return 10 * safeLog(safeDivide(referenceHz, bandwidthHz, 1), 10, 0);
-}
-
-/** Anteil einer Bandbreite am gewählten Maßstab (0 … 1, oben gekappt). */
-export function scaleFraction(bandwidthHz: number, spanHz: number): number {
-  if (!(spanHz > 0)) return 0;
-  return Math.min(1, safeDivide(bandwidthHz, spanHz, 0));
-}
-
-/** Passt die Betriebsart vollständig in den gewählten Maßstab? */
-export function fitsScale(bandwidthHz: number, spanHz: number): boolean {
-  return bandwidthHz <= spanHz;
 }
 
 /** Betriebsart nach Kennung. */

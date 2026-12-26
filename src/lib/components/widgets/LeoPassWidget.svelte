@@ -1,136 +1,183 @@
 <script lang="ts">
   /**
-   * LEO-Überflug: Elevation und Dopplerverschiebung über der Zeit eines
-   * Durchgangs, mit laufender Marke. Rechnung in LeoPassModel.ts
-   * (Bahnmechanik aus $lib/utils/orbitMath).
+   * LEO-Überflug: Elevation und Dopplerverschiebung in zwei Reihen über einer
+   * gemeinsamen Zeitachse. Rechnung in LeoPassModel.ts (Bahnmechanik aus
+   * $lib/utils/orbitMath).
    */
+  import { scaleLinear } from 'd3-scale';
+  import { untrack } from 'svelte';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
   import { AnimationLoop } from '$lib/components/knowledge/animationLoop.svelte';
+  import {
+    Axis,
+    Cursor,
+    Dimension,
+    INITIAL_WIDTH,
+    MARKER,
+    Marks,
+    Plot,
+    SERIES,
+    Series,
+    plotFrame
+  } from '$lib/components/plot';
   import Slider from '$lib/components/ui/Slider.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
-  import { formatAngle, formatDistance, formatFrequency, formatNumber } from '$lib/utils/formatting';
+  import {
+    formatAngle,
+    formatDistance,
+    formatFrequency,
+    formatLocaleNumber,
+    formatNumber
+  } from '$lib/utils/formatting';
   import { maxDopplerShift } from '$lib/utils/orbitMath';
   import { passProfile, sampleAt, LEO_PASS_LIMITS, LEO_USABLE_ELEVATION_DEG } from './LeoPassModel';
 
-  const W = 800;
-  const H = 300;
-  const PAD = { left: 58, right: 66, top: 26, bottom: 44 };
-  const PLOT_W = W - PAD.left - PAD.right;
-  const PLOT_H = H - PAD.top - PAD.bottom;
   /** Stützstellen des Profils */
   const SAMPLES = 121;
   /** Dauer eines Durchlaufs der Marke in ms */
   const SWEEP_MS = 9000;
-  /** Höchste dargestellte Elevation in Grad */
-  const ELEV_MAX_DEG = 90;
+  const ELEVATION_TICKS = [0, 30, 60, 90];
+  const MINUTE_S = 60;
+  const KHZ = 1000;
+  /** Reihen in px: Kopf mit Maßlinie, Elevation, Lücke mit Titel, Doppler, Zeitachse */
+  const HEAD = 50;
+  const ELEVATION_ROW = 180;
+  const GAP = 44;
+  const DOPPLER_ROW = 150;
+  const FOOT = 50;
 
   let altitudeKm = $state<number>(LEO_PASS_LIMITS.altitudeM.default / 1000);
   let maxElevationDeg = $state<number>(LEO_PASS_LIMITS.maxElevationDeg.default);
   let frequencyHz = $state<number>(LEO_PASS_LIMITS.frequencyHz.default);
+  /** Stelle im Durchgang: −1 Aufgang, 0 Höchststand, 1 Untergang */
+  let position = $state(-0.5);
 
   const loop = new AnimationLoop();
   $effect(() => loop.attach());
 
+  // Nur der Zuwachs seit dem letzten Bild zählt, damit die Marke auch im Lauf ziehbar bleibt.
+  let lastMs = 0;
+  $effect(() => {
+    const delta = loop.elapsedMs - lastMs;
+    lastMs = loop.elapsedMs;
+    if (delta <= 0) return;
+    untrack(() => {
+      position = ((position + 1 + (2 * delta) / SWEEP_MS) % 2) - 1;
+    });
+  });
+
   const profile = $derived(passProfile(altitudeKm * 1000, maxElevationDeg, frequencyHz, SAMPLES));
-  const half = $derived(profile.durationS / 2);
-  /** Zeitpunkt der Marke: läuft von Aufgang bis Untergang */
-  const markerTimeS = $derived(((loop.elapsedMs % SWEEP_MS) / SWEEP_MS) * profile.durationS - half);
-  const current = $derived(sampleAt(profile, markerTimeS));
-  const dopplerScaleHz = $derived(Math.max(1, profile.maxDopplerHz));
+  const halfMin = $derived(profile.durationS / 2 / MINUTE_S);
+  const usableHalfMin = $derived(profile.usableDurationS / 2 / MINUTE_S);
+  const timeMin = $derived(position * halfMin);
+  const current = $derived(sampleAt(profile, timeMin * MINUTE_S));
 
-  const x = (timeS: number) => PAD.left + (half > 0 ? (timeS + half) / (2 * half) : 0.5) * PLOT_W;
-  const yElev = (deg: number) => PAD.top + PLOT_H - (deg / ELEV_MAX_DEG) * PLOT_H;
-  const yDoppler = (hz: number) => PAD.top + PLOT_H / 2 - (hz / dopplerScaleHz) * (PLOT_H / 2);
-
-  const elevationPath = $derived(
-    profile.samples
-      .map((s, i) => `${i === 0 ? 'M' : 'L'}${x(s.timeS).toFixed(2)},${yElev(s.elevationDeg).toFixed(2)}`)
-      .join(' ')
+  let width = $state(INITIAL_WIDTH);
+  const frame = $derived(
+    plotFrame(width, { height: HEAD + ELEVATION_ROW + GAP + DOPPLER_ROW + FOOT, top: HEAD, left: 40, bottom: FOOT })
   );
-  const dopplerPath = $derived(
-    profile.samples
-      .map((s, i) => `${i === 0 ? 'M' : 'L'}${x(s.timeS).toFixed(2)},${yDoppler(s.dopplerHz).toFixed(2)}`)
-      .join(' ')
-  );
+  const dopplerTop = HEAD + ELEVATION_ROW + GAP;
+  const x = $derived(scaleLinear([-halfMin, halfMin], [frame.left, frame.right]));
+  const minuteTicks = $derived(x.ticks().filter(Number.isInteger));
+  const elevation = scaleLinear([0, 90], [HEAD + ELEVATION_ROW, HEAD]);
+  const doppler = $derived.by(() => {
+    const limit = profile.maxDopplerHz / KHZ;
+    return scaleLinear([-limit, limit], [dopplerTop + DOPPLER_ROW, dopplerTop]).nice(4);
+  });
+  const dopplerTicks = $derived(doppler.ticks(4));
+  const curve = $derived((value: (sample: (typeof profile.samples)[number]) => number) => [
+    {
+      id: 'verlauf',
+      color: SERIES[0],
+      points: profile.samples.map((sample) => ({ x: sample.timeS / MINUTE_S, y: value(sample) }))
+    }
+  ]);
 
-  const minutes = (seconds: number) => `${formatNumber(seconds / 60, 1)} min`;
+  const minutes = (seconds: number) => `${formatNumber(seconds / MINUTE_S, 1)} min`;
   const khz = (hz: number) => formatFrequency(Math.abs(hz), 2);
+  /** Eine Nachkommastelle; gerundet null trägt kein Vorzeichen. */
+  const signedKhz = (hz: number) => {
+    const rounded = Math.round((hz / KHZ) * 10) / 10;
+    return `${rounded > 0 ? '+' : ''}${formatNumber(rounded || 0, 1)} kHz`;
+  };
+  const usableLabel = `über ${formatNumber(LEO_USABLE_ELEVATION_DEG, 0)}°`;
 </script>
 
 <WidgetFrame
   title="LEO-Überflug: Elevation und Doppler über der Zeit"
+  interactive
   description="Verlauf eines Satellitendurchgangs: Die Elevation steigt vom Horizont bis zur größten Höhe und fällt wieder; die Dopplerverschiebung wechselt dabei von positiv über null nach negativ."
   playable
   playing={loop.playing}
   reducedMotion={loop.reducedMotion}
   ontoggle={() => loop.toggle()}
-  footnote="Kreisbahn, ruhende Erde, Kulmination in der Bildmitte. Umlaufzeit {minutes(
+  footnote="Kreisbahn, ruhende Erde, Höchststand in der Bildmitte. Umlaufzeit {minutes(
     profile.periodS
   )}, Bahngeschwindigkeit {formatNumber(
     profile.velocityMs / 1000,
     2
   )} km/s. Obere Schranke der Verschiebung f·v/c = {khz(maxDopplerShift(frequencyHz, altitudeKm * 1000))}."
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <line x1={PAD.left} y1={PAD.top + PLOT_H} x2={W - PAD.right} y2={PAD.top + PLOT_H} class="chart-axis-line" />
-    <line x1={PAD.left} y1={PAD.top} x2={PAD.left} y2={PAD.top + PLOT_H} class="chart-axis-line" />
-    <line x1={W - PAD.right} y1={PAD.top} x2={W - PAD.right} y2={PAD.top + PLOT_H} class="chart-axis-line" />
-
-    {#each [0, 30, 60, 90] as tick (tick)}
-      <line x1={PAD.left} y1={yElev(tick)} x2={W - PAD.right} y2={yElev(tick)} class="chart-grid-line" />
-      <text x={PAD.left - 8} y={yElev(tick) + 4} text-anchor="end" class="chart-axis-text">{tick}°</text>
-    {/each}
-    <line
-      x1={PAD.left}
-      y1={yElev(LEO_USABLE_ELEVATION_DEG)}
-      x2={W - PAD.right}
-      y2={yElev(LEO_USABLE_ELEVATION_DEG)}
-      stroke="var(--color-series-6)"
-      stroke-dasharray="5 4"
-    />
-    <text x={PAD.left + 6} y={yElev(LEO_USABLE_ELEVATION_DEG) - 6} class="chart-legend-text">
-      nutzbar ab {formatNumber(LEO_USABLE_ELEVATION_DEG, 0)}°
-    </text>
-
-    <text x={W - PAD.right + 8} y={yDoppler(dopplerScaleHz) + 4} class="chart-axis-text">+{khz(dopplerScaleHz)}</text>
-    <text x={W - PAD.right + 8} y={yDoppler(0) + 4} class="chart-axis-text">0</text>
-    <text x={W - PAD.right + 8} y={yDoppler(-dopplerScaleHz) + 4} class="chart-axis-text">−{khz(dopplerScaleHz)}</text>
-
-    <path d={elevationPath} fill="none" stroke="var(--color-series-1)" stroke-width="2.5" />
-    <path d={dopplerPath} fill="none" stroke="var(--color-series-3)" stroke-width="2.5" stroke-dasharray="7 4" />
-
-    {#if current}
-      <line
-        x1={x(current.timeS)}
-        y1={PAD.top}
-        x2={x(current.timeS)}
-        y2={PAD.top + PLOT_H}
-        stroke="var(--color-marker)"
-        stroke-dasharray="3 3"
-      />
-      <circle cx={x(current.timeS)} cy={yElev(current.elevationDeg)} r="6" fill="var(--color-series-1)" />
-      <circle cx={x(current.timeS)} cy={yDoppler(current.dopplerHz)} r="6" fill="var(--color-series-3)" />
-      <text x={W - PAD.right - 6} y={PAD.top + 14} text-anchor="end" class="chart-legend-text">
-        {formatAngle(current.elevationDeg, 0)} · {formatDistance(current.slantRangeM, 0)} · {current.dopplerHz >= 0
-          ? '+'
-          : '−'}{khz(current.dopplerHz)}
-      </text>
+  <Plot {frame} bind:width>
+    {#if usableHalfMin > 0}
+      {#each [{ y: HEAD, height: ELEVATION_ROW }, { y: dopplerTop, height: DOPPLER_ROW }] as row (row.y)}
+        <rect x={x(-usableHalfMin)} {...row} width={x(usableHalfMin) - x(-usableHalfMin)} class="usable" />
+      {/each}
     {/if}
-
-    <text x={PAD.left} y={H - 14} class="chart-axis-text">Aufgang</text>
-    <text x={PAD.left + PLOT_W / 2} y={H - 14} text-anchor="middle" class="chart-axis-text">
-      Kulmination · Überflug {minutes(profile.durationS)}
-    </text>
-    <text x={W - PAD.right} y={H - 14} text-anchor="end" class="chart-axis-text">Untergang</text>
-
-    <g transform="translate({PAD.left + 12}, {PAD.top + 12})">
-      <line x1="0" y1="0" x2="18" y2="0" stroke="var(--color-series-1)" stroke-width="2.5" />
-      <text x="24" y="4" class="chart-legend-text">Elevation</text>
-      <line x1="110" y1="0" x2="128" y2="0" stroke="var(--color-series-3)" stroke-width="2.5" stroke-dasharray="7 4" />
-      <text x="134" y="4" class="chart-legend-text">Doppler</text>
-    </g>
-  </svg>
+    <Axis
+      scale={x}
+      side="bottom"
+      format={(v) => formatLocaleNumber(v)}
+      values={minuteTicks}
+      title="Minuten ab Höchststand"
+    />
+    <Axis scale={elevation} side="left" format={(v) => `${formatLocaleNumber(v)}°`} values={ELEVATION_TICKS} />
+    <Axis scale={doppler} side="left" format={(v) => formatLocaleNumber(v)} values={dopplerTicks} />
+    <text x="0" y="12" class="title">Elevation</text>
+    {#if usableHalfMin > 0}
+      <Dimension
+        from={x(-usableHalfMin)}
+        to={x(usableHalfMin)}
+        at={HEAD - 8}
+        label="{usableLabel}: {minutes(profile.usableDurationS)}"
+      />
+    {:else}
+      <text x={x(0)} y={HEAD - 14} text-anchor="middle" class="title">nie {usableLabel}</text>
+    {/if}
+    <Series {x} y={elevation} lines={curve((sample) => sample.elevationDeg)} />
+    <Series {x} y={doppler} lines={curve((sample) => sample.dopplerHz / KHZ)} />
+    <Cursor
+      scale={x}
+      value={timeMin}
+      label="Zeit ab Höchststand"
+      format={(v) => `${formatNumber(v, 1)} min`}
+      onchange={(v) => (position = v / halfMin)}
+    />
+    <text x="0" y={dopplerTop - 12} class="title">Dopplerverschiebung in kHz</text>
+    {#if current}
+      <Marks
+        items={[
+          {
+            id: 'elevation',
+            x: x(timeMin),
+            y: elevation(current.elevationDeg),
+            text: formatAngle(current.elevationDeg, 0),
+            color: MARKER,
+            r: 5
+          },
+          {
+            id: 'doppler',
+            x: x(timeMin),
+            y: doppler(current.dopplerHz / KHZ),
+            text: signedKhz(current.dopplerHz),
+            color: MARKER,
+            r: 5
+          }
+        ]}
+      />
+    {/if}
+  </Plot>
 
   {#snippet dataTable()}
     <table>
@@ -192,17 +239,20 @@
       copyable={false}
     />
     <ResultCard
-      label="Dopplerverschiebung"
+      label="Größte Dopplerverschiebung"
       value="±{khz(profile.maxDopplerHz)}"
-      hint="Vorzeichenwechsel im Kulminationspunkt"
+      hint="wechselt im Höchststand das Vorzeichen"
       copyable={false}
     />
     <ResultCard
-      label="Entfernung"
-      value={formatDistance(profile.minRangeM, 0)}
-      hint="am Horizont {formatDistance(profile.maxRangeM, 0)}"
+      label="Entfernung an der Marke"
+      value={formatDistance(current?.slantRangeM, 0)}
+      hint="Höchststand {formatDistance(profile.minRangeM, 0)}, Horizont {formatDistance(profile.maxRangeM, 0)}"
       copyable={false}
     />
+  {/snippet}
+
+  {#snippet note()}
     <Callout tone="info" title="Was daraus für den Betrieb folgt">
       Ein niedriger Durchgang dauert nur wenige Minuten und bleibt weit entfernt; ein hoher bringt kurze Wege und starke
       Pegel, verlangt aber ein schnelles Nachführen von Antenne und Empfangsfrequenz. Die Verschiebung durchläuft in
@@ -211,3 +261,19 @@
     </Callout>
   {/snippet}
 </WidgetFrame>
+
+<style>
+  .usable {
+    fill: var(--color-band);
+    opacity: 0.45;
+  }
+
+  .title {
+    font-weight: 500;
+    fill: var(--color-ink);
+    stroke: var(--color-surface);
+    stroke-width: 4;
+    paint-order: stroke;
+    pointer-events: none;
+  }
+</style>

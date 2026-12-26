@@ -3,8 +3,7 @@
    * Schaltfläche des Design-Systems.
    *
    * Mit `href` rendert die Komponente ein `<a>`, sonst ein `<button>`.
-   * Alle Farben stammen aus Tokens, die Mindesthöhe erfüllt ab Größe `md`
-   * die 44-px-Empfehlung für Touch-Ziele.
+   * Alle Farben stammen aus Tokens. Höhe 30 px, auf schmalen Schirmen 40 px.
    */
   import type { Snippet } from 'svelte';
   import Icon from './Icon.svelte';
@@ -115,7 +114,7 @@
 {/if}
 
 <style>
-  /* Flach, 1-px-Rahmen, 2 px Radius, Höhe 2 rem. */
+  /* Flach, 1-px-Rahmen, 2 px Radius, Höhe 30 px. */
   .ui-btn {
     display: inline-flex;
     align-items: center;
@@ -148,8 +147,8 @@
   }
 
   .ui-btn--md {
-    min-height: 2rem;
-    padding: 0.25rem 0.625rem;
+    min-height: 1.875rem;
+    padding: 0.125rem 0.625rem;
     font-size: var(--font-size-sm);
   }
 
@@ -169,7 +168,7 @@
   }
 
   .ui-btn--icon-only.ui-btn--md {
-    width: 2rem;
+    width: 1.875rem;
   }
 
   .ui-btn--icon-only.ui-btn--lg {
@@ -193,7 +192,7 @@
   }
 
   .ui-btn--secondary {
-    background-color: transparent;
+    background-color: var(--color-surface);
     border-color: var(--color-line-strong);
     color: var(--color-ink);
   }
@@ -225,12 +224,31 @@
     color: var(--color-danger);
   }
 
-  /* Gedrückter Zustand (Chips, Umschalter) */
+  /* Gewählt (Chips, Umschalter): hellblau mit blauem Rand, nie gefüllt */
   .ui-btn[aria-pressed='true'],
   .ui-btn[aria-current='true'] {
-    background-color: var(--color-brand);
+    background-color: var(--color-brand-soft);
     border-color: var(--color-brand);
-    color: var(--color-brand-on);
+    color: var(--color-brand-ink);
+    font-weight: var(--font-weight-semibold);
+  }
+
+  /* Sonst gewinnt beim Überfahren die Farbe der Variante, und die Schrift wird unlesbar. */
+  .ui-btn[aria-pressed='true']:hover:not(:disabled),
+  .ui-btn[aria-current='true']:hover:not(:disabled) {
+    background-color: var(--color-brand-soft);
+    border-color: var(--color-brand-ink);
+    color: var(--color-brand-ink);
+  }
+
+  @media (max-width: 767px) {
+    .ui-btn {
+      min-height: 2.5rem;
+    }
+
+    .ui-btn--icon-only {
+      min-width: 2.5rem;
+    }
   }
 
   .ui-btn__label {

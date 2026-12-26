@@ -1,11 +1,12 @@
 <script lang="ts">
   /**
    * Gemeinsamer Rahmen der interaktiven Wissen-Widgets:
-   * Titel, optionaler Play/Pause-Button, Bühne (SVG) mit `role="img"`,
-   * sr-only-Wertetabelle, Bedienelemente und Ergebniskarten.
+   * Titel, Abspielen und Link kopieren, Ablesung, Bühne in voller Breite, Regler
+   * daneben oder darunter, Erklärkasten, Fußnote und aufklappbare Wertetabelle.
    */
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
+  import Stage from '$lib/components/plot/Stage.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import { WIDGET_PARAM } from '$lib/data/widgets';
   import { copyToClipboard } from '$lib/utils/urlState.svelte';
@@ -22,16 +23,21 @@
     /** Hinweis, wenn die Systemeinstellung Bewegung reduziert */
     reducedMotion?: boolean;
     ontoggle?: () => void;
+    /** Regler */
     controls?: Snippet;
+    /** Ablesung über der Bühne: `ResultCard`s, die wichtigste zuerst */
     results?: Snippet;
-    /** Nur für Screenreader: Tabelle der aktuellen Werte */
+    /** Erklärkasten (`Callout`) unter Bühne und Reglern, vor der Fußnote */
+    note?: Snippet;
+    /** Wertetabelle (`<table>`), aufklappbar unter der Bühne */
     dataTable?: Snippet;
     footnote?: string;
-    /** Bühne oben, Regler darunter (statt nebeneinander) */
+    /** Regler immer unter der Bühne, auch wenn daneben Platz wäre */
     stacked?: boolean;
-    /** Bühne enthält selbst bedienbare Elemente → kein role="img" */
+    /** Die Bühne ist selbst bedienbar (`Cursor`, wählbare `Marks`, Schaltflächen) */
     interactive?: boolean;
-    children: Snippet;
+    /** Bühne; bekommt ihre gemessene Breite in px (0, solange nicht gemessen) */
+    children: Snippet<[width: number]>;
     class?: string;
   }
 
@@ -45,6 +51,7 @@
     ontoggle,
     controls,
     results,
+    note,
     dataTable,
     footnote,
     stacked = false,
@@ -54,7 +61,6 @@
   }: Props = $props();
 
   const headingId = $props.id();
-  const tableId = $derived(`${headingId}-werte`);
 
   /** Kennung aus dem umgebenden Kapitelblock; außerhalb eines Kapitels leer. */
   const widgetId = getWidgetId();
@@ -77,7 +83,7 @@
   }
 </script>
 
-<section class="widget {stacked ? 'widget--stacked' : ''} {klass}" aria-labelledby={headingId}>
+<section class="widget {klass}" aria-labelledby={headingId}>
   <header class="widget__head">
     <svelte:element this={`h${level}`} id={headingId} class="widget__title">{title}</svelte:element>
     <div class="widget__actions">
@@ -86,9 +92,8 @@
           size="sm"
           variant="ghost"
           icon={playing ? 'pause' : 'play'}
-          pressed={!playing}
           onclick={ontoggle}
-          title={reducedMotion ? 'Animation ist durch die Systemeinstellung reduziert' : undefined}
+          title={reducedMotion ? 'Bewegung ist im System reduziert; der Knopf startet sie trotzdem' : undefined}
         >
           {playing ? 'Pause' : 'Abspielen'}
         </Button>
@@ -113,54 +118,15 @@
     </p>
   {/if}
 
-  <div class="widget__grid">
-    <div class="widget__stage">
-      {#if interactive}
-        <p class="sr-only">{description}</p>
-        <div class="widget__figure">
-          {@render children()}
-        </div>
-      {:else}
-        <div
-          class="widget__figure"
-          role="img"
-          aria-label={description}
-          aria-describedby={dataTable ? tableId : undefined}
-        >
-          {@render children()}
-        </div>
-      {/if}
-      {#if dataTable}
-        <div class="sr-only" id={tableId}>
-          {@render dataTable()}
-        </div>
-      {/if}
-    </div>
-    {#if controls || results}
-      <div class="widget__side">
-        {#if controls}
-          <div class="widget__controls">{@render controls()}</div>
-        {/if}
-        {#if results}
-          <div class="widget__results">{@render results()}</div>
-        {/if}
-      </div>
-    {/if}
-  </div>
-
-  {#if footnote}
-    <p class="widget__footnote">{footnote}</p>
-  {/if}
+  <Stage {description} {interactive} {stacked} readout={results} {controls} {note} {dataTable} {footnote} {children} />
 </section>
 
 <style>
-  /* Keine äußere Karte: der Rahmen sitzt allein um die Bühne. */
   .widget {
-    margin: 0.75rem 0;
-    padding: 0;
-    border: 0;
-    background-color: transparent;
-    box-shadow: none;
+    margin-top: 2rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--color-line-head);
+    scroll-margin-top: 6rem;
   }
 
   .widget__head {
@@ -178,61 +144,11 @@
     flex-shrink: 0;
   }
 
-  /* Titel als kleine Caption über der Bühne. */
   .widget__title {
     margin: 0;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
-    color: var(--color-ink-subtle);
-  }
-
-  .widget__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-  }
-
-  @media (min-width: 900px) {
-    .widget:not(.widget--stacked) .widget__grid {
-      grid-template-columns: minmax(0, 3fr) minmax(16rem, 2fr);
-    }
-  }
-
-  .widget__figure {
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-control);
-    background-color: var(--color-surface);
-    overflow: hidden;
-  }
-
-  .widget__figure :global(svg) {
-    display: block;
-    width: 100%;
-    height: auto;
-  }
-
-  .widget__side {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    min-width: 0;
-  }
-
-  .widget__controls {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .widget__results {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-    gap: 0.375rem;
-  }
-
-  .widget__footnote {
-    margin: 0.375rem 0 0;
-    font-size: var(--font-size-xs);
-    color: var(--color-ink-subtle);
+    line-height: 1.375rem;
+    color: var(--color-ink);
   }
 </style>

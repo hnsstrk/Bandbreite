@@ -1,233 +1,125 @@
 <script lang="ts">
-  import { frequencyToWavelength, wavelengthToFrequency } from '$lib/utils/calculations';
-  import { convertToHz, convertFromHz, convertToMeters, convertFromMeters } from '$lib/utils/conversions';
-  import { FREQUENCY_UNITS, WAVELENGTH_UNITS, DEFAULT_FREQUENCY_UNIT, DEFAULT_WAVELENGTH_UNIT } from '$lib/data/units';
-  import { pickBestUnit } from '$lib/components/ui/numberInput.svelte';
-  import { speedOfLight } from '$lib/stores/speedOfLight.svelte';
+  /** Frequenz und Wellenlänge ineinander umrechnen, mit Schnellwahl. */
+  import Button from '$lib/components/ui/Button.svelte';
+  import { shortFrequency } from '$lib/components/plot/format';
+  import { pickBestUnit } from '$lib/components/ui/numberInputLogic.svelte';
   import { FREQUENCY_CONVERTER_PRESETS } from '$lib/data/presets';
-  import { parseNullableNumericInput, parseSelectValue } from '$lib/utils/handlers';
-  import { formatPrecisionNumber } from '$lib/utils/formatting';
-  import FrequencyPresets from './FrequencyPresets.svelte';
-  import FrequencyFormula from './FrequencyFormula.svelte';
+  import { DEFAULT_FREQUENCY_UNIT, DEFAULT_WAVELENGTH_UNIT, FREQUENCY_UNITS, WAVELENGTH_UNITS } from '$lib/data/units';
+  import { speedOfLight } from '$lib/stores/speedOfLight.svelte';
+  import { frequencyToWavelength, wavelengthToFrequency } from '$lib/utils/calculations';
+  import { convertFromHz, convertFromMeters, convertToHz, convertToMeters } from '$lib/utils/conversions';
+  import FieldPair from './FieldPair.svelte';
+  import UnitField from './UnitField.svelte';
 
   interface Props {
     frequencyHz?: number | null;
   }
 
-  // Bindable prop to expose frequency in Hz to parent
-  let { frequencyHz = $bindable(convertToHz(100, DEFAULT_FREQUENCY_UNIT)) }: Props = $props();
+  const DEFAULT_HZ = convertToHz(100, DEFAULT_FREQUENCY_UNIT);
+
+  let { frequencyHz = $bindable(DEFAULT_HZ) }: Props = $props();
 
   let frequencyUnit = $state(DEFAULT_FREQUENCY_UNIT);
   let wavelengthUnit = $state(DEFAULT_WAVELENGTH_UNIT);
 
-  // Das Prop ist die einzige Quelle des Werts (E3 / P0-1: keine interne Kopie).
-  // Kommt eine Änderung von außen – etwa ein Bandklick auf /spektrum/ –,
-  // wechseln beide Felder auf eine lesbare Einheit; eigene Schreibzugriffe
-  // merken sich den Wert und lassen die vom Nutzer gewählte Einheit in Ruhe.
-  let lastOwnHz = frequencyHz;
-  $effect(() => {
+  // Das Prop ist die einzige Quelle des Werts. Kommt eine Änderung von außen, etwa aus dem
+  // Spektrum, wechseln beide Felder auf eine lesbare Einheit; eigene Schreibzugriffe merken
+  // sich den Wert und lassen die gewählte Einheit in Ruhe. Zur Vorgabe passen die Einheiten.
+  let lastOwnHz: number | null | undefined = DEFAULT_HZ;
+  $effect.pre(() => {
     if (frequencyHz === lastOwnHz) return;
     lastOwnHz = frequencyHz;
-    if (frequencyHz === null || frequencyHz <= 0) return;
-    const unit = pickBestUnit(frequencyHz, FREQUENCY_UNITS);
-    const lambdaUnit = pickBestUnit(frequencyToWavelength(frequencyHz), WAVELENGTH_UNITS);
-    if (unit) frequencyUnit = unit.id;
-    if (lambdaUnit) wavelengthUnit = lambdaUnit.id;
+    if (frequencyHz) chooseUnits(frequencyHz);
   });
 
-  function setFrequencyHz(hz: number | null) {
+  function chooseUnits(hz: number) {
+    frequencyUnit = pickBestUnit(hz, FREQUENCY_UNITS)?.id ?? frequencyUnit;
+    chooseWavelengthUnit(hz);
+  }
+
+  function chooseWavelengthUnit(hz: number) {
+    wavelengthUnit = pickBestUnit(frequencyToWavelength(hz), WAVELENGTH_UNITS)?.id ?? wavelengthUnit;
+  }
+
+  function setFrequencyHz(hz: number | null): number | null {
     lastOwnHz = hz;
     frequencyHz = hz;
+    return hz;
   }
 
-  // Collapsible formula section state
-  let showFormula = $state(false);
+  const enterFrequency = (entered: number | null) =>
+    setFrequencyHz(entered === null ? null : convertToHz(entered, frequencyUnit));
 
-  /**
-   * Feldwerte der `<input type="number">`: bewusst mit Dezimalpunkt
-   * (`formatPrecisionNumber`), ein Komma-String würde vom Browser verworfen.
-   * 8 signifikante Stellen, Exponentialform ab 1e9 mit 6 Stellen.
-   */
-  const FIELD_PRECISION = 8;
-  const FIELD_EXP_THRESHOLD = 1e9;
-  const FIELD_EXP_DIGITS = 6;
+  const enterWavelength = (entered: number | null) =>
+    setFrequencyHz(
+      entered !== null && entered > 0 ? wavelengthToFrequency(convertToMeters(entered, wavelengthUnit)) : null
+    );
 
-  // Derived values for display - reactive to speed of light changes
-  let frequencyDisplay = $derived(frequencyHz !== null ? convertFromHz(frequencyHz, frequencyUnit) : null);
-
-  let wavelengthDisplay = $derived(
-    frequencyHz !== null && frequencyHz > 0
-      ? convertFromMeters(frequencyToWavelength(frequencyHz), wavelengthUnit)
-      : null
-  );
-
-  // Reactive display of current speed of light value
-  let speedOfLightDisplay = $derived(speedOfLight.display);
-  let isExactMode = $derived(speedOfLight.isExact);
-
-  function handleFrequencyInput(e: Event) {
-    const value = parseNullableNumericInput(e);
-    setFrequencyHz(value !== null ? convertToHz(value, frequencyUnit) : null);
-  }
-
-  function handleWavelengthInput(e: Event) {
-    const value = parseNullableNumericInput(e);
-    if (value !== null && value > 0) {
-      const meters = convertToMeters(value, wavelengthUnit);
-      setFrequencyHz(wavelengthToFrequency(meters));
-    } else {
-      setFrequencyHz(null);
-    }
-  }
-
-  function handleFrequencyUnitChange(e: Event) {
-    frequencyUnit = parseSelectValue(e);
-  }
-
-  function handleWavelengthUnitChange(e: Event) {
-    wavelengthUnit = parseSelectValue(e);
-  }
-
-  function setQuickFrequency(hz: number) {
+  function applyPreset(hz: number) {
     setFrequencyHz(hz);
-    // Auto-select GHz unit for better display of these frequencies
     frequencyUnit = 'GHz';
-  }
-
-  function toggleFormula() {
-    showFormula = !showFormula;
-  }
-
-  function handleSpeedOfLightToggle() {
-    speedOfLight.toggle();
+    chooseWavelengthUnit(hz);
   }
 </script>
 
-<div class="card-compact">
-  <!-- Main Input Row: Horizontal on desktop, vertical on mobile -->
-  <div class="converter-row">
-    <!-- Frequency Input -->
-    <div class="input-group">
-      <label for="frequency" class="input-label"> Frequenz </label>
-      <input
-        type="number"
-        id="frequency"
-        value={formatPrecisionNumber(frequencyDisplay, FIELD_PRECISION, FIELD_EXP_THRESHOLD, FIELD_EXP_DIGITS)}
-        oninput={handleFrequencyInput}
-        class="input-field flex-1"
-        placeholder="Frequenz"
-        step="any"
-      />
-      <select
-        value={frequencyUnit}
-        onchange={handleFrequencyUnitChange}
-        class="select-field"
-        aria-label="Frequenzeinheit"
-      >
-        {#each FREQUENCY_UNITS as unit (unit.id)}
-          <option value={unit.id}>{unit.symbol}</option>
-        {/each}
-      </select>
-    </div>
+<FieldPair summary="Formel und Lichtgeschwindigkeit">
+  {#snippet fields()}
+    <UnitField
+      id="frequency"
+      label="Frequenz"
+      value={frequencyHz}
+      show={(hz) => convertFromHz(hz, frequencyUnit)}
+      units={FREQUENCY_UNITS}
+      unit={frequencyUnit}
+      unitLabel="Frequenzeinheit"
+      oninput={enterFrequency}
+      onunitchange={(unit) => (frequencyUnit = unit)}
+    />
+    <UnitField
+      id="wavelength"
+      label="Wellenlänge"
+      value={frequencyHz !== null && frequencyHz > 0 ? frequencyHz : null}
+      show={(hz) => convertFromMeters(frequencyToWavelength(hz), wavelengthUnit)}
+      units={WAVELENGTH_UNITS}
+      unit={wavelengthUnit}
+      unitLabel="Wellenlängeneinheit"
+      oninput={enterWavelength}
+      onunitchange={(unit) => (wavelengthUnit = unit)}
+    />
+  {/snippet}
 
-    <!-- Bidirectional Arrow -->
-    <span class="arrow" aria-hidden="true">&#8596;</span>
-
-    <!-- Wavelength Input -->
-    <div class="input-group">
-      <label for="wavelength" class="input-label"> Wellenlänge </label>
-      <input
-        type="number"
-        id="wavelength"
-        value={formatPrecisionNumber(wavelengthDisplay, FIELD_PRECISION, FIELD_EXP_THRESHOLD, FIELD_EXP_DIGITS)}
-        oninput={handleWavelengthInput}
-        class="input-field flex-1"
-        placeholder="Wellenlänge"
-        step="any"
-      />
-      <select
-        value={wavelengthUnit}
-        onchange={handleWavelengthUnitChange}
-        class="select-field"
-        aria-label="Wellenlängeneinheit"
-      >
-        {#each WAVELENGTH_UNITS as unit (unit.id)}
-          <option value={unit.id}>{unit.symbol}</option>
-        {/each}
-      </select>
-    </div>
+  <div class="chips" role="group" aria-label="Schnellwahl Frequenz">
+    {#each FREQUENCY_CONVERTER_PRESETS as preset (preset.hz)}
+      <Button pressed={frequencyHz === preset.hz} onclick={() => applyPreset(preset.hz)}>
+        {shortFrequency(preset.hz)} <span class="use">{preset.descriptionDE}</span>
+      </Button>
+    {/each}
   </div>
 
-  <FrequencyPresets
-    presets={FREQUENCY_CONVERTER_PRESETS}
-    {showFormula}
-    onSelect={setQuickFrequency}
-    onToggleFormula={toggleFormula}
-  />
-
-  <!-- Collapsible Formula Section -->
-  {#if showFormula}
-    <FrequencyFormula {speedOfLightDisplay} {isExactMode} onToggleSpeedOfLight={handleSpeedOfLightToggle} />
-  {/if}
-</div>
+  {#snippet details()}
+    <span class="formula">λ = c / f, mit c = {speedOfLight.display} m/s</span>
+    <div class="chips" role="group" aria-label="Lichtgeschwindigkeit">
+      <Button pressed={speedOfLight.isExact} onclick={() => speedOfLight.setExact()}>exakt</Button>
+      <Button pressed={!speedOfLight.isExact} onclick={() => speedOfLight.setRounded()}>gerundet</Button>
+    </div>
+  {/snippet}
+</FieldPair>
 
 <style>
-  .converter-row {
+  .chips {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  @media (min-width: 768px) {
-    .converter-row {
-      flex-direction: row;
-      align-items: center;
-      gap: 0.75rem;
-    }
-  }
-
-  .input-group {
-    display: flex;
-    align-items: center;
+    flex-wrap: wrap;
     gap: 0.375rem;
-    flex: 1;
-    min-width: 0;
   }
 
-  .input-label {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-text-secondary);
-    white-space: nowrap;
-    width: 4rem;
+  .use {
+    margin-left: 0.25rem;
+    font-weight: var(--font-weight-normal);
+    opacity: 0.85;
   }
 
-  @media (min-width: 768px) {
-    .input-label {
-      width: auto;
-    }
-  }
-
-  .input-field {
-    min-width: 0;
-    padding: 0.5rem 0.5rem;
-  }
-
-  .select-field {
-    padding: 0.5rem 0.375rem;
-  }
-
-  .arrow {
-    display: none;
-    color: var(--color-text-tertiary);
-    font-size: 1rem;
-    font-weight: 700;
-    flex-shrink: 0;
-  }
-
-  @media (min-width: 768px) {
-    .arrow {
-      display: block;
-    }
+  .formula {
+    font-size: var(--font-size-base);
+    color: var(--color-ink);
   }
 </style>

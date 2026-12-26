@@ -5,14 +5,16 @@
    * Gesprächs. Daten aus $lib/data/maritimeChannels, Logik in
    * MaritimeDuplexModel.ts.
    */
+  import { scaleLinear } from 'd3-scale';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
-  import { formatFrequency } from '$lib/utils/formatting';
+  import { Axis, Dimension, INITIAL_WIDTH, Plot, SERIES, measureText, plotFrame } from '$lib/components/plot';
+  import { formatFrequency, formatLocaleNumber } from '$lib/utils/formatting';
+  import { clamp } from '$lib/utils/handlers';
   import { MARITIME_VHF_CHANNELS, MARITIME_VHF_MAX_HZ, MARITIME_VHF_MIN_HZ } from '$lib/data/maritimeChannels';
   import {
-    bandFraction,
     channelInfo,
     coastBandHz,
     isSimultaneous,
@@ -24,15 +26,16 @@
     type MaritimeMode
   } from './MaritimeDuplexModel';
 
-  const W = 800;
-  const H = 320;
-  const PAD = { left: 30, right: 30 };
-  const AXIS_W = W - PAD.left - PAD.right;
-  /** Bandachse oben, Zeitbild unten */
-  const BAND_Y = 96;
-  const BAND_H = 26;
-  const TIME_TOP = 200;
-  const ROW_H = 34;
+  /** Senkrechte Aufteilung in px: Marken, Bandblöcke, Achse, Gesprächsablauf */
+  const BAND_TOP = 92;
+  const BAND_HEIGHT = 30;
+  const AXIS_BOTTOM = 160;
+  const TALK_TOP = 226;
+  const ROW_HEIGHT = 34;
+  const HEIGHT = TALK_TOP + 2 * ROW_HEIGHT + 22;
+  const TICKS = [156e6, 157e6, 158e6, 159e6, 160e6, 161e6, 162e6];
+  /** Diese Einfrequenzkanäle sind immer beschriftet. */
+  const DISTRESS_CHANNELS = ['16', '70'];
 
   let channelId = $state('26');
   let mode = $state<MaritimeMode>('duplex');
@@ -49,8 +52,40 @@
   }));
   const modeOptions = $derived((info?.modes ?? []).map((id) => ({ value: id, label: MARITIME_MODE_LABELS[id] })));
 
-  const bx = (hz: number) => PAD.left + bandFraction(hz) * AXIS_W;
-  const tx = (fraction: number) => PAD.left + fraction * AXIS_W;
+  let width = $state(INITIAL_WIDTH);
+  const frame = $derived(
+    plotFrame(width, { height: HEIGHT, left: 48, right: 16, top: 0, bottom: HEIGHT - AXIS_BOTTOM })
+  );
+  const x = $derived(scaleLinear([MARITIME_VHF_MIN_HZ, MARITIME_VHF_MAX_HZ], [frame.left, frame.right]));
+  const time = $derived(scaleLinear([0, 1], [frame.left, frame.right]));
+
+  const blocks = [
+    { id: 'schiff', name: 'Schiff sendet', short: 'Schiff', ...ship, color: SERIES[0] },
+    { id: 'kueste', name: 'Küste sendet', short: 'Küste', ...coast, color: SERIES[1] }
+  ];
+  const ais = MARITIME_VHF_CHANNELS.filter((entry) => entry.channel.startsWith('AIS'));
+  /** Einfrequenzkanäle unter der Achse: Not, Selektivruf, Schiffsortung */
+  const fixed = [
+    ...DISTRESS_CHANNELS.map((id) => ({ id, hz: channelInfo(id)?.channel.shipTxHz ?? 0, text: `K ${id}` })),
+    { id: 'ais', hz: ais.reduce((sum, entry) => sum + entry.shipTxHz, 0) / ais.length, text: 'AIS' }
+  ];
+
+  const megahertz = (hz: number) => formatLocaleNumber(hz / 1e6, { minFrac: 3, maxFrac: 3 });
+  /** Marken des gewählten Kanals; am Rand bleibt der Text im Bild. */
+  const chosen = $derived.by(() => {
+    if (!info) return [];
+    const { shipTxHz, coastTxHz, duplex } = info.channel;
+    const items = duplex
+      ? [
+          { id: 'schiff', hz: shipTxHz, text: `Schiff ${megahertz(shipTxHz)}` },
+          { id: 'kueste', hz: coastTxHz, text: `Küste ${megahertz(coastTxHz)}` }
+        ]
+      : [{ id: 'beide', hz: shipTxHz, text: `Schiff und Küste ${megahertz(shipTxHz)}` }];
+    return items.map((item) => {
+      const half = measureText(item.text, 12, 600) / 2 + 6;
+      return { ...item, at: x(item.hz), textX: clamp(x(item.hz), half, frame.width - half) };
+    });
+  });
 </script>
 
 <WidgetFrame
@@ -61,134 +96,87 @@
     1
   )} nach VO Funk Appendix 18. Das Zeitbild ist schematisch — die Sprechdauern sind frei gewählt."
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <text x={PAD.left} y="26" class="chart-axis-text">
-      UKW-Seefunkband {formatFrequency(MARITIME_VHF_MIN_HZ, 3)} bis {formatFrequency(MARITIME_VHF_MAX_HZ, 3)}
-    </text>
+  <Plot {frame} bind:width aria-hidden="true">
+    <text x="0" y="14">Sendefrequenz in MHz, Kanal {info?.channel.channel}</text>
+    {#each blocks as block (block.id)}
+      <rect
+        x={x(block.minHz)}
+        y={BAND_TOP}
+        width={x(block.maxHz) - x(block.minHz)}
+        height={BAND_HEIGHT}
+        fill={block.color}
+        opacity="0.22"
+      />
+      <!-- Name in der Lücke neben dem Block: Dort steht nie eine Marke. -->
+      <text
+        x={block.id === 'schiff' ? x(block.maxHz) + 8 : x(block.minHz) - 8}
+        y={BAND_TOP + 19}
+        text-anchor={block.id === 'schiff' ? 'start' : 'end'}
+        class="name">{frame.compact ? block.short : block.name}</text
+      >
+    {/each}
+    {#each fixed as mark (mark.id)}
+      <line
+        x1={x(mark.hz)}
+        x2={x(mark.hz)}
+        y1={BAND_TOP + BAND_HEIGHT}
+        y2={BAND_TOP + BAND_HEIGHT + 8}
+        class="simplex"
+      />
+      <text
+        x={mark.id === 'ais' ? frame.width : x(mark.hz)}
+        y={BAND_TOP + BAND_HEIGHT + 21}
+        text-anchor={mark.id === 'ais' ? 'end' : mark.id === '70' ? 'end' : 'start'}>{mark.text}</text
+      >
+    {/each}
+    <Axis scale={x} side="bottom" values={TICKS} grid={false} format={(hz) => formatLocaleNumber(hz / 1e6)} />
 
-    <!-- Bänder -->
-    <rect
-      x={bx(ship.minHz)}
-      y={BAND_Y}
-      width={bx(ship.maxHz) - bx(ship.minHz)}
-      height={BAND_H}
-      fill="var(--color-series-1)"
-      opacity="0.3"
-    />
-    <text
-      x={(bx(ship.minHz) + bx(ship.maxHz)) / 2}
-      y={BAND_Y + BAND_H + 34}
-      text-anchor="middle"
-      class="chart-legend-text"
-    >
-      Schiffsfunkstellen
-    </text>
-    <rect
-      x={bx(coast.minHz)}
-      y={BAND_Y}
-      width={bx(coast.maxHz) - bx(coast.minHz)}
-      height={BAND_H}
-      fill="var(--color-series-2)"
-      opacity="0.3"
-    />
-    <text
-      x={(bx(coast.minHz) + bx(coast.maxHz)) / 2}
-      y={BAND_Y + BAND_H + 34}
-      text-anchor="middle"
-      class="chart-legend-text"
-    >
-      Küstenfunkstellen
-    </text>
+    {#each chosen as mark (mark.id)}
+      <line x1={mark.at} x2={mark.at} y1={BAND_TOP - 26} y2={BAND_TOP + BAND_HEIGHT} class="halo" />
+      <line x1={mark.at} x2={mark.at} y1={BAND_TOP - 26} y2={BAND_TOP + BAND_HEIGHT} class="chosen" />
+      <text x={mark.textX} y={BAND_TOP - 32} text-anchor="middle" class="value">{mark.text}</text>
+    {/each}
+    {#if info?.channel.duplex}
+      <Dimension
+        from={x(info.channel.shipTxHz)}
+        to={x(info.channel.coastTxHz)}
+        at={BAND_TOP - 10}
+        label="{formatFrequency(info.offsetHz, 1)} Abstand"
+      />
+    {/if}
 
-    <line x1={PAD.left} y1={BAND_Y + BAND_H} x2={W - PAD.right} y2={BAND_Y + BAND_H} class="chart-axis-line" />
-    {#each [156e6, 157e6, 158e6, 159e6, 160e6, 161e6, 162e6] as tick (tick)}
-      <line x1={bx(tick)} y1={BAND_Y + BAND_H} x2={bx(tick)} y2={BAND_Y + BAND_H + 5} class="chart-axis-line" />
-      <text x={bx(tick)} y={BAND_Y + BAND_H + 18} text-anchor="middle" class="chart-axis-text">
-        {formatFrequency(tick, 0)}
+    <text x="0" y={TALK_TOP - 14}>Gesprächsablauf: {MARITIME_MODE_LABELS[activeMode]}</text>
+    {#each blocks as block, row (block.id)}
+      <text x="0" y={TALK_TOP + row * ROW_HEIGHT + 18} class="name">{block.short}</text>
+      <line
+        x1={frame.left}
+        x2={frame.right}
+        y1={TALK_TOP + row * ROW_HEIGHT + ROW_HEIGHT - 6}
+        y2={TALK_TOP + row * ROW_HEIGHT + ROW_HEIGHT - 6}
+        class="ground"
+      />
+    {/each}
+    {#each slots as slot, index (index)}
+      {@const row = slot.who === 'schiff' ? 0 : 1}
+      <rect
+        x={time(slot.startFraction)}
+        y={TALK_TOP + row * ROW_HEIGHT}
+        width={time(slot.endFraction) - time(slot.startFraction)}
+        height={ROW_HEIGHT - 6}
+        fill={blocks[row].color}
+        opacity="0.22"
+      />
+      <text
+        x={(time(slot.startFraction) + time(slot.endFraction)) / 2}
+        y={TALK_TOP + row * ROW_HEIGHT + 18}
+        text-anchor="middle"
+        class="name"
+      >
+        {frame.compact ? '' : 'sendet auf '}{megahertz(slot.frequencyHz)} MHz
       </text>
     {/each}
-
-    {#if info}
-      <!-- Gewählter Kanal -->
-      <line
-        x1={bx(info.channel.shipTxHz)}
-        y1={BAND_Y - 28}
-        x2={bx(info.channel.shipTxHz)}
-        y2={BAND_Y + BAND_H}
-        stroke="var(--color-series-1)"
-        stroke-width="3"
-      />
-      <text x={bx(info.channel.shipTxHz)} y={BAND_Y - 32} text-anchor="middle" class="chart-legend-text">
-        Schiff {formatFrequency(info.channel.shipTxHz, 3)}
-      </text>
-      {#if info.channel.duplex}
-        <line
-          x1={bx(info.channel.coastTxHz)}
-          y1={BAND_Y - 28}
-          x2={bx(info.channel.coastTxHz)}
-          y2={BAND_Y + BAND_H}
-          stroke="var(--color-series-2)"
-          stroke-width="3"
-        />
-        <text x={bx(info.channel.coastTxHz)} y={BAND_Y - 32} text-anchor="middle" class="chart-legend-text">
-          Küste {formatFrequency(info.channel.coastTxHz, 3)}
-        </text>
-        <line
-          x1={bx(info.channel.shipTxHz)}
-          y1={BAND_Y - 12}
-          x2={bx(info.channel.coastTxHz)}
-          y2={BAND_Y - 12}
-          stroke="var(--color-marker)"
-          stroke-width="2"
-        />
-        <text
-          x={(bx(info.channel.shipTxHz) + bx(info.channel.coastTxHz)) / 2}
-          y={BAND_Y - 16}
-          text-anchor="middle"
-          class="chart-legend-text"
-        >
-          {formatFrequency(info.offsetHz, 1)} Abstand
-        </text>
-      {/if}
-
-      <!-- Zeitbild -->
-      <text x={PAD.left} y={TIME_TOP - 14} class="chart-axis-text">
-        Gesprächsablauf — {MARITIME_MODE_LABELS[activeMode]}
-      </text>
-      {#each ['schiff', 'kueste'] as who, row (who)}
-        <text x={PAD.left} y={TIME_TOP + row * ROW_H + 20} class="chart-legend-text">
-          {who === 'schiff' ? 'Schiff' : 'Küste'}
-        </text>
-        <line
-          x1={PAD.left + 60}
-          y1={TIME_TOP + row * ROW_H + ROW_H - 4}
-          x2={W - PAD.right}
-          y2={TIME_TOP + row * ROW_H + ROW_H - 4}
-          class="chart-grid-line"
-        />
-      {/each}
-      {#each slots as slot, index (index)}
-        {@const row = slot.who === 'schiff' ? 0 : 1}
-        <rect
-          x={tx(slot.startFraction)}
-          y={TIME_TOP + row * ROW_H}
-          width={tx(slot.endFraction) - tx(slot.startFraction)}
-          height={ROW_H - 8}
-          fill={slot.who === 'schiff' ? 'var(--color-series-1)' : 'var(--color-series-2)'}
-          opacity="0.75"
-        />
-        <text
-          x={(tx(slot.startFraction) + tx(slot.endFraction)) / 2}
-          y={TIME_TOP + row * ROW_H + 18}
-          text-anchor="middle"
-          class="chart-legend-text"
-        >
-          sendet auf {formatFrequency(slot.frequencyHz, 3)}
-        </text>
-      {/each}
-      <text x={W - PAD.right} y={TIME_TOP + 2 * ROW_H + 22} text-anchor="end" class="chart-axis-text">Zeit →</text>
-    {/if}
-  </svg>
+    <text x={frame.right} y={HEIGHT - 6} text-anchor="end">Zeit →</text>
+  </Plot>
 
   {#snippet dataTable()}
     <table>
@@ -237,12 +225,46 @@
       hint={info?.channel.duplex ? 'Küstenfrequenz liegt höher' : 'beide Seiten auf derselben Frequenz'}
       copyable={false}
     />
+  {/snippet}
+
+  {#snippet note()}
     <Callout tone="info" title={MARITIME_MODE_LABELS[activeMode]}>
       {MARITIME_MODE_NOTES[activeMode]}
-      {#if info && !info.channel.duplex}
+      {#if info?.channel.usage === 'not-sicherheit'}
         Deshalb ist gerade der Not- und Anrufkanal ein Einfrequenzkanal: Wer mithört, bekommt beide Seiten mit und weiß,
         ob schon geholfen wird.
       {/if}
     </Callout>
   {/snippet}
 </WidgetFrame>
+
+<style>
+  .name {
+    font-weight: 500;
+    fill: var(--color-ink);
+  }
+
+  .value {
+    font-weight: 600;
+    fill: var(--color-ink);
+  }
+
+  .halo {
+    stroke: var(--color-surface);
+    stroke-width: 6;
+  }
+
+  .chosen {
+    stroke: var(--color-marker);
+    stroke-width: 2;
+  }
+
+  .simplex {
+    stroke: var(--color-ink);
+    stroke-width: 2;
+  }
+
+  .ground {
+    stroke: var(--color-line-subtle);
+  }
+</style>

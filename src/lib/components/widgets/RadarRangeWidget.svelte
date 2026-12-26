@@ -1,150 +1,128 @@
 <script lang="ts">
   /**
-   * Radargleichung interaktiv: R_max über der Sendeleistung.
-   * Die Kurve macht die vierte Wurzel sichtbar — 16-fache Leistung bringt
-   * doppelte Reichweite. Rechnung in RadarRangeModel.ts (Formeln aus
-   * $lib/utils/radar, Skolnik Gl. 1.7).
+   * Radargleichung und Radarquerschnitt: links die Reichweite über der
+   * Sendeleistung, rechts Ziele vom Insekt bis zum Schiff. Ein gewähltes Ziel
+   * setzt σ und verschiebt damit die Gerade. Rechnung in RadarRangeModel.ts
+   * (Formeln aus $lib/utils/radar, Skolnik Gl. 1.7).
    */
+  import RadarRangeChart from '$lib/components/charts/RadarRangeChart.svelte';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
   import Slider from '$lib/components/ui/Slider.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
-  import Callout from '$lib/components/ui/Callout.svelte';
+  import Select from '$lib/components/ui/Select.svelte';
+  import { RCS_SOURCE_NOTE } from '$lib/data/constants';
   import {
     formatDistance,
     formatFrequency,
     formatNumber,
+    formatLocaleNumber,
     formatPowerDbm,
-    formatPowerWatts,
-    formatRcs
+    formatPowerWatts
   } from '$lib/utils/formatting';
   import {
     computeRadarRange,
-    powerFraction,
-    radarRangeCurve,
-    rangeScaling,
-    RADAR_RANGE_DOUBLING_FACTOR,
     RADAR_RANGE_FREQUENCY_HZ,
     RADAR_RANGE_LIMITS,
     RADAR_RANGE_LOSS_DB
   } from './RadarRangeModel';
+  import {
+    DEFAULT_RCS_REFERENCE_ID,
+    RCS_OBJECTS,
+    findRcsObject,
+    formatSquareMeters,
+    rcsNote,
+    rcsToDbsm,
+    relativeRadarRange
+  } from './RcsComparisonModel';
+  import RcsTargetList from './RcsTargetList.svelte';
 
-  const W = 800;
-  const H = 280;
-  const PAD = { left: 62, right: 20, top: 20, bottom: 40 };
-  const PLOT_W = W - PAD.left - PAD.right;
-  const PLOT_H = H - PAD.top - PAD.bottom;
-  /** Stützstellen der Kurve */
-  const POINTS = 61;
-  /** Beschriftete Leistungsmarken der x-Achse in W */
-  const POWER_TICKS = [1e3, 1e4, 1e5, 1e6, 5e6];
+  /** Ab dieser Bühnenbreite stehen Diagramm und Ziele nebeneinander. */
+  const SIDE_BY_SIDE = 900;
 
   let txPowerW = $state<number>(RADAR_RANGE_LIMITS.txPowerW.default);
   let antennaGainDbi = $state<number>(RADAR_RANGE_LIMITS.antennaGainDbi.default);
   let rcsM2 = $state<number>(RADAR_RANGE_LIMITS.rcsM2.default);
   let minPowerDbm = $state<number>(RADAR_RANGE_LIMITS.minPowerDbm.default);
+  let referenceId = $state<string>(DEFAULT_RCS_REFERENCE_ID);
+  /** Gewähltes Ziel; ein eigener Reglerwert hebt die Wahl auf. */
+  let selectedId = $state<string | null>(DEFAULT_RCS_REFERENCE_ID);
 
-  const input = $derived({ txPowerW, antennaGainDbi, rcsM2, minPowerDbm });
-  const result = $derived(computeRadarRange(input));
-  const curve = $derived(radarRangeCurve(input, POINTS));
-  const maxRangeM = $derived(curve.length ? curve[curve.length - 1].rangeM : result.rangeM);
-
-  const x = (fraction: number) => PAD.left + fraction * PLOT_W;
-  const y = (rangeM: number) => PAD.top + PLOT_H - (maxRangeM > 0 ? rangeM / maxRangeM : 0) * PLOT_H;
-
-  const path = $derived(
-    curve.map((point, i) => `${i === 0 ? 'M' : 'L'}${x(powerFraction(point.txPowerW))},${y(point.rangeM)}`).join(' ')
+  const result = $derived(computeRadarRange({ txPowerW, antennaGainDbi, rcsM2, minPowerDbm }));
+  const rangeAt = $derived(
+    (watts: number, rcs: number) =>
+      computeRadarRange({ txPowerW: watts, antennaGainDbi, rcsM2: rcs, minPowerDbm }).rangeM
   );
-  const markerX = $derived(x(powerFraction(txPowerW)));
-  const markerY = $derived(y(result.rangeM));
-  /** Reichweite bei 16-facher Leistung, sofern sie noch auf die Achse passt */
-  const doubledInRange = $derived(result.powerForDoubleRangeW <= RADAR_RANGE_LIMITS.txPowerW.max);
-  const doubledX = $derived(x(powerFraction(result.powerForDoubleRangeW)));
-  const doubledY = $derived(y(result.rangeM * 2));
+  const selected = $derived(selectedId === null ? undefined : findRcsObject(selectedId));
+  const reference = $derived(findRcsObject(referenceId) ?? RCS_OBJECTS[0]);
+  const referenceOptions = RCS_OBJECTS.map((entry) => ({
+    value: entry.id,
+    label: `${entry.nameDE} (${formatSquareMeters(entry.rcsM2)})`
+  }));
 
-  const km = (m: number) => formatNumber(m / 1000, 0);
+  function handleTargetSelect(id: string) {
+    selectedId = id;
+    rcsM2 = findRcsObject(id)?.rcsM2 ?? rcsM2;
+  }
 </script>
 
 <WidgetFrame
-  title="Radargleichung: Reichweite über Sendeleistung"
-  description="Kurve der maximalen Radarreichweite über der Sendeleistung. Sie steigt nur mit der vierten Wurzel: Sechzehnfache Leistung verdoppelt die Reichweite."
-  footnote="Gerechnet für {formatFrequency(
-    RADAR_RANGE_FREQUENCY_HZ,
-    1
-  )} (S-Band, IEEE Std 521), Systemverluste L = {formatNumber(
+  title="Radargleichung und Radarquerschnitt"
+  description="Links die maximale Radarreichweite über der Sendeleistung, beide Achsen logarithmisch. Die Geraden steigen flach: Sechzehnfache Leistung verdoppelt die Reichweite. Ein größerer Radarquerschnitt verschiebt die Gerade nach oben. Rechts zwölf Ziele vom Insekt bis zum großen Schiff mit Radarquerschnitt und relativer Reichweite."
+  footnote="Gerechnet für {formatFrequency(RADAR_RANGE_FREQUENCY_HZ, 1)} (S-Band, IEEE Std 521) und {formatNumber(
     RADAR_RANGE_LOSS_DB,
     0
-  )} dB. R_max = ⁴√(P_t·G²·λ²·σ / ((4π)³·P_min·L)) nach Skolnik, Gl. 1.7."
+  )} dB Systemverluste nach Skolnik, Gl. 1.7. Radarquerschnitte {RCS_SOURCE_NOTE}; breite Striche zeigen die Spanne."
+  stacked
+  interactive
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <line x1={PAD.left} y1={PAD.top + PLOT_H} x2={W - PAD.right} y2={PAD.top + PLOT_H} class="chart-axis-line" />
-    <line x1={PAD.left} y1={PAD.top} x2={PAD.left} y2={PAD.top + PLOT_H} class="chart-axis-line" />
-
-    {#each POWER_TICKS as tick (tick)}
-      <line
-        x1={x(powerFraction(tick))}
-        y1={PAD.top}
-        x2={x(powerFraction(tick))}
-        y2={PAD.top + PLOT_H}
-        class="chart-grid-line"
+  {#snippet children(stageWidth)}
+    <div class="stage" class:stage--split={stageWidth >= SIDE_BY_SIDE}>
+      <RadarRangeChart
+        {txPowerW}
+        {rcsM2}
+        {rangeAt}
+        powerRange={[RADAR_RANGE_LIMITS.txPowerW.min, RADAR_RANGE_LIMITS.txPowerW.max]}
+        onpowerchange={(watts) => (txPowerW = watts)}
       />
-      <text x={x(powerFraction(tick))} y={PAD.top + PLOT_H + 16} text-anchor="middle" class="chart-axis-text">
-        {formatPowerWatts(tick, 0)}
-      </text>
-    {/each}
-
-    {#each [0.25, 0.5, 0.75, 1] as share (share)}
-      <line
-        x1={PAD.left}
-        y1={y(maxRangeM * share)}
-        x2={W - PAD.right}
-        y2={y(maxRangeM * share)}
-        class="chart-grid-line"
-      />
-      <text x={PAD.left - 8} y={y(maxRangeM * share) + 4} text-anchor="end" class="chart-axis-text">
-        {km(maxRangeM * share)}
-      </text>
-    {/each}
-
-    <text x={PAD.left + 2} y={PAD.top - 6} class="chart-axis-text">Reichweite in km</text>
-    <text x={W - PAD.right} y={H - 8} text-anchor="end" class="chart-axis-text"
-      >Sendeleistung P_t (logarithmisch) →</text
-    >
-
-    <path d={path} fill="none" stroke="var(--color-series-1)" stroke-width="2.5" />
-
-    <!-- Arbeitspunkt -->
-    <line
-      x1={markerX}
-      y1={markerY}
-      x2={markerX}
-      y2={PAD.top + PLOT_H}
-      stroke="var(--color-marker)"
-      stroke-dasharray="4 4"
-    />
-    <line x1={PAD.left} y1={markerY} x2={markerX} y2={markerY} stroke="var(--color-marker)" stroke-dasharray="4 4" />
-    <circle cx={markerX} cy={markerY} r="6" fill="var(--color-marker)" />
-    <text x={markerX + 10} y={markerY - 8} class="chart-legend-text">R_max = {formatDistance(result.rangeM, 0)}</text>
-
-    {#if doubledInRange && result.rangeM * 2 <= maxRangeM}
-      <circle cx={doubledX} cy={doubledY} r="5" fill="none" stroke="var(--color-series-3)" stroke-width="2.5" />
-      <text x={doubledX - 10} y={doubledY - 10} text-anchor="end" class="chart-legend-text">
-        ×{formatNumber(RADAR_RANGE_DOUBLING_FACTOR, 0)} Leistung → doppelte Reichweite
-      </text>
-    {/if}
-  </svg>
+      <RcsTargetList {selectedId} {referenceId} onselect={handleTargetSelect} />
+    </div>
+  {/snippet}
 
   {#snippet dataTable()}
     <table>
-      <caption>Aktuelle Werte der Radargleichung</caption>
+      <caption>Eingestellter Fall</caption>
       <tbody>
-        <tr><th>Sendeleistung P_t</th><td>{formatPowerWatts(txPowerW, 0)}</td></tr>
-        <tr><th>Antennengewinn G</th><td>{formatNumber(antennaGainDbi, 0)} dBi</td></tr>
-        <tr><th>Radarquerschnitt σ</th><td>{formatRcs(rcsM2)}</td></tr>
-        <tr><th>Empfindlichkeit P_min</th><td>{formatPowerDbm(minPowerDbm, 0)}</td></tr>
-        <tr><th>Wellenlänge λ</th><td>{formatNumber(result.wavelengthM * 100, 1)} cm</td></tr>
-        <tr><th>Maximale Reichweite R_max</th><td>{formatDistance(result.rangeM, 1)}</td></tr>
-        <tr><th>Empfangsleistung bei R_max</th><td>{formatPowerDbm(result.receivedAtMaxDbm, 1)}</td></tr>
-        <tr><th>Empfangsleistung bei R_max/2</th><td>{formatPowerDbm(result.receivedAtHalfDbm, 1)}</td></tr>
+        <tr><th scope="row">Sendeleistung</th><td>{formatPowerWatts(txPowerW, 0)}</td></tr>
+        <tr><th scope="row">Antennengewinn</th><td>{formatNumber(antennaGainDbi, 0)} dBi</td></tr>
+        <tr><th scope="row">Radarquerschnitt</th><td>{formatSquareMeters(rcsM2)}</td></tr>
+        <tr><th scope="row">Empfindlichkeit</th><td>{formatPowerDbm(minPowerDbm, 0)}</td></tr>
+        <tr><th scope="row">Wellenlänge</th><td>{formatNumber(result.wavelengthM * 100, 1)} cm</td></tr>
+        <tr><th scope="row">Maximale Reichweite</th><td>{formatDistance(result.rangeM, 1)}</td></tr>
+        <tr><th scope="row">Empfangsleistung dort</th><td>{formatPowerDbm(result.receivedAtMaxDbm, 1)}</td></tr>
+        <tr>
+          <th scope="row">Empfangsleistung auf halber Strecke</th>
+          <td>{formatPowerDbm(result.receivedAtHalfDbm, 1)}</td>
+        </tr>
+      </tbody>
+    </table>
+    <table>
+      <caption>Radarquerschnitte der Referenzziele</caption>
+      <thead>
+        <tr>
+          <th scope="col">Ziel</th><th scope="col">Radarquerschnitt</th><th scope="col">dBsm</th>
+          <th scope="col">Reichweite mit diesem Radar</th><th scope="col">Hinweis</th>
+        </tr>
+      </thead>
+      <tbody>
+        {#each RCS_OBJECTS as entry (entry.id)}
+          <tr>
+            <th scope="row">{entry.nameDE}</th>
+            <td>{formatSquareMeters(entry.rcsM2)}</td>
+            <td>{formatNumber(rcsToDbsm(entry.rcsM2), 1)}</td>
+            <td>{formatDistance(rangeAt(txPowerW, entry.rcsM2), 1)}</td>
+            <td>{rcsNote(entry) ?? '—'}</td>
+          </tr>
+        {/each}
       </tbody>
     </table>
   {/snippet}
@@ -174,8 +152,9 @@
       min={RADAR_RANGE_LIMITS.rcsM2.min}
       max={RADAR_RANGE_LIMITS.rcsM2.max}
       scale="log"
-      format={(v) => formatRcs(v)}
+      format={formatSquareMeters}
       unitSymbol="Quadratmeter"
+      onchange={() => (selectedId = null)}
     />
     <Slider
       label="Empfindlichkeit P_min"
@@ -186,33 +165,47 @@
       format={(v) => formatPowerDbm(v, 0)}
       unitSymbol="dBm"
     />
+    <Select label="Bezug der Reichweite" bind:value={referenceId} options={referenceOptions} />
   {/snippet}
 
   {#snippet results()}
     <ResultCard
-      label="Maximale Reichweite R_max"
+      label="Maximale Reichweite"
       value={formatDistance(result.rangeM, 1)}
       emphasis="hero"
-      tone="success"
+      hint={selected ? `Ziel: ${selected.nameDE}` : 'eigener Radarquerschnitt'}
       copyable={false}
     />
     <ResultCard
       label="Für doppelte Reichweite nötig"
       value={formatPowerWatts(result.powerForDoubleRangeW, 0)}
-      hint="16-fache Leistung (+12 dB)"
+      hint="16-fache Leistung (+12 dB) oder 6 dB mehr Antennengewinn"
       copyable={false}
     />
     <ResultCard
-      label="Probe: P_r bei R_max"
-      value={formatPowerDbm(result.receivedAtMaxDbm, 1)}
-      hint="auf halber Strecke {formatPowerDbm(result.receivedAtHalfDbm, 1)} — 12 dB mehr"
+      label="Radarquerschnitt σ"
+      value={formatSquareMeters(rcsM2)}
+      secondary="{formatNumber(rcsToDbsm(rcsM2), 1)} dBsm"
+      hint={selected && rcsNote(selected)}
       copyable={false}
     />
-    <Callout tone="tip" title="Warum die Kurve so flach ist">
-      Alle Zählergrößen wirken nur mit der vierten Wurzel: Zehnfache Leistung bringt den Faktor
-      {formatNumber(rangeScaling(10), 2)}, hundertfache erst {formatNumber(rangeScaling(100), 2)}. Der Antennengewinn
-      steht dagegen im Quadrat — 3 dB mehr Gewinn wirken wie doppelte Sendeleistung, und die Antenne verbraucht dafür
-      keinen einzigen Watt.
-    </Callout>
+    <ResultCard
+      label="Reichweite gegenüber {reference.nameDE}"
+      value="× {formatLocaleNumber(Number(relativeRadarRange(rcsM2, reference.rcsM2).toPrecision(2)), { maxFrac: 3 })}"
+      hint="vierte Wurzel aus dem Verhältnis der Querschnitte"
+      copyable={false}
+    />
   {/snippet}
 </WidgetFrame>
+
+<style>
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem 2rem;
+  }
+
+  .stage--split {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  }
+</style>

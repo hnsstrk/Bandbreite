@@ -1,36 +1,48 @@
 <script lang="ts">
   /**
-   * Polarisationsverlust: Zwei lineare Antennen, um den Winkel α verdreht,
-   * übertragen nur cos²α der Leistung. Links die Projektion des E-Vektors,
-   * rechts die Verlustkurve. Gerechnet wird in PolarizationLossModel.ts.
+   * Polarisationsverlust: Eine lineare Antenne nimmt nur den Teil des E-Felds
+   * auf, der längs ihrer Achse liegt. Links die Zerlegung, rechts der Verlust
+   * über dem Winkel. Gerechnet wird in PolarizationLossModel.ts.
    */
+  import { scaleLinear } from 'd3-scale';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
+  import {
+    Axis,
+    Cursor,
+    INITIAL_WIDTH,
+    MARKER,
+    Marks,
+    Plot,
+    REST,
+    SERIES,
+    Series,
+    measureText,
+    plotFrame
+  } from '$lib/components/plot';
   import Slider from '$lib/components/ui/Slider.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
-  import { formatNumber, formatPowerDb } from '$lib/utils/formatting';
+  import { formatLocaleNumber, formatNumber, formatPowerDb } from '$lib/utils/formatting';
   import {
+    REAL_ISOLATION_DB,
     TILT_LIMITS,
+    TILT_REFERENCE_ANGLES,
     circularLossDb,
-    lossCurve,
+    idealLossCurve,
     projectedFieldFactor,
-    tiltResult,
-    toRadians
+    tiltLossPercent,
+    tiltResult
   } from './PolarizationLossModel';
+  import PolarizationLossScene from './PolarizationLossScene.svelte';
+  import SceneLabel from './SceneLabel.svelte';
 
-  const W = 800;
-  const H = 240;
-  /** Linke Bühne: gekreuzte Antennen */
-  const CX = 170;
-  const CY = 120;
-  const R = 82;
-  /** Rechte Bühne: Verlustkurve */
-  const PX0 = 400;
-  const PX1 = 770;
-  const PY0 = 44;
-  const PY1 = 196;
-  /** Höchster dargestellter Verlust in dB */
-  const MAX_DB = 20;
+  const { min, max } = TILT_LIMITS.angleDeg;
+  const [ISOLATION_FROM, ISOLATION_TO] = REAL_ISOLATION_DB;
+  /** Ab dieser Bühnenbreite stehen Zerlegung und Kurve nebeneinander. */
+  const SIDE_BY_SIDE = 700;
+  const SCENE_WIDTH = 330;
+  /** Merkwerte der Kurve in Grad */
+  const LANDMARKS = [45, 60];
 
   let angleDeg = $state<number>(TILT_LIMITS.angleDeg.default);
   /** Auswahlfeld liefert einen String; die Umsetzung steht hier. */
@@ -39,114 +51,142 @@
   const circular = $derived(receiverKind === 'zirkular');
   const result = $derived(tiltResult(angleDeg));
   const lossDb = $derived(circular ? circularLossDb() : result.lossDb);
-  const projection = $derived(projectedFieldFactor(angleDeg));
-  const curve = $derived(lossCurve());
+  const fieldShare = $derived(circular ? Math.SQRT1_2 : projectedFieldFactor(angleDeg));
 
-  /** Endpunkt der Empfangsantenne, um α gegen die Senkrechte gedreht. */
-  const tilt = $derived({
-    x: CX + Math.sin(toRadians(angleDeg)) * R,
-    y: CY - Math.cos(toRadians(angleDeg)) * R
+  let width = $state(INITIAL_WIDTH);
+  const frame = $derived(plotFrame(width, { height: 326, left: 34, right: 14, bottom: 48 }));
+  const x = $derived(scaleLinear([min, max], [frame.left, frame.right]));
+  const y = $derived(scaleLinear([0, ISOLATION_TO], [frame.bottom, frame.top]));
+  const toPoints = (curve: ReturnType<typeof idealLossCurve>) =>
+    curve.map((point) => ({ x: point.angleDeg, y: point.lossDb }));
+  const IDEAL = toPoints(idealLossCurve(0, ISOLATION_FROM));
+  const BEYOND = toPoints(idealLossCurve(ISOLATION_FROM, ISOLATION_TO));
+  const lines = $derived([
+    { id: 'linear', color: circular ? REST : SERIES[0], points: IDEAL },
+    { id: 'jenseits', color: circular ? REST : SERIES[0], dashed: true, points: BEYOND },
+    ...(circular
+      ? [{ id: 'zirkular', color: SERIES[0], points: [min, max].map((deg) => ({ x: deg, y: circularLossDb() })) }]
+      : [])
+  ]);
+  const marks = $derived([
+    ...LANDMARKS.filter((deg) => circular || Math.abs(deg - angleDeg) > 4).map((deg) => ({
+      id: String(deg),
+      x: x(deg),
+      y: y(tiltResult(deg).lossDb),
+      text: `${deg}°: ${formatPowerDb(tiltResult(deg).lossDb, 0)}`,
+      color: circular ? REST : SERIES[0],
+      hollow: true
+    })),
+    ...(circular
+      ? []
+      : [
+          {
+            id: 'aktuell',
+            x: x(angleDeg),
+            y: y(lossDb),
+            text: formatPowerDb(lossDb, 1),
+            color: MARKER,
+            r: 5,
+            priority: 1
+          }
+        ])
+  ]);
+  const CIRCULAR_TEXT = 'zirkular: immer 3 dB';
+  /** Fläche des Textes unter der Geraden; die Merkwerte weichen ihr aus. */
+  const circularBox = $derived({
+    x0: frame.right - 8 - measureText(CIRCULAR_TEXT, 12, 600),
+    x1: frame.right - 4,
+    y0: y(circularLossDb()) + 5,
+    y1: y(circularLossDb()) + 21
   });
-  /** Fußpunkt der Projektion des empfangenen Feldanteils auf die Senkrechte. */
-  const projectedY = $derived(CY - projection * R);
-
-  function px(deg: number): number {
-    return PX0 + (deg / TILT_LIMITS.angleDeg.max) * (PX1 - PX0);
-  }
-  function py(db: number): number {
-    return PY1 - (Math.min(db, MAX_DB) / MAX_DB) * (PY1 - PY0);
-  }
-  const curvePath = $derived(
-    curve
-      .map((point, i) => `${i === 0 ? 'M' : 'L'}${px(point.angleDeg).toFixed(1)},${py(point.lossDb).toFixed(1)}`)
-      .join(' ')
-  );
+  const uid = $props.id();
 </script>
 
 <WidgetFrame
   title="Polarisationsverlust bei Verdrehung"
-  description="Links stehen Sende- und Empfangsantenne übereinander; die Empfangsantenne ist um den Winkel Alpha verdreht, der nutzbare Feldanteil ist ihre Projektion auf die Senderichtung. Rechts steigt die Verlustkurve von 0 dB bei 0 Grad über 3 dB bei 45 Grad steil an, bis sie bei 90 Grad die praktische Entkopplungsgrenze erreicht."
-  footnote="Bei 90° ist der Verlust theoretisch unendlich; reale Antennen erreichen 20 bis 30 dB Kreuzpolarisationsentkopplung — die Kurve ist deshalb bei 20 dB gedeckelt (IEEE Std 145)."
+  description="Links die Zerlegung des elektrischen Felds: Von seiner Spitze fällt das Lot auf die um Alpha verdrehte Empfangsantenne, nur das Stück längs der Antenne wirkt. Rechts der Verlust über dem Winkel: 3 dB bei 45 Grad, 6 dB bei 60 Grad, danach steil steigend. Reale Antennen erreichen bei 90 Grad 20 bis 30 dB."
+  interactive
+  footnote="Bei 90° wäre der Verlust ideal unendlich. Annahme: Reale Antennen trennen gekreuzte Polarisationen um 20 bis 30 dB; gerechnet wird mit höchstens 20 dB."
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <!-- Gekreuzte Antennen -->
-    <circle cx={CX} cy={CY} r={R} fill="none" class="chart-grid-line" />
-    <line x1={CX - R - 14} y1={CY} x2={CX + R + 14} y2={CY} class="chart-grid-line" />
-    <line x1={CX} y1={CY - R - 14} x2={CX} y2={CY + R + 14} class="chart-axis-line" />
-    <line x1={CX} y1={CY + R} x2={CX} y2={CY - R} stroke="var(--color-series-6)" stroke-width="5" />
-    <text x={CX + 8} y={CY - R - 4} class="chart-legend-text">Sendeantenne (E-Vektor)</text>
-
-    {#if circular}
-      <circle
-        cx={CX}
-        cy={CY}
-        r={R * 0.72}
-        fill="none"
-        stroke="var(--color-series-4)"
-        stroke-width="4"
-        stroke-dasharray="8 6"
+  {#snippet children(stageWidth)}
+    {@const wide = stageWidth >= SIDE_BY_SIDE}
+    <div class="stage" class:stage--split={wide}>
+      <PolarizationLossScene
+        width={wide ? SCENE_WIDTH : Math.max(280, stageWidth - 16)}
+        {angleDeg}
+        {circular}
+        {fieldShare}
       />
-      <text x={CX} y={CY + R + 30} text-anchor="middle" class="chart-axis-text">
-        zirkulare Empfangsantenne — Verlust unabhängig vom Winkel
-      </text>
-    {:else}
-      <line
-        x1={CX - (tilt.x - CX)}
-        y1={CY - (tilt.y - CY)}
-        x2={tilt.x}
-        y2={tilt.y}
-        stroke="var(--color-series-1)"
-        stroke-width="5"
-      />
-      <line
-        x1={CX}
-        y1={projectedY}
-        x2={tilt.x}
-        y2={tilt.y}
-        stroke="var(--color-ink-muted)"
-        stroke-width="1.5"
-        stroke-dasharray="4 3"
-      />
-      <line x1={CX} y1={CY} x2={CX} y2={projectedY} stroke="var(--color-series-2)" stroke-width="4" />
-      <text x={CX + 8} y={CY + R + 30} text-anchor="middle" class="chart-axis-text">
-        α = {formatNumber(angleDeg, 0)}° · nutzbarer Anteil cos α = {formatNumber(projection, 3)}
-      </text>
-    {/if}
-
-    <g transform="translate(30, 214)">
-      <line x1="0" y1="0" x2="20" y2="0" stroke="var(--color-series-6)" stroke-width="4" />
-      <text x="26" y="4" class="chart-legend-text">Sendepolarisation</text>
-      <line x1="150" y1="0" x2="170" y2="0" stroke="var(--color-series-1)" stroke-width="4" />
-      <text x="176" y="4" class="chart-legend-text">Empfangspolarisation</text>
-    </g>
-
-    <!-- Verlustkurve -->
-    <line x1={PX0} y1={PY1} x2={PX1} y2={PY1} class="chart-axis-line" />
-    <line x1={PX0} y1={PY0} x2={PX0} y2={PY1} class="chart-axis-line" />
-    {#each [0, 3, 6, 10, 20] as db (db)}
-      <line x1={PX0} y1={py(db)} x2={PX1} y2={py(db)} class="chart-grid-line" />
-      <text x={PX0 - 6} y={py(db) + 4} text-anchor="end" class="chart-axis-text">{db} dB</text>
-    {/each}
-    {#each [0, 30, 45, 60, 90] as deg (deg)}
-      <line x1={px(deg)} y1={PY1} x2={px(deg)} y2={PY1 + 5} class="chart-axis-line" />
-      <text x={px(deg)} y={PY1 + 19} text-anchor="middle" class="chart-axis-text">{deg}°</text>
-    {/each}
-    <path d={curvePath} fill="none" stroke="var(--color-series-3)" stroke-width="2.5" />
-    <line x1={px(angleDeg)} y1={PY0} x2={px(angleDeg)} y2={PY1} stroke="var(--color-marker)" stroke-width="1.5" />
-    <circle cx={px(angleDeg)} cy={py(result.lossDb)} r="5" fill="var(--color-marker)" />
-    <text x={PX1} y={PY0 - 10} text-anchor="end" class="chart-axis-text">Verlust L = −20·log₁₀(cos α)</text>
-    <text x={PX1} y={PY1 + 34} text-anchor="end" class="chart-axis-text">Verdrehungswinkel α</text>
-  </svg>
+      <Plot {frame} bind:width>
+        <pattern id="{uid}-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <line x1="0" x2="0" y1="0" y2="7" class="hatch" />
+        </pattern>
+        <rect
+          x={frame.left}
+          y={frame.top}
+          width={frame.right - frame.left}
+          height={y(ISOLATION_FROM) - frame.top}
+          fill="url(#{uid}-hatch)"
+        />
+        <Axis
+          scale={x}
+          side="bottom"
+          format={(deg) => `${deg}°`}
+          values={[0, 15, 30, 45, 60, 75, 90]}
+          grid={false}
+          title="Verdrehung α"
+        />
+        <Axis scale={y} side="left" format={(db) => formatLocaleNumber(db)} title="Verlust in dB" />
+        <Series {x} {y} {lines} />
+        <Cursor
+          scale={x}
+          bind:value={angleDeg}
+          label="Verdrehungswinkel α"
+          format={(deg) => `α = ${formatNumber(deg, 0)}°`}
+          snap={(deg) => Math.round(deg)}
+          readonly={circular}
+        />
+        <SceneLabel x={frame.left + 10} y={(frame.top + y(ISOLATION_FROM)) / 2 - 3} tone="strong"
+          >reale Antennen: 20 bis 30 dB</SceneLabel
+        >
+        <SceneLabel x={frame.left + 10} y={(frame.top + y(ISOLATION_FROM)) / 2 + 13} tone="quiet"
+          >Annahme, gekreuzte Antennen</SceneLabel
+        >
+        {#if circular}
+          <SceneLabel x={frame.right - 4} y={y(lossDb) + 17} anchor="end" tone="strong">{CIRCULAR_TEXT}</SceneLabel>
+        {/if}
+        <Marks items={marks} obstacles={circular ? [circularBox] : []} sides={['left', 'above', 'right']} />
+      </Plot>
+    </div>
+  {/snippet}
 
   {#snippet dataTable()}
     <table>
-      <caption>Polarisationsverlust bei den eingestellten Werten</caption>
+      <caption>Verlust zweier linearer Antennen über dem Winkel</caption>
+      <thead>
+        <tr>
+          <th scope="col">Winkel α</th>
+          <th scope="col">Feldanteil cos α</th>
+          <th scope="col">Leistungsanteil cos²α</th>
+          <th scope="col">Verlust</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr><th>Empfangsantenne</th><td>{circular ? 'zirkular' : 'linear, verdreht'}</td></tr>
-        <tr><th>Verdrehungswinkel α</th><td>{formatNumber(angleDeg, 0)}°</td></tr>
-        <tr><th>Feldanteil cos α</th><td>{formatNumber(projection, 3)}</td></tr>
-        <tr><th>Leistungsanteil cos²α</th><td>{formatNumber(result.percent, 1)} %</td></tr>
-        <tr><th>Verlust</th><td>{formatPowerDb(lossDb, 2)}</td></tr>
+        {#each TILT_REFERENCE_ANGLES as deg (deg)}
+          {@const row = tiltResult(deg)}
+          <tr>
+            <th scope="row">{deg}°</th>
+            <td>{formatNumber(projectedFieldFactor(deg), 3)}</td>
+            <td>{formatNumber(tiltLossPercent(deg), 1)} %</td>
+            <td>{row.capped ? 'über ' : ''}{formatPowerDb(row.lossDb, row.capped ? 0 : 2)}</td>
+          </tr>
+        {/each}
+        <tr>
+          <th scope="row">zirkulare Antenne</th>
+          <td>{formatNumber(Math.SQRT1_2, 3)}</td>
+          <td>{formatNumber(50, 1)} %</td>
+          <td>{formatPowerDb(circularLossDb(), 2)}</td>
+        </tr>
       </tbody>
     </table>
   {/snippet}
@@ -182,7 +222,6 @@
       label="Polarisationsverlust"
       value={formatPowerDb(lossDb, 2)}
       emphasis="hero"
-      tone={lossDb < 1 ? 'success' : lossDb < 6 ? 'warning' : 'danger'}
       hint={circular
         ? 'linear ↔ zirkular: immer 3,01 dB'
         : result.capped
@@ -194,13 +233,30 @@
       label="Ankommende Leistung"
       value={formatNumber(circular ? 50 : result.percent, 1)}
       unit="%"
-      hint="Rest steckt in der falschen Komponente"
+      hint={circular ? 'die halbe Leistung' : 'Leistungsanteil cos²α'}
       copyable={false}
     />
     <ResultCard
-      label="Feldanteil cos α"
-      value={formatNumber(circular ? Math.SQRT1_2 : projection, 3)}
+      label="Feldanteil {circular ? '1/√2' : 'cos α'}"
+      value={formatNumber(fieldShare, 3)}
+      hint="Die Leistung geht mit dem Quadrat"
       copyable={false}
     />
   {/snippet}
 </WidgetFrame>
+
+<style>
+  .stage {
+    display: grid;
+    gap: 1.25rem 2.5rem;
+  }
+
+  .stage--split {
+    grid-template-columns: 330px minmax(0, 1fr);
+  }
+
+  .hatch {
+    stroke: var(--color-line);
+    stroke-width: 2;
+  }
+</style>

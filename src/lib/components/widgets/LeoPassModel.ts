@@ -157,10 +157,21 @@ export function passProfile(
   };
 }
 
-/** Wert des Profils zu einem Zeitpunkt (nächstgelegene Stützstelle). */
+/** Wert des Profils zu einem Zeitpunkt, geradlinig zwischen den Stützstellen. */
 export function sampleAt(profile: PassProfile, timeS: number): PassSample | undefined {
-  if (!profile.samples.length) return undefined;
-  return profile.samples.reduce((best, sample) =>
-    Math.abs(sample.timeS - timeS) < Math.abs(best.timeS - timeS) ? sample : best
-  );
+  const { samples } = profile;
+  const next = samples.findIndex((sample) => sample.timeS >= timeS);
+  if (next === -1) return samples.at(-1);
+  if (next === 0) return samples[0];
+  const from = samples[next - 1];
+  const to = samples[next];
+  const share = safeDivide(timeS - from.timeS, to.timeS - from.timeS, 0);
+  const between = (key: keyof PassSample) => from[key] + share * (to[key] - from[key]);
+  return {
+    timeS,
+    elevationDeg: between('elevationDeg'),
+    slantRangeM: between('slantRangeM'),
+    rangeRateMs: between('rangeRateMs'),
+    dopplerHz: between('dopplerHz')
+  };
 }

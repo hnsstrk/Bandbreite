@@ -16,6 +16,12 @@ import {
 } from '$lib/utils/radar';
 import { frequencyToWavelength } from '$lib/utils/calculations';
 
+/**
+ * Frequenz in vollen Megahertz ohne Tausenderpunkt: `formatFrequency` rundet
+ * 1030 und 1090 MHz beide auf „1 GHz“, und „1.030 MHz“ liest sich wie gut eins.
+ */
+export const megahertz = (hz: number) => `${Math.round(hz / 1e6)} MHz`;
+
 export const RADAR_BAND_IDS = ['l', 's', 'c', 'x', 'ku', 'k', 'ka', 'v', 'w'] as const;
 
 const RADAR_BAND_APPLICATIONS: Record<string, string> = {
@@ -35,7 +41,7 @@ const EXAMPLE_RANGE_M = 150_000;
 const EXAMPLE_PULSE_S = 1e-6;
 const EXAMPLE_PRF_HZ = 1000;
 const EXAMPLE_CARRIER_HZ = 10e9;
-/** PRF-Stufen für die Gegenüberstellung im Abschnitt „Eindeutigkeit" */
+/** PRF-Stufen für die Gegenüberstellung im Abschnitt „Eindeutigkeit“ */
 const PRF_STEPS_HZ = [250, 1000, 4000, 12_000] as const;
 
 export const exampleRoundTripUs = formatNumber(calculateRoundTripTime(EXAMPLE_RANGE_M) * 1e6, 0);

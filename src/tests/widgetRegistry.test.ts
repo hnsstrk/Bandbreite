@@ -15,6 +15,7 @@ import {
   KNOWN_WIDGET_IDS,
   MARKUP_WIDGET_ENTRIES,
   WIDGET_ENTRIES,
+  WIDGET_ALIASES,
   WIDGET_PARAM,
   findWidget,
   parseWidgetParam,
@@ -121,7 +122,11 @@ describe('Widgets im Markup-Betrieb', () => {
     for (const entry of MARKUP_WIDGET_ENTRIES) {
       const quelle = SEITEN_QUELLTEXT[MARKUP_SEITEN[entry.chapterHref]];
       expect(quelle, entry.chapterHref).toBeDefined();
-      expect(quelle, entry.id).toContain(`widgetAnchorId('${entry.id}')`);
+      expect(
+        quelle.includes(`widgetAnchorId('${entry.id}')`) ||
+          quelle.includes(`<WidgetAnchor id="${entry.id}">`),
+        entry.id
+      ).toBe(true);
     }
   });
 
@@ -166,6 +171,16 @@ describe('widgetLocations', () => {
 });
 
 describe('Deep-Link `?w=`', () => {
+  it('führt frühere Kennungen auf das zusammengelegte Widget', () => {
+    expect(parseWidgetParam('?w=constellation')).toBe('modulation-visualizer');
+    expect(parseWidgetParam('?w=field-strength')).toBe('inverse-square');
+    for (const [alt, neu] of Object.entries(WIDGET_ALIASES)) {
+      expect(findWidget(alt), alt).toBeUndefined();
+      expect(findWidget(neu), neu).toBeDefined();
+    }
+    expect(parseWidgetParam('?w=toString')).toBeNull();
+  });
+
   it('baut Anker und Pfad', () => {
     expect(widgetAnchorId('doppler')).toBe('widget-doppler');
     const entry = findWidget('fresnel')!;

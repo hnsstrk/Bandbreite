@@ -7,6 +7,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
+import { parseLocaleNumber } from '$lib/utils/handlers';
 import {
   NUMBER_LOCALE,
   formatExponential,
@@ -31,7 +32,8 @@ import {
   formatAngle,
   formatTemperatureCelsius,
   formatTemperatureKelvin,
-  formatPressure
+  formatPressure,
+  toInputText
 } from '$lib/utils/formatting';
 
 // ============================================================================
@@ -78,6 +80,30 @@ describe('formatFixed', () => {
     expect(formatFixed(80.0512, 2)).toBe('80,05');
     expect(formatFixed(1000, 0)).toBe('1.000');
     expect(formatFixed(1000, 0, false)).toBe('1000');
+  });
+});
+
+describe('Minuszeichen', () => {
+  it('trägt in jeder Anzeige U+2212 statt des Bindestrichs', () => {
+    expect(formatLocaleNumber(-1234.5, { minFrac: 1 })).toBe('−1.234,5');
+    expect(formatFixed(-110, 1)).toBe('−110,0');
+    expect(formatNumber(-3, 0)).toBe('−3');
+    expect(formatNumberAuto(-0.5)).toBe('−0,5000');
+    expect(formatTemperatureCelsius(-10, 0)).toBe('−10 °C');
+  });
+
+  it('setzt kein Vorzeichen vor eine auf null gerundete Zahl', () => {
+    expect(formatFixed(-0.001, 2)).toBe('0,00');
+  });
+
+  it('steht in der Exponentialform nur vor der Mantisse', () => {
+    expect(formatExponential(-0.001234, 2)).toBe('−1,23e-3');
+  });
+
+  it('wird für Felder und Zwischenablage zum Bindestrich', () => {
+    expect(toInputText('−110,0 dBm')).toBe('-110,0 dBm');
+    expect(formatPrecisionNumber(-30)).toBe('-30');
+    expect(parseLocaleNumber(formatFixed(-1234.5, 1))).toBe(-1234.5);
   });
 });
 
@@ -247,7 +273,7 @@ describe('formatDistanceWithUnit', () => {
 describe('formatPowerDbm', () => {
   it('should format dBm values', () => {
     expect(formatPowerDbm(20)).toBe('20,0 dBm');
-    expect(formatPowerDbm(-80)).toBe('-80,0 dBm');
+    expect(formatPowerDbm(-80)).toBe('−80,0 dBm');
   });
 
   it('should return fallback for invalid values', () => {
@@ -262,7 +288,7 @@ describe('formatPowerDb', () => {
 
   it('should show sign when requested', () => {
     expect(formatPowerDb(3, 1, true)).toBe('+3,0 dB');
-    expect(formatPowerDb(-3, 1, true)).toBe('-3,0 dB');
+    expect(formatPowerDb(-3, 1, true)).toBe('−3,0 dB');
   });
 });
 
@@ -310,11 +336,11 @@ describe('formatAttenuationTotal', () => {
 
 describe('formatPercentage', () => {
   it('should format percentage', () => {
-    expect(formatPercentage(75)).toBe('75,0%');
+    expect(formatPercentage(75)).toBe('75,0\u00a0%');
   });
 
   it('should handle decimal input', () => {
-    expect(formatPercentage(0.75, 1, true)).toBe('75,0%');
+    expect(formatPercentage(0.75, 1, true)).toBe('75,0\u00a0%');
   });
 });
 
@@ -347,10 +373,15 @@ describe('formatPressure', () => {
 // ============================================================================
 
 describe('formatPrecisionNumber', () => {
-  it('bleibt bewusst maschinenlesbar mit Punkt (Feldwert von `input type=number`)', () => {
-    // Einzige Ausnahme vom deutschen Zahlenformat, siehe formatting.ts:
-    // ein `type="number"`-Feld leert sich bei einem Komma.
-    expect(formatPrecisionNumber(220.352)).toBe('220.352');
+  it('schreibt Feldtext mit Dezimalkomma, ohne Tausenderpunkt und mit tippbarem Minus', () => {
+    expect(formatPrecisionNumber(220.352)).toBe('220,352');
+    expect(formatPrecisionNumber(-12345.5)).toBe('-12345,5');
+  });
+
+  it('bleibt mit parseLocaleNumber lesbar', () => {
+    for (const value of [2.9979246, -90.5, 1.234e-7, 3e10]) {
+      expect(parseLocaleNumber(formatPrecisionNumber(value, 8, 1e9, 6))).toBeCloseTo(value, 6);
+    }
   });
 
   it('should return empty string for null', () => {
@@ -379,7 +410,7 @@ describe('formatPrecisionNumber', () => {
 
   it('should format normal values with precision', () => {
     const result = formatPrecisionNumber(123.456, 6);
-    expect(result).toBe('123.456');
+    expect(result).toBe('123,456');
   });
 
   it('should strip trailing zeros', () => {
@@ -393,8 +424,8 @@ describe('formatPrecisionNumber', () => {
     expect(formatPrecisionNumber(1e7, 8, 1e9, 6)).toBe('10000000');
     expect(formatPrecisionNumber(12e6, 8, 1e9, 6)).toBe('12000000');
     expect(formatPrecisionNumber(100000.5)).toBe('100001');
-    expect(formatPrecisionNumber(2.5)).toBe('2.5');
-    expect(formatPrecisionNumber(0.0001, 6, 1e6, 4)).toBe('1.0000e-4');
+    expect(formatPrecisionNumber(2.5)).toBe('2,5');
+    expect(formatPrecisionNumber(0.0001, 6, 1e6, 4)).toBe('1,0000e-4');
   });
 
   it('should use exponential for very small values', () => {
@@ -409,7 +440,7 @@ describe('formatPrecisionNumber', () => {
 
   it('should respect custom precision', () => {
     const result = formatPrecisionNumber(3.14159, 4);
-    expect(result).toBe('3.142');
+    expect(result).toBe('3,142');
   });
 
   it('should respect custom expThreshold', () => {
@@ -470,6 +501,22 @@ describe('formatDataRate', () => {
     expect(formatDataRate(Number.NaN)).toBe('\u2014');
     expect(formatDataRate(Infinity)).toBe('\u2014');
     expect(formatDataRate(-1)).toBe('\u2014');
+  });
+});
+
+describe('formatPowerWatts bei Empfangspegeln', () => {
+  it('wählt für kleine Leistungen eine Einheit, in der die Zahl nicht null wird', () => {
+    expect(formatPowerWatts(5e-6)).toBe('5,00 μW');
+    expect(formatPowerWatts(1.5e-9)).toBe('1,50 nW');
+    expect(formatPowerWatts(1e-12, 3)).toBe('1,000 pW'); // −90 dBm
+    expect(formatPowerWatts(2e-14, 1)).toBe('20,0 fW');
+    expect(formatPowerWatts(1e-17)).toBe('10,00 aW'); // −140 dBm
+    expect(formatPowerWatts(3e-26)).toBe(`${formatExponential(3e-26)} W`); // −225 dBm
+  });
+
+  it('behält null und ungültige Werte', () => {
+    expect(formatPowerWatts(0)).toBe('0 W');
+    expect(formatPowerWatts(-1)).toBe('—');
   });
 });
 

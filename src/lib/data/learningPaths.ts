@@ -3,7 +3,7 @@
  *
  * Ein Lernpfad ist kein neuer Inhalt, sondern eine Leseempfehlung: Er
  * verkettet bestehende Seiten aus `NAV_TREE` zu einer didaktischen Folge
- * („Kapitel → Lernziel → Artikel", Bericht 01 §2). Jeder Schritt nennt sein
+ * („Kapitel → Lernziel → Artikel“, Bericht 01 §2). Jeder Schritt nennt sein
  * Lernziel; optionale Schritte vertiefen, ohne den Faden zu unterbrechen.
  *
  * Konventionen:
@@ -203,7 +203,7 @@ export const LEARNING_PATHS: LearningPath[] = [
       },
       {
         href: '/wissen/funktechnik/bos/',
-        title: 'Behördenfunk',
+        title: 'BOS-Funk',
         goal: 'Den Übergang vom analogen BOS-Funk zum Digitalfunk nachvollziehen.',
         optional: true
       }
@@ -280,7 +280,7 @@ export function learningPathHref(id: string): string {
 /**
  * Die Detailseiten sind eine `[slug]`-Route und stehen deshalb nicht im
  * NAV_TREE. Ohne diesen Resolver zeigte die Brotkrümelnavigation dort den
- * humanisierten Slug („Spektrum Zur Funkverbindung") statt des Pfadtitels.
+ * humanisierten Slug („Spektrum Zur Funkverbindung“) statt des Pfadtitels.
  */
 registerDynamicSegmentLabels(LEARNING_PATHS_HREF, (segment) => findLearningPath(segment)?.title);
 

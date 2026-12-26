@@ -3,7 +3,6 @@
    * Trefferliste der Suchseite: erst der Frequenz-Modus (Aktionen und passende
    * Bänder), dann die Ergebnisgruppen als Listen mit eigener Überschrift.
    */
-  import Icon from '$lib/components/ui/Icon.svelte';
   import { formatFrequency } from '$lib/utils/formatting';
   import { slugify } from '$lib/utils/slug';
   import type { FrequencyResult, SearchPageGroup } from './searchPage';
@@ -63,10 +62,7 @@
       {#each group.entries as entry (entry.id)}
         <li>
           <a class="hit" href={entry.href}>
-            <span class="hit__label">
-              {entry.title}
-              <Icon name="chevron-right" size={16} />
-            </span>
+            <span class="hit__label">{entry.title}</span>
             {#if entry.subtitle}<span class="hit__sub">{entry.subtitle}</span>{/if}
           </a>
         </li>
@@ -81,35 +77,32 @@
   }
 
   .group__title {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin: 0 0 0.5rem;
-    font-size: var(--font-size-lg);
+    margin: 0;
+    padding: 0.625rem 0 0.375rem;
+    border-top: 1px solid var(--color-line-head);
+    font-size: 1rem;
     font-weight: var(--font-weight-semibold);
+    line-height: 1.375rem;
     color: var(--color-ink);
   }
 
   .group__subtitle {
-    margin: 1rem 0 0.5rem;
+    margin: 1rem 0 0.375rem;
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
     color: var(--color-ink-muted);
   }
 
   .group__count {
-    padding: 0.0625rem 0.5rem;
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
+    margin-left: 0.25rem;
+    font-weight: var(--font-weight-normal);
     color: var(--color-ink-subtle);
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-full);
   }
 
   .group__list {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(18rem, 1fr));
-    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr));
+    column-gap: 1.5rem;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -118,33 +111,27 @@
   .hit {
     display: block;
     height: 100%;
-    padding: 0.625rem 0.75rem;
+    padding: 0.5rem 0;
+    border-top: 1px solid var(--color-line-subtle);
     text-decoration: none;
-    background-color: var(--color-surface);
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-control);
-  }
-
-  .hit:hover {
-    border-color: var(--color-brand);
-    background-color: var(--color-hover);
   }
 
   .hit__label {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
-    font-size: var(--font-size-sm);
-    font-weight: var(--font-weight-medium);
+    display: block;
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.375rem;
     color: var(--color-ink);
+  }
+
+  .hit:hover .hit__label {
+    color: var(--color-brand);
+    text-decoration: underline;
   }
 
   .hit__sub {
     display: block;
-    margin-top: 0.125rem;
-    font-size: var(--font-size-xs);
-    line-height: var(--line-height-normal);
-    color: var(--color-ink-subtle);
+    font-size: var(--font-size-sm);
+    line-height: 1.25rem;
+    color: var(--color-ink-muted);
   }
 </style>

@@ -14,6 +14,7 @@
  */
 
 import applicationData from './applications.json';
+import { convertToWatt, dbmToWatt } from '$lib/utils/conversions';
 
 /**
  * Application category classification
@@ -33,6 +34,47 @@ export type ApplicationCategory =
   | 'aviation'; // Flugfunk
 
 /**
+ * Messort einer Leistungsangabe: von der Antenne abgestrahlt, am Ausgang des
+ * Senders oder aus dem Netz aufgenommen. Werte mit verschiedenem Messort sind
+ * nicht vergleichbar; zwischen Sender und Abstrahlung liegt der Antennengewinn.
+ */
+export type PowerStage = 'radiated' | 'transmitter' | 'input';
+
+/**
+ * Bezugsantenne einer abgestrahlten Leistung: Kugelstrahler (EIRP),
+ * Halbwellendipol (ERP) oder kurze Vertikalantenne (EMRP, Lang- und Mittelwelle).
+ * Quelle: ITU-R BS.561-2.
+ */
+export type PowerReference = 'EIRP' | 'ERP' | 'EMRP';
+
+/** Leistungsangabe einer Funkanwendung */
+export interface ApplicationPowerValue {
+  value: number;
+  unit: 'mW' | 'W' | 'kW' | 'MW' | 'dBm';
+  /** Messort */
+  stage: PowerStage;
+  /** Bezugsantenne, nur bei `stage: 'radiated'` */
+  reference?: PowerReference;
+  /** Hüllkurvenspitze (PEP) oder Pulsspitze; fehlt bei mittlerer Leistung */
+  measure?: 'PEP' | 'peak';
+  context: string;
+}
+
+/** Übliche und höchste Leistung einer Funkanwendung */
+export interface ApplicationPower {
+  typical?: ApplicationPowerValue;
+  max?: ApplicationPowerValue;
+  notes?: string;
+}
+
+/** Anzeigenamen der Messorte */
+export const POWER_STAGE_LABELS: Record<PowerStage, string> = {
+  radiated: 'abgestrahlt',
+  transmitter: 'am Sender',
+  input: 'aufgenommen'
+};
+
+/**
  * RF Application interface
  */
 export interface RFApplication {
@@ -47,6 +89,13 @@ export interface RFApplication {
   region?: 'worldwide' | 'europe' | 'usa' | 'asia';
   standard?: string;
   notes?: string;
+  power?: ApplicationPower;
+  /** Arbeitet im Nahfeld; eine abgestrahlte Leistung ist keine geeignete Größe */
+  nearField?: boolean;
+  /** Gelesene Primärquelle der Frequenz- oder Leistungsangabe */
+  quelle?: string;
+  /** Grund, warum die Angabe noch nicht belegt ist („Wert wird geprüft“) */
+  pruefung?: string;
 }
 
 // ============================================================================
@@ -116,6 +165,22 @@ export const CATEGORY_NAMES: Record<ApplicationCategory, { name: string; nameDE:
 // ============================================================================
 // Helper functions
 // ============================================================================
+
+/** `units.ts` führt kein Megawatt; `mw` steht dort für Milliwatt. */
+const MEGAWATT_IN_KILOWATT = 1000;
+
+/**
+ * Leistungsangabe in Watt. Messort und Bezug bleiben unverändert; die Werte
+ * werden nicht zwischen EIRP, ERP und EMRP umgerechnet.
+ */
+export function applicationPowerWatt({
+  value,
+  unit
+}: Pick<ApplicationPowerValue, 'value' | 'unit'>): number {
+  if (unit === 'dBm') return dbmToWatt(value);
+  if (unit === 'MW') return convertToWatt(value * MEGAWATT_IN_KILOWATT, 'kw');
+  return convertToWatt(value, unit.toLowerCase());
+}
 
 /**
  * Find all applications that contain the given frequency

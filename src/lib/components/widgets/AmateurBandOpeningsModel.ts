@@ -8,32 +8,35 @@
  *
  * **Nichts davon wird hier neu gerechnet.** Der Tagesgang der Ionosphäre und
  * die MUF kommen aus `IonosphereDayNightModel.ts` (`mufMHz`,
- * `absorptionIndex`, `illumination`), das seinerseits
+ * `illumination`), das seinerseits
  * `calculateCriticalFrequency` und `estimateMUF` aus `$lib/data/propagation`
  * nutzt (Sekantengesetz im sphärischen Spiegelmodell). Die Bandgrenzen stammen
  * aus `$lib/data/amateurBands`.
  *
- * Kontrollwerte: foF2 = 9 MHz um 12 Uhr; MUF über 2000 km = 25,3 MHz
- * (Faktor 2,816), über 3000 km = 29,5 MHz (Faktor 3,28).
+ * Kontrollwerte: foF2 = 6,9 MHz um 12 Uhr; MUF über 2000 km = 19,5 MHz
+ * (Faktor 2,816), über 3000 km = 22,7 MHz (Faktor 3,28).
  *
- * **Annahme (nicht aus einer Quelle abgeleitet):** Die LUF wird als
- * geradliniger Übergang zwischen einem Nacht- und einem Tageswert
- * angesetzt, gesteuert vom selben Absorptionsmaß wie die D-Schicht im
- * Ionosphären-Widget. Die echte LUF hängt zusätzlich von Sendeleistung,
- * Antennen, Störpegel und Sonnenaktivität ab und hat keine feste Beziehung zur
- * MUF. Alle Zahlen sind Richtwerte mittlerer Breiten bei mittlerer
- * Sonnenaktivität.
+ * Die LUF folgt aus ITU-R P.533 (`$lib/utils/lowestUsableFrequency`). Die
+ * echte LUF hängt zusätzlich von Sendeleistung, Antennen und Störpegel ab. Alle
+ * Zahlen sind Jahresmittel für Süddeutschland bei F10,7 = 100.
  *
  * Quellen:
  * - Davies, K.: *Ionospheric Radio*, §6 (MUF, LUF, Absorption)
  * - ITU-R P.1239 — Referenzwerte der Ionosphäre im Tagesgang
  * - ITU-R P.373 — Definition von MUF und LUF
+ * - ITU-R P.533-14, 5.3.2 — Berechnung der LUF
  * - AFuV Anlage 1 und IARU-R1-Bandplan für die Bandgrenzen
  */
 
 import { AMATEUR_BANDS, type AmateurBand } from '$lib/data/amateurBands';
-import { clamp, safeDivide } from '$lib/utils/handlers';
-import { absorptionIndex, mufMHz } from './IonosphereDayNightModel';
+import { REFERENCE_SOLAR_FLUX } from '$lib/utils/criticalFrequencyF2';
+import { safeDivide } from '$lib/utils/handlers';
+import {
+  lowestUsableFrequencyMHz,
+  NOON_COS_ZENITH,
+  sunspotNumberFromFlux
+} from '$lib/utils/lowestUsableFrequency';
+import { illumination, mufMHz } from './IonosphereDayNightModel';
 
 /** Reglergrenzen des Widgets. */
 export const BAND_OPENING_LIMITS = {
@@ -48,12 +51,8 @@ export const BAND_OPENING_LIMITS = {
  */
 export const OWF_FACTOR = 0.85;
 
-/**
- * Schranken der geschätzten LUF in MHz — **Annahme**, siehe Modulkopf.
- * Nachts ist die D-Schicht weg, am Mittag schluckt sie alles darunter.
- */
-export const LUF_NIGHT_MHZ = 1.8;
-export const LUF_DAY_MHZ = 5;
+/** Sonnenfleckenzahl R12 zum Bezugswert F10,7 = 100, rund 47. */
+const REFERENCE_SUNSPOT_NUMBER = sunspotNumberFromFlux(REFERENCE_SOLAR_FLUX);
 
 /** Kennungen der acht klassischen Kurzwellenbänder, von unten nach oben. */
 export const OPENING_BAND_IDS = [
@@ -78,13 +77,15 @@ export function bandCenterMHz(band: AmateurBand): number {
 }
 
 /**
- * Geschätzte niedrigste nutzbare Frequenz in MHz.
- * Annahme: geradliniger Übergang zwischen Nacht- und Tageswert, gesteuert vom
- * Absorptionsmaß der D-Schicht.
+ * Niedrigste nutzbare Frequenz in MHz nach ITU-R P.533. Der Sonnenstand folgt
+ * dem Tagesgang der Ionosphäre: zur Tagundnachtgleiche ist cos χ = cos φ · cos η.
  */
-export function lufMHz(hourOfDay: number): number {
-  const t = clamp(absorptionIndex(hourOfDay), 0, 1);
-  return LUF_NIGHT_MHZ + (LUF_DAY_MHZ - LUF_NIGHT_MHZ) * t;
+export function lufMHz(hourOfDay: number, distanceKm: number): number {
+  return lowestUsableFrequencyMHz({
+    distanceKm,
+    cosZenith: NOON_COS_ZENITH * illumination(hourOfDay),
+    sunspotNumber: REFERENCE_SUNSPOT_NUMBER
+  });
 }
 
 /** Günstigste Arbeitsfrequenz (FOT) in MHz: 85 % der MUF. */
@@ -112,7 +113,7 @@ export function frequencyStatus(
   distanceKm: number
 ): BandStatus {
   if (frequencyMHz > mufMHz(hourOfDay, distanceKm)) return 'geschlossen';
-  if (frequencyMHz < lufMHz(hourOfDay)) return 'gedaempft';
+  if (frequencyMHz < lufMHz(hourOfDay, distanceKm)) return 'gedaempft';
   return 'offen';
 }
 
@@ -167,7 +168,7 @@ export function dayCurve(distanceKm: number, samples: number = 145): DayCurvePoi
       hourOfDay,
       mufMHz: mufMHz(hourOfDay, distanceKm),
       owfMHz: owfMHz(hourOfDay, distanceKm),
-      lufMHz: lufMHz(hourOfDay)
+      lufMHz: lufMHz(hourOfDay, distanceKm)
     };
   });
 }

@@ -23,11 +23,9 @@ import {
   ANTENNA_PRESETS,
   DIAMETER_MAX_M,
   DIAMETER_MIN_M,
-  DISH_MAX_DRAWN_HALF_ANGLE_DEG,
-  DISH_MIN_DRAWN_HALF_ANGLE_DEG,
   EFFICIENCY_MAX,
   EFFICIENCY_MIN,
-  drawnHalfAngleDeg
+  gainPattern
 } from '$lib/components/calculators/antennaGain.svelte';
 
 const LAMBDA_10GHZ = wavelengthM(10e9);
@@ -82,7 +80,7 @@ describe('Öffnungswinkel, Wirkfläche und Fernfeld', () => {
     expect(effectiveApertureM2(gain, LAMBDA_10GHZ)).toBeCloseTo(geometrisch, 4);
   });
 
-  it('beginnt das Fernfeld bei 2·D²/λ', () => {
+  it('beginnt das Fernfeld großer Spiegel bei 2·D²/λ', () => {
     expect(farFieldDistanceM(1, LAMBDA_10GHZ)).toBeCloseTo(66.71, 2);
     expect(farFieldDistanceM(0, LAMBDA_10GHZ)).toBe(0);
   });
@@ -107,7 +105,7 @@ describe('Umkehrung und Bezugsgrößen', () => {
   });
 });
 
-describe('Bereiche und Zeichenmaße', () => {
+describe('Bereiche und Richtdiagramm', () => {
   it('hält die Standardwerte in ihren Grenzen', () => {
     expect(ANTENNA_GAIN_PARAMS.d.default).toBeGreaterThanOrEqual(DIAMETER_MIN_M);
     expect(ANTENNA_GAIN_PARAMS.d.default).toBeLessThanOrEqual(DIAMETER_MAX_M);
@@ -130,16 +128,22 @@ describe('Bereiche und Zeichenmaße', () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it('zeichnet sehr schmale Keulen überhöht, breite maßstäblich', () => {
-    const schmal = drawnHalfAngleDeg(0.05);
-    expect(schmal.deg).toBe(DISH_MIN_DRAWN_HALF_ANGLE_DEG);
-    expect(schmal.exaggerated).toBe(true);
+  it('zeichnet schmale Keulen über denselben Anteil der Fläche wie breite', () => {
+    const schmal = gainPattern(60, 0.05);
+    const breit = gainPattern(30, 10);
+    expect(schmal.halfSpanDeg / 0.05).toBeCloseTo(breit.halfSpanDeg / 10, 9);
+    // Vor dem Spiegel ist bei 90° Schluss, auch wenn die Näherung mehr ergibt.
+    expect(gainPattern(5, 40).halfSpanDeg).toBe(90);
+    expect(gainPattern(-10, 4000).halfSpanDeg).toBe(90);
+  });
 
-    const passend = drawnHalfAngleDeg(10);
-    expect(passend.deg).toBe(10);
-    expect(passend.exaggerated).toBe(false);
-
-    expect(drawnHalfAngleDeg(90).deg).toBe(DISH_MAX_DRAWN_HALF_ANGLE_DEG);
-    expect(drawnHalfAngleDeg(0).exaggerated).toBe(true);
+  it('erreicht in der Hauptrichtung den Gewinn und an der Halbwertsbreite 3 dB weniger', () => {
+    const { points, halfSpanDeg } = gainPattern(34.6, 3.2);
+    const at = (deg: number) =>
+      points.reduce((best, p) => (Math.abs(p.deg - deg) < Math.abs(best.deg - deg) ? p : best));
+    expect(at(0).gainDbi).toBeCloseTo(34.6, 9);
+    expect(at(1.6).gainDbi).toBeCloseTo(31.6, 1);
+    expect(Math.max(...points.map((p) => p.gainDbi))).toBeCloseTo(34.6, 9);
+    expect(points[0].deg).toBeCloseTo(-halfSpanDeg, 9);
   });
 });

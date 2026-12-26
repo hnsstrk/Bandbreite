@@ -44,8 +44,8 @@ export const DISTANCE: Explanation = {
   short: 'Entfernung zwischen Sender und Empfänger. Quadratischer Einfluss auf Signalstärke.',
   detailed: `
     <p>Die Signalstärke nimmt mit dem Quadrat der Entfernung ab (inverse square law).</p>
-    <p><strong>Verdopplung der Distanz:</strong> -6 dB Signalstärke</p>
-    <p><strong>10-fache Distanz:</strong> -20 dB Signalstärke</p>
+    <p><strong>Verdopplung der Distanz:</strong> −6 dB Signalstärke</p>
+    <p><strong>10-fache Distanz:</strong> −20 dB Signalstärke</p>
   `
 };
 
@@ -125,15 +125,15 @@ export const RX_SENSITIVITY: Explanation = {
   short:
     'Minimale Signalstärke für zuverlässige Dekodierung. Abhängig von Modulation und Datenrate.',
   detailed: `
-    <p><strong>Einheit:</strong> dBm (typisch negativ, z.B. -90 dBm)</p>
+    <p><strong>Einheit:</strong> dBm (typisch negativ, z.B. −90 dBm)</p>
     <p><strong>Einflussfaktoren:</strong></p>
     <p>- Bandbreite (höhere BW = schlechtere Sensitivity)<br/>
     - Modulation (BPSK besser als 64-QAM)<br/>
     - Fehlerkorrektur (mehr FEC = besser)</p>
     <p><strong>Typische Werte:</strong></p>
-    <p>- WLAN 802.11n: -75 bis -90 dBm<br/>
-    - LoRa SF12: bis -137 dBm<br/>
-    - Bluetooth: -70 bis -90 dBm</p>
+    <p>- WLAN 802.11n: −75 bis −90 dBm<br/>
+    - LoRa SF12: bis −137 dBm<br/>
+    - Bluetooth: −70 bis −90 dBm</p>
   `
 };
 
@@ -310,11 +310,11 @@ export const EM_SPECTRUM: Explanation = {
   detailed: `
     <p><strong>Bereiche (aufsteigend nach Frequenz):</strong></p>
     <p>- Radiowellen: < 300 GHz<br/>
-    - Infrarot: 300 GHz - 400 THz<br/>
-    - Sichtbares Licht: 400-800 THz<br/>
-    - Ultraviolett: 800 THz - 30 PHz<br/>
-    - Röntgen: 30 PHz - 30 EHz<br/>
-    - Gamma: > 30 EHz</p>
+    - Infrarot: 300 GHz - 384 THz<br/>
+    - Sichtbares Licht: 384-789 THz<br/>
+    - Ultraviolett: 789 THz - 30 PHz<br/>
+    - Röntgen: 30 PHz - 300 EHz<br/>
+    - Gamma: > 300 EHz</p>
     <p>Funktechnik nutzt den Radiobereich (kHz bis THz).</p>
   `
 };

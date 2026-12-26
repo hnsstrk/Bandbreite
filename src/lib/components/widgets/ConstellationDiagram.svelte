@@ -1,246 +1,200 @@
 <script lang="ts">
   /**
-   * Konstellationsdiagramm mit Rausch-Regler.
-   *
-   * Die idealen Symbolpunkte tragen ihr Gray-codiertes Bitmuster; der
-   * Regler „Störabstand" streut Empfangspunkte darum. Der Zufall ist
-   * deterministisch (Startwert `seed`), damit dasselbe Bild reproduzierbar
-   * ist und die Rechnung getestet werden kann.
+   * I/Q-Ebene des Modulationslabors: Symbole mit Bits, Entscheidungsgrenzen und
+   * empfangene Punkte; bei AM, FM, PM und FSK die Bahn des Zeigers. Der orange
+   * Zeiger gehört zum Zeitpunkt im Zeitverlauf.
    */
-  import { untrack } from 'svelte';
-  import ChartFrame from '$lib/components/charts/ChartFrame.svelte';
-  import Button from '$lib/components/ui/Button.svelte';
-  import Slider from '$lib/components/ui/Slider.svelte';
-  import Badge from '$lib/components/ui/Badge.svelte';
-  import { formatNumber } from '$lib/utils/formatting';
+  import { scaleLinear } from 'd3-scale';
+  import { Axis, INITIAL_WIDTH, Plot, measureText, plotFrame } from '$lib/components/plot';
+  import { formatFixed, formatLocaleNumber } from '$lib/utils/formatting';
   import {
-    SCHEME_STATES,
-    constellationPoints,
-    idealSpectralEfficiency,
+    TWO_PI,
+    amEnvelope,
     noiseSigmaFromSnrDb,
     noisyConstellation,
-    requiredEbN0Db,
-    requiredSnrDb,
-    schemeBitsPerSymbol,
-    type ConstellationScheme
+    type WaveformParams
   } from '$lib/utils/modulationMath';
+  import {
+    basebandAt,
+    closestPair,
+    decisionBoundaries,
+    isDigital,
+    isWrong,
+    symbolBits,
+    symbolPoints,
+    type IqPoint,
+    type LabKind
+  } from './ModulationLabModel';
+  import Arrow from './Arrow.svelte';
+  import SceneLabel from './SceneLabel.svelte';
+  import { linePath, type Point } from './shapes';
 
   interface Props {
-    /** Anfangs gewähltes Verfahren */
-    initialScheme?: ConstellationScheme;
-    /** Startwert des Pseudozufalls */
-    seed?: number;
+    kind: LabKind;
+    params: WaveformParams;
+    snrDb: number;
+    seed: number;
+    timeS: number;
+    /** Rauschen zum Zeitpunkt t */
+    noise: (timeS: number) => IqPoint;
   }
 
-  let { initialScheme = 'qpsk', seed = 20260908 }: Props = $props();
+  let { kind, params, snrDb, seed, timeS, noise }: Props = $props();
 
-  const SCHEMES: { id: ConstellationScheme; label: string }[] = [
-    { id: 'bpsk', label: 'BPSK' },
-    { id: 'qpsk', label: 'QPSK' },
-    { id: 'psk8', label: '8-PSK' },
-    { id: 'qam16', label: '16-QAM' },
-    { id: 'qam64', label: '64-QAM' }
-  ];
-
-  const SNR_MIN_DB = 0;
-  const SNR_MAX_DB = 40;
-  /** Empfangspunkte je Symbol. */
+  /** Empfangspunkte je Symbol */
   const SAMPLES_PER_SYMBOL = 24;
-  /** Größte dargestellte Amplitude in Vielfachen der mittleren Symbolleistung. */
-  const AXIS_LIMIT = 2.2;
-  const VIEW_SIZE = 420;
-  const PADDING = 34;
-  /** Ab dieser Zustandszahl werden die Bitmuster nicht mehr beschriftet. */
-  const LABEL_LIMIT_STATES = 16;
+  /** Punkte einer Zeigerbahn */
+  const TRACK_SAMPLES = 160;
+  const LIMIT = 1.6;
+  const WIDE_LIMIT = 2.2;
+  /** Platz neben dem Scheitel der AM, bei Rauschen eine Streuung σ mehr */
+  const AM_MARGIN = 0.1;
+  /** Ab dieser Streuung braucht die Wolke den weiten Ausschnitt. */
+  const WIDE_SIGMA = 0.25;
+  const MAX_SIZE = 360;
+  const AXIS_ROOM = 30;
+  /** Halbe Größe eines Kreuzes in px */
+  const CROSS = 3;
+  const TICKS = [-2, -1, 0, 1, 2];
 
-  let scheme = $state<ConstellationScheme>(untrack(() => initialScheme));
-  let snrDb = $state(20);
-  let noiseSeed = $state(untrack(() => seed));
-
-  const points = $derived(constellationPoints(scheme));
-  const samples = $derived(noisyConstellation(points, snrDb, noiseSeed, SAMPLES_PER_SYMBOL));
-  const bits = $derived(schemeBitsPerSymbol(scheme));
-  const sigma = $derived(noiseSigmaFromSnrDb(snrDb));
-  /** Erforderliches E_s/N₀ bzw. E_b/N₀ für die Bezugs-Bitfehlerrate 10⁻⁶. */
-  const needed = $derived(requiredSnrDb(scheme));
-  const neededEbN0 = $derived(requiredEbN0Db(scheme));
-  const tight = $derived(snrDb < needed);
-  const showLabels = $derived(SCHEME_STATES[scheme] <= LABEL_LIMIT_STATES);
-
-  const plotSize = VIEW_SIZE - 2 * PADDING;
-
-  function toX(value: number): number {
-    return PADDING + ((value + AXIS_LIMIT) / (2 * AXIS_LIMIT)) * plotSize;
-  }
-
-  function toY(value: number): number {
-    return PADDING + ((AXIS_LIMIT - value) / (2 * AXIS_LIMIT)) * plotSize;
-  }
-
-  const description = $derived(
-    `Konstellationsdiagramm ${SCHEMES.find((entry) => entry.id === scheme)?.label} mit ` +
-      `${SCHEME_STATES[scheme]} Symbolzuständen bei ${formatNumber(snrDb, 1)} dB Störabstand E_s/N_0; ` +
-      `für eine Bitfehlerrate von 10^-6 sind ${formatNumber(needed, 1)} dB nötig.`
+  const uid = $props.id();
+  let width = $state(INITIAL_WIDTH / 3);
+  const size = $derived(Math.min(width, MAX_SIZE));
+  const margin = $derived((width - size) / 2);
+  const frame = $derived(
+    plotFrame(width, { height: size + 26, top: 28, left: margin + AXIS_ROOM, right: margin + 2, bottom: 32 })
   );
+  const limit = $derived.by(() => {
+    if (kind === 'am') {
+      return Math.max(LIMIT, amEnvelope(params.amDepth, 1) + AM_MARGIN + noiseSigmaFromSnrDb(snrDb));
+    }
+    return noiseSigmaFromSnrDb(snrDb) > WIDE_SIGMA ? WIDE_LIMIT : LIMIT;
+  });
+  const x = $derived(scaleLinear([-limit, limit], [frame.left, frame.right]));
+  const y = $derived(scaleLinear([-limit, limit], [frame.bottom, frame.top]));
+  const place = (point: IqPoint): Point => [x(point.i), y(point.q)];
+  const inside = (point: IqPoint) => Math.abs(point.i) <= limit && Math.abs(point.q) <= limit;
+  /** Ein Unterpfad der Länge null je Punkt: Runde Linienenden machen ihn sichtbar. */
+  const dots = (list: IqPoint[]) => list.map((p) => `M${x(p.i).toFixed(1)} ${y(p.q).toFixed(1)}h0`).join('');
+
+  const points = $derived(symbolPoints(kind));
+  const samples = $derived(noisyConstellation(points, snrDb, seed, SAMPLES_PER_SYMBOL).filter(inside));
+  const crosses = $derived(
+    samples
+      .filter((sample) => isWrong(points, sample))
+      .map((sample) => {
+        const [px, py] = place(sample);
+        const start = `M${(px - CROSS).toFixed(1)} ${(py - CROSS).toFixed(1)}`;
+        return `${start}l${2 * CROSS} ${2 * CROSS}m0 ${-2 * CROSS}l${-2 * CROSS} ${2 * CROSS}`;
+      })
+      .join('')
+  );
+
+  /** Bahn über eine Periode der Nachricht; FSK dreht volle Kreise. */
+  const track = $derived.by((): IqPoint[] => {
+    if (points.length > 0) return [];
+    return Array.from({ length: TRACK_SAMPLES + 1 }, (_, k) => {
+      const share = k / TRACK_SAMPLES;
+      if (kind === 'fsk') return { i: Math.cos(TWO_PI * share), q: Math.sin(TWO_PI * share) };
+      return basebandAt(kind, share / params.messageHz, params);
+    });
+  });
+  const cloud = $derived(
+    points.length > 0
+      ? samples.filter((sample) => !isWrong(points, sample))
+      : noisyConstellation(
+          track.map((point, index) => ({ ...point, index, bits: '' })),
+          snrDb,
+          seed,
+          1
+        ).filter(inside)
+  );
+
+  const pointer = $derived.by(() => {
+    const clean = basebandAt(kind, timeS, params);
+    const disturbance = noise(timeS);
+    return { i: clean.i + disturbance.i, q: clean.q + disturbance.q };
+  });
+  const currentBits = $derived(isDigital(kind) ? symbolBits(kind, Math.floor(timeS * params.messageHz)) : '');
+
+  const pair = $derived(closestPair(points));
+  /** Alle Bits nur, wenn sie zwischen die Punkte passen; sonst allein das gewählte Symbol. */
+  const showBits = $derived(pair !== null && x(pair.distance) - x(0) > measureText(points[0].bits, 12, 600) + 8);
 </script>
 
-<div class="widget">
-  <div class="schemes" role="group" aria-label="Modulationsverfahren wählen">
-    {#each SCHEMES as entry (entry.id)}
-      <Button
-        size="sm"
-        variant={scheme === entry.id ? 'primary' : 'secondary'}
-        pressed={scheme === entry.id}
-        onclick={() => (scheme = entry.id)}
-      >
-        {entry.label}
-      </Button>
-    {/each}
-  </div>
-
-  <div class="controls">
-    <Slider
-      label="Störabstand E_s/N₀"
-      bind:value={snrDb}
-      min={SNR_MIN_DB}
-      max={SNR_MAX_DB}
-      step={0.5}
-      format={(value) => `${formatNumber(value, 1)} dB`}
-      unitSymbol="Dezibel"
-    />
-    <Button size="sm" variant="ghost" icon="reset" onclick={() => (noiseSeed += 1)}>Neues Rauschmuster</Button>
-  </div>
-
-  <div class="readout">
-    <Badge tone="brand" srPrefix="Bit je Symbol">{bits} Bit/Symbol</Badge>
-    <Badge tone="info" srPrefix="Symbolzustände">M = {SCHEME_STATES[scheme]}</Badge>
-    <Badge tone="neutral" srPrefix="Ideale spektrale Effizienz">
-      {idealSpectralEfficiency(scheme)} Bit/s/Hz
-    </Badge>
-    <Badge tone={tight ? 'warning' : 'success'} srPrefix="Bewertung">
-      {tight ? 'zu wenig Reserve' : 'ausreichend'} — erforderliches E_s/N₀ für BER 10⁻⁶:
-      {formatNumber(needed, 1)} dB
-    </Badge>
-  </div>
-
-  <ChartFrame
-    {description}
-    minWidth={320}
-    footnote="Rauschmodell: additives weißes Gaußsches Rauschen, mittlere Symbolleistung auf 1 normiert; daraus folgt die Streuung je Komponente σ = √(1/(2·E_s/N₀)). Die erforderlichen Störabstände gelten für eine Bitfehlerrate von 10⁻⁶ bei Gray-Codierung (Proakis/Salehi, Digital Communications, 5. Aufl., Gl. 4.3-13 und 4.3-30; Sklar, 2. Aufl., Tab. 4.1)."
+<Plot {frame} bind:width>
+  <text x={margin} y="16" class="title"
+    >I/Q-Ebene: {points.length > 0 ? 'Symbole und Empfang' : 'Bahn des Zeigers'}</text
   >
-    <svg viewBox="0 0 {VIEW_SIZE} {VIEW_SIZE}" class="plot" aria-hidden="true">
-      <line x1={PADDING} y1={toY(0)} x2={VIEW_SIZE - PADDING} y2={toY(0)} class="axis" />
-      <line x1={toX(0)} y1={PADDING} x2={toX(0)} y2={VIEW_SIZE - PADDING} class="axis" />
-      <text x={VIEW_SIZE - PADDING} y={toY(0) - 8} class="axis-label" text-anchor="end">I</text>
-      <text x={toX(0) + 8} y={PADDING + 4} class="axis-label">Q</text>
+  <Axis scale={x} side="bottom" format={(v) => formatLocaleNumber(v)} values={TICKS} />
+  <Axis scale={y} side="left" format={(v) => formatLocaleNumber(v)} values={TICKS} />
 
-      {#each samples as sample, index (index)}
-        <circle cx={toX(sample.i)} cy={toY(sample.q)} r="2" class="sample" />
-      {/each}
+  <clipPath id="{uid}-clip">
+    <rect x={frame.left} y={frame.top} width={frame.right - frame.left} height={frame.bottom - frame.top} />
+  </clipPath>
+  <g clip-path="url(#{uid}-clip)">
+    {#each decisionBoundaries(kind, limit) as [i1, q1, i2, q2], k (k)}
+      <line x1={x(i1)} y1={y(q1)} x2={x(i2)} y2={y(q2)} class="boundary" />
+    {/each}
+    <path d={dots(cloud)} class="cloud" />
+    <path d={linePath(track.map(place))} class="track" />
+    <path d={crosses} class="wrong" />
+    {#each points as point (point.index)}
+      <circle cx={x(point.i)} cy={y(point.q)} r={showBits ? 5 : 3.5} class="ideal" />
+    {/each}
+    <Arrow from={[x(0), y(0)]} to={place(pointer)} color="var(--color-marker)" width={2} />
+  </g>
 
-      {#each points as point (point.index)}
-        <circle cx={toX(point.i)} cy={toY(point.q)} r="4.5" class="ideal" />
-        {#if showLabels}
-          <text x={toX(point.i)} y={toY(point.q) - 9} class="bits">{point.bits}</text>
-        {/if}
-      {/each}
-    </svg>
-
-    {#snippet dataTable()}
-      <table>
-        <caption>Ideale Symbolpunkte mit Gray-codiertem Bitmuster</caption>
-        <thead>
-          <tr><th scope="col">Bits</th><th scope="col">I</th><th scope="col">Q</th></tr>
-        </thead>
-        <tbody>
-          {#each points as point (point.index)}
-            <tr>
-              <th scope="row">{point.bits}</th>
-              <td>{formatNumber(point.i, 2)}</td>
-              <td>{formatNumber(point.q, 2)}</td>
-            </tr>
-          {/each}
-          <tr>
-            <th scope="row">Rauschstreuung je Komponente σ</th>
-            <td colspan="2">{formatNumber(sigma, 3)} bei {formatNumber(snrDb, 1)} dB E_s/N₀</td>
-          </tr>
-          <tr>
-            <th scope="row">Erforderliches E_s/N₀ für BER 10⁻⁶</th>
-            <td colspan="2">{formatNumber(needed, 1)} dB</td>
-          </tr>
-          <tr>
-            <th scope="row">Erforderliches E_b/N₀ für BER 10⁻⁶</th>
-            <td colspan="2">{formatNumber(neededEbN0, 1)} dB</td>
-          </tr>
-        </tbody>
-      </table>
-    {/snippet}
-  </ChartFrame>
-</div>
+  {#each points as point (point.index)}
+    {#if showBits || point.bits === currentBits}
+      <SceneLabel x={x(point.i)} y={y(point.q) - 10} anchor="middle" tone="strong">{point.bits}</SceneLabel>
+    {/if}
+  {/each}
+  <SceneLabel x={frame.left + 5} y={frame.top + 14} tone="strong">Q</SceneLabel>
+  <SceneLabel x={frame.right - 5} y={y(0) + 16} anchor="end" tone="strong">I</SceneLabel>
+  {#if kind === 'fsk'}
+    <SceneLabel x={x(0)} y={frame.bottom - 6} anchor="middle">Bit 1 dreht links, Bit 0 rechts herum</SceneLabel>
+  {:else if pair}
+    <SceneLabel x={frame.right - 4} y={frame.bottom - 6} anchor="end">
+      kleinster Abstand {formatFixed(pair.distance, 2)}
+    </SceneLabel>
+  {/if}
+</Plot>
 
 <style>
-  .widget {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
+  .title {
+    font-weight: 500;
+    fill: var(--color-ink);
   }
 
-  .schemes {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+  .boundary {
+    stroke: var(--color-ink-subtle);
+    stroke-dasharray: 6 4;
   }
 
-  .controls {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-end;
-    gap: 0.75rem;
+  .cloud {
+    fill: none;
+    stroke: var(--color-series-1);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-opacity: 0.4;
   }
 
-  .controls :global(.ui-slider) {
-    flex: 1 1 16rem;
+  .track {
+    fill: none;
+    stroke: var(--color-series-1);
+    stroke-width: 2;
   }
 
-  .readout {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .plot {
-    display: block;
-    width: 100%;
-    max-width: 28rem;
-    height: auto;
-    margin-inline: auto;
-  }
-
-  .axis {
-    stroke: var(--color-grid);
-    stroke-width: 1;
-  }
-
-  .axis-label {
-    fill: var(--color-ink-subtle);
-    font-size: var(--text-2xs);
-  }
-
-  .sample {
-    fill: var(--color-series-1);
-    opacity: 0.35;
+  .wrong {
+    fill: none;
+    stroke: var(--color-ink);
+    stroke-width: 1.25;
   }
 
   .ideal {
-    fill: var(--color-series-3);
+    fill: var(--color-ink);
     stroke: var(--color-surface);
-    stroke-width: 1.2;
-  }
-
-  .bits {
-    fill: var(--color-ink-muted);
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    text-anchor: middle;
+    stroke-width: 1.5;
   }
 </style>

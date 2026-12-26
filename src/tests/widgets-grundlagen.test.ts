@@ -13,18 +13,17 @@ import { render } from 'svelte/server';
 import { JSDOM } from 'jsdom';
 import type { Component } from 'svelte';
 import EmWaveWidget from '$lib/components/widgets/EmWaveWidget.svelte';
-import FieldStrengthWidget from '$lib/components/widgets/FieldStrengthWidget.svelte';
+import InverseSquareWidget from '$lib/components/widgets/InverseSquareWidget.svelte';
 import ArticleLayout from '$lib/components/knowledge/ArticleLayout.svelte';
 import { WIDGETS } from '$lib/components/knowledge/widgetRegistry';
 import { WIDGET_META } from '$lib/data/widgets';
 import {
   CIRCULAR_TO_LINEAR_LOSS_DB,
   CROSS_POLARIZATION_LOSS_DB,
-  EM_WAVE_LIMITS,
   IONIZING_BOUNDARY_FREQUENCY,
   POLARIZATION_LABELS,
-  STAGE_MAX_CYCLES,
-  STAGE_MIN_CYCLES,
+  crestPhaseRad,
+  fieldAt,
   fieldSamples,
   fraunhoferDistanceM,
   frontVector,
@@ -36,9 +35,7 @@ import {
   photonEnergyJoule,
   polarizationLossDb,
   reactiveNearFieldM,
-  stageLengthM,
   tiltLossDb,
-  visibleCycles,
   waveNumber,
   type Polarization
 } from '$lib/components/widgets/EmWaveModel';
@@ -201,16 +198,21 @@ describe('EmWaveModel — Feldvektoren', () => {
   });
 });
 
-describe('EmWaveModel — Bühnenmaßstab', () => {
-  it('begrenzt die sichtbaren Wellenzüge', () => {
-    expect(visibleCycles(EM_WAVE_LIMITS.frequencyHz.min)).toBeCloseTo(STAGE_MIN_CYCLES, 9);
-    expect(visibleCycles(EM_WAVE_LIMITS.frequencyHz.max)).toBeLessThanOrEqual(STAGE_MAX_CYCLES);
-    expect(visibleCycles(1e12)).toBeGreaterThan(visibleCycles(1e6));
+describe('EmWaveModel — Feld an einem Ort', () => {
+  it('trifft dieselben Werte wie die abgetastete Welle', () => {
+    for (const polarization of ALLE_POLARISATIONEN) {
+      const [first] = fieldSamples({ cycles: 1, samples: 8, phaseRad: 0.4, polarization });
+      const { ey, ez, hy, hz } = fieldAt(-0.4, polarization);
+      expect([ey, ez, hy, hz]).toEqual([first.ey, first.ez, first.hy, first.hz]);
+    }
   });
 
-  it('nennt die Bühnenlänge als Vielfaches der Wellenlänge', () => {
-    const f = EM_WAVE_LIMITS.frequencyHz.default;
-    expect(stageLengthM(f)).toBeCloseTo(visibleCycles(f) * frequencyToWavelength(f), 9);
+  it('legt die Beschriftung auf den Scheitel des Feldes', () => {
+    for (const polarization of ALLE_POLARISATIONEN) {
+      const { ey, ez } = fieldAt(crestPhaseRad(polarization), polarization);
+      expect(Math.hypot(ey, ez)).toBeCloseTo(1, 12);
+    }
+    expect(fieldAt(crestPhaseRad('rhcp'), 'rhcp').ey).toBeCloseTo(1, 12);
   });
 });
 
@@ -220,16 +222,16 @@ describe('EmWaveModel — Bühnenmaßstab', () => {
 
 const NEUE_WIDGETS: { name: string; component: AnyComponent; sliders: number }[] = [
   { name: 'EmWaveWidget', component: EmWaveWidget, sliders: 2 },
-  { name: 'FieldStrengthWidget', component: FieldStrengthWidget, sliders: 3 }
+  { name: 'InverseSquareWidget', component: InverseSquareWidget, sliders: 3 }
 ];
 
 describe('Widgets der Grundlagen', () => {
   for (const widget of NEUE_WIDGETS) {
-    it(`${widget.name}: SVG, Regler mit Label, sr-only-Wertetabelle, Titel als h3`, () => {
+    it(`${widget.name}: SVG, Regler mit Label, aufklappbare Wertetabelle, Titel als h3`, () => {
       const root = renderToDom(widget.component);
       expect(root.querySelector('svg')).not.toBeNull();
       expect(root.querySelectorAll('input[type="range"]')).toHaveLength(widget.sliders);
-      expect(root.querySelector('.sr-only table')).not.toBeNull();
+      expect(root.querySelector('details table')).not.toBeNull();
       expect(root.querySelector('h3')).not.toBeNull();
       for (const input of root.querySelectorAll('input[type="range"]')) {
         expect(root.querySelector(`label[for="${input.id}"]`)).not.toBeNull();
@@ -237,21 +239,27 @@ describe('Widgets der Grundlagen', () => {
     });
   }
 
-  it('EmWaveWidget: Pause-Schaltfläche und Polarisationsauswahl', () => {
+  it('EmWaveWidget: Schaltfläche „Abspielen" und Polarisationsauswahl', () => {
     const root = renderToDom(EmWaveWidget);
-    expect(root.querySelector('button[aria-pressed]')).not.toBeNull();
+    const start = [...root.querySelectorAll('button')].find(
+      (b) => b.textContent?.trim() === 'Abspielen'
+    );
+    expect(start).toBeDefined();
     const select = root.querySelector('select');
     expect(select).not.toBeNull();
     expect(select?.querySelectorAll('option')).toHaveLength(ALLE_POLARISATIONEN.length);
   });
 
-  it('FieldStrengthWidget: ein Balken je Vergleichsabstand', () => {
-    const root = renderToDom(FieldStrengthWidget);
-    expect(root.querySelectorAll('svg rect').length).toBeGreaterThanOrEqual(5);
+  it('InverseSquareWidget: eine Tabellenzeile je Vergleichsabstand, dazu EIRP und ERP', () => {
+    const root = renderToDom(InverseSquareWidget);
+    const rows = [...root.querySelectorAll('tbody tr th')].map((cell) => cell.textContent);
+    for (const label of ['1 m', '10 m', '100 m', '1 km', '10 km', 'EIRP', 'ERP']) {
+      expect(rows).toContain(label);
+    }
   });
 
   it('ist im Widget-Register und im Katalog angemeldet', () => {
-    for (const id of ['em-wave', 'field-strength'] as const) {
+    for (const id of ['em-wave', 'inverse-square'] as const) {
       expect(WIDGETS[id]).toBeDefined();
       const meta = WIDGET_META[id];
       expect(meta).toBeDefined();
@@ -259,7 +267,7 @@ describe('Widgets der Grundlagen', () => {
       expect(findNode(meta?.chapterHref ?? '')).toBeDefined();
     }
     expect(WIDGET_META['em-wave']?.chapterHref).toBe(emWellenArticle.href);
-    expect(WIDGET_META['field-strength']?.chapterHref).toBe(leistungUndPegelArticle.href);
+    expect(WIDGET_META['inverse-square']?.chapterHref).toBe(leistungUndPegelArticle.href);
   });
 });
 
@@ -309,7 +317,7 @@ describe('Kapitelstruktur', () => {
     const erwartet: [KnowledgeArticle, string][] = [
       [emWellenArticle, 'em-wave'],
       [dezibelArticle, 'decibel'],
-      [leistungUndPegelArticle, 'field-strength']
+      [leistungUndPegelArticle, 'inverse-square']
     ];
     for (const [article, id] of erwartet) {
       const ids = article.sections.flatMap((section) =>

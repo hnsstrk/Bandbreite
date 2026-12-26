@@ -44,6 +44,11 @@ export const SECTIONS: ArticleSection[] = [
             'Definition der Funkdienste (Art. 1), Zuweisungstabelle (Art. 5), Not- und Sicherheitsfunk (Art. 30–34)'
           ],
           [
+            'Frequenzverordnung (FreqV) nach § 89 TKG',
+            'Bundesregierung',
+            'Zuweisung der Frequenzbereiche an Funkdienste in Deutschland'
+          ],
+          [
             'Frequenzplan nach § 90 TKG',
             'Bundesnetzagentur',
             'Nationale Zuweisungen, Funkanwendungen und Nutzungsbestimmungen'
@@ -74,7 +79,7 @@ export const SECTIONS: ArticleSection[] = [
             'Raster und Bereiche für AM-Rundfunk, UKW sowie DAB und DVB-T2'
           ],
           [
-            'SOLAS Kapitel IV und GMDSS-Regelwerk',
+            'SOLAS Kapitel IV, Fassung IMO MSC.496(105)',
             'Internationale Seeschifffahrts-Organisation (IMO)',
             'Seenot- und Sicherheitsfunk, Seegebiete A1 bis A4'
           ],
@@ -96,6 +101,56 @@ export const SECTIONS: ArticleSection[] = [
         caption: 'Technische Quellen der Berechnungen und Datensätze',
         head: ['Quelle', 'Gegenstand', 'Verwendet für'],
         rows: [
+          [
+            'ISO 21348 und CIE e-ILV (17-21-002 bis -004)',
+            'Grenzen der Strahlungsarten',
+            'Gamma ab 1 pm, Röntgen, Infrarot und sichtbares Licht von 380 bis 780 nm'
+          ],
+          [
+            'ITU-R P.533-14 und P.373-9',
+            'Kurzwellenausbreitung',
+            'Niedrigste nutzbare Frequenz (LUF)'
+          ],
+          [
+            'AFRL: Handbook of Geophysics and the Space Environment (1985), Kap. 9',
+            'Elektronendichte der Ionosphäre',
+            'Höhenprofil und Schichten bei Tag und Nacht'
+          ],
+          [
+            'ITU-R P.534-6 und P.834-9',
+            'Sporadic-E und Brechung',
+            'Sporadic-E als Ausnahme, Superrefraktion ohne Ducting im Horizontrechner'
+          ],
+          [
+            'ITU-R BS.561-2',
+            'Bezugsantennen',
+            'EIRP, ERP und EMRP; bei Lang- und Mittelwelle gilt EMRP'
+          ],
+          [
+            'ITU-R M.1313, M.1463 bis M.1465, M.1796 und M.1849',
+            'Radaranlagen',
+            'Impulsleistungen von Luftfahrt-, Schiffs- und Wetterradar'
+          ],
+          [
+            'ITU-R M.1184, M.1787, M.2013 und SM.1009',
+            'Satelliten- und Flugnavigation',
+            'Sendeleistungen von Satelliten, TACAN und Drehfunkfeuern'
+          ],
+          [
+            '47 CFR 15.247, 80.215 und 87.131',
+            'Funkrecht der USA',
+            'Leistungsgrenzen bei 915 MHz, im See- und im Flugfunk'
+          ],
+          [
+            'Durchführungsbeschluss (EU) 2025/105, ERC/REC 70-03',
+            'Geräte kurzer Reichweite',
+            'Leistungsgrenzen, darunter 100 mW EIRP bei 2,4 GHz'
+          ],
+          [
+            'FAA-H-8083-15B, Instrument Flying Handbook',
+            'VOR-Anzeige',
+            '2° je Punkt, Vollausschlag ab 12° Ablage'
+          ],
           ['ITU-R P.525', 'Freiraumausbreitung', 'Freiraumdämpfung und Reichweitenabschätzung'],
           [
             'ITU-R P.676',
@@ -126,7 +181,7 @@ export const SECTIONS: ArticleSection[] = [
           [
             'ICAO Annex 10 Volume IV',
             'Sekundärradar und Kollisionswarnung',
-            'Modi A, C und S: Impulsabstände der Abfrage, Antwortrahmen auf 1090 MHz'
+            'Modi A, C und S: Abfrageimpulse, Antwortrahmen, Höhencode und Antwortverzögerung'
           ],
           [
             'ICAO Doc 4444 (PANS-ATM)',
@@ -143,7 +198,37 @@ export const SECTIONS: ArticleSection[] = [
             'ADS-B',
             'Aussendungen auf 1090 MHz (Extended Squitter)'
           ],
-          ['ETSI EN 301 091', 'Kfz-Radar', 'Frequenzbereich 76 bis 77 GHz der FMCW-Darstellung'],
+          ['ETSI EN 301 091-1 V2.1.1', 'Kfz-Radar', 'Frequenzbereich 76 bis 77 GHz'],
+          [
+            'ETSI EN 302 264 V2.1.1',
+            'Kfz-Radar kurzer Reichweite',
+            'Frequenzbereich 77 bis 81 GHz der FMCW-Darstellung'
+          ],
+          [
+            '3GPP TS 36.211',
+            'Symbolabbildung und Trägerabstand in LTE',
+            'Bitmuster von QPSK, 16-QAM und 64-QAM, Unterträger mit 15 kHz'
+          ],
+          [
+            'MIT Lincoln Laboratory: Introduction to Radar Systems',
+            'Radarquerschnitte',
+            'Vergleichswerte vom Insekt bis zum Schiff; Stealth-Jet, Drohne und kleines Schiff sind Annahmen'
+          ],
+          [
+            'N. K. Nikolova: Antenna Engineering (McMaster University)',
+            'Feldzonen, Dipole, Gruppenantennen',
+            'Drei Bedingungen für das Fernfeld, Gültigkeit der Formel für kurze Dipole, Gitterkeulen'
+          ],
+          [
+            'H. A. Haus, J. R. Melcher: Electromagnetic Fields and Energy (MIT)',
+            'Strom- und Ladungsverteilung am Dipol',
+            'Verlauf von Strom und Spannung auf dem Draht'
+          ],
+          [
+            'NIST Digital Library of Mathematical Functions, Kap. 10',
+            'Besselfunktionen',
+            'Seitenlinien der Frequenzmodulation'
+          ],
           [
             'Merrill I. Skolnik: Introduction to Radar Systems',
             'Radartechnik',
@@ -163,7 +248,7 @@ export const SECTIONS: ArticleSection[] = [
       },
       {
         kind: 'p',
-        text: 'Die Lichtgeschwindigkeit ist seit der Neudefinition des Meters von 1983 keine Messgröße mehr, sondern exakt auf 299 792 458 m/s festgelegt. Alle Umrechnungen zwischen Frequenz und Wellenlänge in dieser Anwendung nutzen diesen Wert.'
+        text: 'Die Lichtgeschwindigkeit ist seit der Neudefinition des Meters von 1983 keine Messgröße mehr, sondern exakt auf 299.792.458 m/s festgelegt. Alle Umrechnungen zwischen Frequenz und Wellenlänge in dieser Anwendung nutzen diesen Wert.'
       },
       {
         kind: 'p',
@@ -213,7 +298,7 @@ export const SECTIONS: ArticleSection[] = [
           [
             'Frequenzbänder',
             'ITU-, IEEE- und NATO-Bandschemata',
-            'VO Funk, IEEE Std 521, NATO-Bandsystematik'
+            'VO Funk, IEEE Std 521; NATO-Buchstaben ohne Primärquelle'
           ],
           [
             'Sender',
@@ -242,6 +327,7 @@ export const SECTIONS: ArticleSection[] = [
           'Sonderregelungen im 160-m-Band mit Zeit- und Leistungsfenstern sind bewusst nicht modelliert.',
           'Das 4-m-Band beruhte auf befristeten Duldungen (zuletzt 70,150 bis 70,210 MHz, ausgelaufen am 31.12.2025); eine Folgeregelung ist zu prüfen.',
           'DAB-Blöcke 13A bis 13F und die Zwischenblöcke 10N, 11N und 12N sind nach EBU-Band-III-Raster aufgenommen, in Deutschland aber nicht in Nutzung und im Kanalumrechner entsprechend gekennzeichnet.',
+          'Anwendungen mit dem Vermerk „Wert wird geprüft“: Für diese Leistung lag keine Primärquelle vor. Der Grund steht im Datensatz.',
           'Sendeleistungen einzelner Großsender sind Größenordnungen aus Sekundärquellen, keine Betreiberangaben.',
           'Spektrale Effizienzen, Antennengewinne und typische Datenraten sind konservative Praxiswerte, keine Normwerte.',
           'Koordinaten von Senderstandorten sind gerundete Näherungen und keine Vermessungsdaten.'

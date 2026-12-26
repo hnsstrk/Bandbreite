@@ -1,5 +1,5 @@
 /**
- * Unterkapitel „Radarverfahren" (/wissen/radar/verfahren/).
+ * Unterkapitel „Radarverfahren“ (/wissen/radar/verfahren/).
  * Reine Daten; alle Zahlenbeispiele werden aus $lib/utils/radar berechnet.
  */
 import type { KnowledgeArticle } from '../types';
@@ -184,6 +184,7 @@ export const radarVerfahrenArticle: KnowledgeArticle = {
             'Der Sender erzeugt einen <strong>Chirp</strong>: Die Frequenz steigt linear über die Bandbreite B an.',
             'Das Echo kommt um die Laufzeit τ = 2R/c verzögert zurück – und damit mit einer anderen Momentanfrequenz.',
             'Das Mischen von Sende- und Empfangssignal liefert die <strong>Beat-Frequenz</strong> f_b, die proportional zur Entfernung ist.',
+            'Am Anfang jeder Rampe gehört das Echo für die Dauer τ noch zur <strong>vorigen</strong> Rampe. Der Frequenzabstand beträgt dort B − f_b und wird nicht ausgewertet.',
             'Eine zusätzliche Doppler-Verschiebung über mehrere Chirps hinweg ergibt die <strong>Geschwindigkeit</strong>.'
           ]
         },
@@ -202,10 +203,11 @@ export const radarVerfahrenArticle: KnowledgeArticle = {
         { type: 'widget', id: 'fmcw' },
         {
           type: 'table',
-          caption: 'Automotive-Radar im W-Band (ETSI EN 301 091, Bandgrenzen 76–81 GHz)',
+          caption: 'Automotive-Radar im W-Band (ETSI EN 301 091-1 und EN 302 264)',
           columns: ['Kenngröße', 'Wert'],
           rows: [
-            ['Frequenzband', '76–81 GHz (W-Band)'],
+            ['Band 76–77 GHz', 'EN 301 091-1, 1 GHz breit, u. a. Abstandsregelung (ACC)'],
+            ['Band 77–81 GHz', 'EN 302 264, 4 GHz breit, kurze Reichweite'],
             ['Reichweite', 'bis ca. 250 m (Long Range)'],
             [
               'Auflösung',
@@ -257,7 +259,7 @@ export const radarVerfahrenArticle: KnowledgeArticle = {
         },
         {
           type: 'paragraph',
-          html: 'Im Widget stehen Sendeimpuls und Filterausgang auf derselben Zeitachse: Der lange Chirp oben wird unten zu einem Impuls von etwa 1/B – mit den Nebenzipfeln, die dabei entstehen.'
+          html: 'Im Widget stehen Sendeimpuls und Filterausgang auf derselben Zeitachse: Der lange Chirp oben wird unten zu einem Impuls der Breite 1/B, gemessen bei −4 dB. Von Nullstelle zu Nullstelle sind es 2/B. Dazu kommen die Nebenzipfel; der ganze Filterausgang dauert 2τ. Bei B·τ ≤ 1 gibt es keine Kompression.'
         },
         { type: 'widget', id: 'pulse-compression' },
         {
@@ -272,6 +274,7 @@ export const radarVerfahrenArticle: KnowledgeArticle = {
   ],
   sources: [
     'M. I. Skolnik, <em>Introduction to Radar Systems</em>, 3. Aufl., McGraw-Hill 2001 – MTI und Blindgeschwindigkeiten (Kap. 3), FM-CW (§3.3), Pulskompression (§6.5), CFAR (Kap. 5), Phased Array (Kap. 9), SAR (Kap. 14).',
-    'ETSI EN 301 091, <em>Short Range Devices; Radar equipment operating in the 76 GHz to 81 GHz range</em> – Bandgrenzen des Automotive-Radars.'
+    'ETSI EN 301 091-1 V2.1.1 (2017-01), Kap. 1 – Kfz-Radar von 76 bis 77 GHz.',
+    'ETSI EN 302 264 V2.1.1 (2017-05), Kap. 1 – Kfz-Radar kurzer Reichweite von 77 bis 81 GHz.'
   ]
 };

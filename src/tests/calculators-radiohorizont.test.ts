@@ -23,8 +23,7 @@ import {
   K_FACTOR_MAX,
   K_FACTOR_MIN,
   RADIO_HORIZON_PARAMS,
-  refractionLabel,
-  sketchAltitudeKm
+  refractionLabel
 } from '$lib/components/calculators/radioHorizon.svelte';
 
 describe('Vorfaktor der Faustformel', () => {
@@ -118,10 +117,7 @@ describe('Bereiche und Presets', () => {
     expect(refractionLabel(1)).toContain('Subrefraktion');
     expect(refractionLabel(REFRACTION_FACTOR_K)).toContain('Standardatmosphäre');
     expect(refractionLabel(K_FACTOR_MAX)).toContain('Superrefraktion');
-  });
-
-  it('nennt für die Skizze die größere Höhe in Kilometern', () => {
-    expect(sketchAltitudeKm(10, 10000)).toBeCloseTo(10, 10);
-    expect(sketchAltitudeKm(1.5, 10)).toBeCloseTo(0.01, 10);
+    // Ducts erst unter −157 N/km (P.834-9, 7); k = 1,5 sind rund −52 N/km
+    expect(refractionLabel(K_FACTOR_MAX)).not.toContain('Duct');
   });
 });

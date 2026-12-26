@@ -7,6 +7,8 @@
  * aus `utils/formatting.ts`.
  */
 
+import { toInputText } from './formatting';
+
 // ============================================================================
 // Zahleneingabe in deutscher und englischer Schreibweise
 // ============================================================================
@@ -31,6 +33,7 @@ const GROUPING_SPACES = /[\s\u00A0\u202F\u2009']/g;
  *   sonst mit weiteren Gruppen oder mit Komma dahinter.
  * - Leerzeichen und Apostrophe entfallen: „144 800" → 144800.
  * - Exponentialschreibweise bleibt lesbar: „2,4e9" → 2.4e9.
+ * - Das Minuszeichen „−" der Anzeige gilt wie „-": „−12,5" → -12.5.
  *
  * @param raw - Eingegebener Text
  * @returns Zahl oder `NaN`, wenn nichts Lesbares darin steht
@@ -38,7 +41,7 @@ const GROUPING_SPACES = /[\s\u00A0\u202F\u2009']/g;
 export function parseLocaleNumber(raw: string): number {
   if (typeof raw !== 'string') return Number.NaN;
 
-  const cleaned = raw.trim().replace(GROUPING_SPACES, '');
+  const cleaned = toInputText(raw.trim().replace(GROUPING_SPACES, ''));
   if (cleaned === '' || cleaned === '-' || cleaned === '+') return Number.NaN;
 
   const commaCount = (cleaned.match(/,/g) ?? []).length;

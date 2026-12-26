@@ -1,33 +1,24 @@
 <script lang="ts">
   /**
-   * Durchsuchbare Senderdatenbank mit Filtern, Sortierung und Detailtafel.
-   *
-   * Filter- und Sortierlogik liegen in `transmitterDatabase.svelte.ts`,
-   * die Detailtafel in `TransmitterDetails.svelte`.
+   * Senderdatenbank als Tabelle mit Filtern. Ein Klick auf den Namen öffnet die
+   * Einzelheiten unter der Zeile. Filter- und Sortierlogik liegen in
+   * `transmitterDatabaseLogic.svelte.ts`, die Detailtafel in
+   * `TransmitterDetails.svelte`.
    */
-  import { untrack } from 'svelte';
-  import { ALL_TRANSMITTERS, type Transmitter, type TransmitterSubtype } from '$lib/data/transmitters';
+  import { onMount, untrack } from 'svelte';
+  import { TYPE_NAMES, type TransmitterSubtype } from '$lib/data/transmitters';
   import { formatFrequency, formatPowerWatts } from '$lib/utils/formatting';
   import Badge from './Badge.svelte';
-  import Button from './Button.svelte';
-  import Card from './Card.svelte';
   import TransmitterDetails from './TransmitterDetails.svelte';
   import TransmitterFilters from './TransmitterFilters.svelte';
-  import {
-    STATUS_CONFIG,
-    TYPE_COLORS,
-    filterTransmitters,
-    type GroupFilter,
-    type SortKey
-  } from './transmitterDatabase.svelte';
+  import { STATUS_CONFIG, filterTransmitters, type GroupFilter, type SortKey } from './transmitterDatabaseLogic.svelte';
 
   interface Props {
-    onSelectFrequency?: (hz: number) => void;
     /** Sender, dessen Detailtafel sofort offen sein soll (Deep-Link `?id=`) */
     initialSelectedId?: string | null;
   }
 
-  let { onSelectFrequency, initialSelectedId = null }: Props = $props();
+  let { initialSelectedId = null }: Props = $props();
 
   let query = $state('');
   let group = $state<GroupFilter>('all');
@@ -39,12 +30,14 @@
   // `{#key}` in der Seite ohnehin neu auf.
   let selectedId = $state<string | null>(untrack(() => initialSelectedId));
 
-  let filtered = $derived(filterTransmitters({ query, group, subtype, onlyActive, sortKey, ascending }));
+  const filtered = $derived(filterTransmitters({ query, group, subtype, onlyActive, sortKey, ascending }));
 
-  let selected = $derived(filtered.find((t) => t.id === selectedId) ?? null);
+  onMount(() => {
+    if (selectedId) document.getElementById(`sender-${selectedId}`)?.scrollIntoView({ block: 'center' });
+  });
 
-  function handleRowClick(transmitter: Transmitter) {
-    selectedId = selectedId === transmitter.id ? null : transmitter.id;
+  function handleRowClick(id: string) {
+    selectedId = selectedId === id ? null : id;
   }
 
   function handleResetClick() {
@@ -58,155 +51,187 @@
   }
 </script>
 
-<Card title="Senderdatenbank" subtitle="{ALL_TRANSMITTERS.length} Einträge" icon="database">
-  {#snippet actions()}
-    <Button size="sm" variant="ghost" icon="reset" onclick={handleResetClick}>Filter zurücksetzen</Button>
-  {/snippet}
+<TransmitterFilters
+  bind:query
+  bind:group
+  bind:subtype
+  bind:sortKey
+  bind:ascending
+  bind:onlyActive
+  visibleCount={filtered.length}
+  onreset={handleResetClick}
+/>
 
-  <div class="txdb">
-    <TransmitterFilters
-      bind:query
-      bind:group
-      bind:subtype
-      bind:sortKey
-      bind:ascending
-      bind:onlyActive
-      visibleCount={filtered.length}
-    />
-
-    <ul class="txdb__list">
-      {#each filtered as transmitter (transmitter.id)}
-        <li>
-          <button
-            type="button"
-            class="txdb__row"
-            class:is-selected={selectedId === transmitter.id}
-            aria-pressed={selectedId === transmitter.id}
-            onclick={() => handleRowClick(transmitter)}
-          >
-            <span class="txdb__dot" style="background-color: {TYPE_COLORS[transmitter.type]}" aria-hidden="true"></span>
-            <span class="txdb__identity">
-              <span class="txdb__name">{transmitter.nameDE}</span>
-              <span class="txdb__place">
-                {transmitter.location.name}, {transmitter.location.country}
-              </span>
-            </span>
-            <span class="txdb__numbers">
-              <span class="txdb__frequency">{formatFrequency(transmitter.frequencyHz)}</span>
-              {#if transmitter.powerWatts}
-                <span class="txdb__power">{formatPowerWatts(transmitter.powerWatts, 1)}</span>
-              {/if}
-            </span>
-            <Badge tone={STATUS_CONFIG[transmitter.status].tone} dot srPrefix="Status">
-              {STATUS_CONFIG[transmitter.status].label}
-            </Badge>
+<table>
+  <thead>
+    <tr>
+      <th scope="col" class="number">Frequenz</th>
+      <th scope="col">Sender</th>
+      <th scope="col">Standort</th>
+      <th scope="col">Typ</th>
+      <th scope="col" class="number">Leistung</th>
+      <th scope="col">Status</th>
+    </tr>
+  </thead>
+  <tbody>
+    {#each filtered as transmitter (transmitter.id)}
+      {@const open = selectedId === transmitter.id}
+      <tr id="sender-{transmitter.id}" class="row" class:open>
+        <td class="number">{formatFrequency(transmitter.frequencyHz)}</td>
+        <th scope="row">
+          <button type="button" aria-expanded={open} onclick={() => handleRowClick(transmitter.id)}>
+            {transmitter.nameDE}
           </button>
-        </li>
-      {/each}
-
-      {#if filtered.length === 0}
-        <li class="txdb__empty">Keine Sender gefunden. Filter zurücksetzen oder Suche ändern.</li>
+          {#if transmitter.pruefung}<span class="open-check">Wert wird geprüft</span>{/if}
+        </th>
+        <td>{transmitter.location.name}, {transmitter.location.country}</td>
+        <td>{TYPE_NAMES[transmitter.type].nameDE}</td>
+        <td class="number">{transmitter.powerWatts ? formatPowerWatts(transmitter.powerWatts, 1) : '—'}</td>
+        <td>
+          <Badge tone={STATUS_CONFIG[transmitter.status].tone} dot srPrefix="Status">
+            {STATUS_CONFIG[transmitter.status].label}
+          </Badge>
+        </td>
+      </tr>
+      {#if open}
+        <tr class="details"><td colspan="6"><TransmitterDetails {transmitter} /></td></tr>
       {/if}
-    </ul>
+    {:else}
+      <tr><td colspan="6">Keine Sender gefunden. Filter zurücksetzen oder Suche ändern.</td></tr>
+    {/each}
+  </tbody>
+</table>
 
-    {#if selected}
-      <TransmitterDetails transmitter={selected} onclose={() => (selectedId = null)} {onSelectFrequency} />
-    {/if}
-
-    <p class="txdb__footnote">
-      Diese Datenbank dient Bildungszwecken. Aktuelle Frequenzen und Parameter können abweichen; das Feld „Zuletzt
-      geprüft" nennt den Stand des jeweiligen Eintrags.
-    </p>
-  </div>
-</Card>
+<p class="footnote">
+  Diese Datenbank dient Bildungszwecken. Aktuelle Frequenzen und Leistungen können abweichen; „Zuletzt geprüft“ nennt
+  den Stand des Eintrags.
+</p>
 
 <style>
-  .txdb {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .txdb__list {
-    display: flex;
-    flex-direction: column;
-    gap: 0.375rem;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    max-height: 28rem;
-    overflow-y: auto;
-  }
-
-  .txdb__row {
-    display: flex;
-    align-items: center;
-    gap: 0.75rem;
+  table {
     width: 100%;
-    padding: 0.625rem 0.75rem;
-    text-align: left;
-    background: var(--color-sunken);
-    border: 1px solid transparent;
-    border-radius: var(--radius-control);
-    cursor: pointer;
-  }
-
-  .txdb__row:hover {
-    background: var(--color-hover);
-  }
-
-  .txdb__row.is-selected {
-    background: var(--color-info-soft);
-    border-color: var(--color-brand);
-  }
-
-  .txdb__dot {
-    width: 0.75rem;
-    height: 0.75rem;
-    border-radius: var(--radius-pill);
-    flex: none;
-  }
-
-  .txdb__identity {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-    flex: 1;
-  }
-
-  .txdb__name {
-    font-weight: var(--font-weight-medium);
-    color: var(--color-ink);
-  }
-
-  .txdb__place {
-    font-size: var(--font-size-xs);
-    color: var(--color-ink-subtle);
-  }
-
-  .txdb__numbers {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    font-family: var(--font-mono);
+    border-collapse: collapse;
     font-size: var(--font-size-sm);
+    line-height: 1.25rem;
+  }
+
+  th,
+  td {
+    padding: 0.375rem 1rem 0.375rem 0;
+    border-bottom: 1px solid var(--color-line-subtle);
+    text-align: left;
+    vertical-align: top;
     color: var(--color-ink-muted);
   }
 
-  .txdb__power {
+  thead th {
+    border-bottom-color: var(--color-line-head);
     font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
     color: var(--color-ink-subtle);
   }
 
-  .txdb__empty {
-    padding: 2rem;
-    text-align: center;
+  .number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  td.number:first-child {
+    color: var(--color-ink);
+  }
+
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    font: inherit;
+    font-weight: var(--font-weight-semibold);
+    text-align: left;
+    color: var(--color-brand);
+    cursor: pointer;
+  }
+
+  button:hover {
+    text-decoration: underline;
+  }
+
+  .open-check {
+    display: block;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-normal);
     color: var(--color-ink-subtle);
   }
 
-  .txdb__footnote {
+  .open > :is(th, td) {
+    border-bottom-color: transparent;
+    background-color: var(--color-brand-soft);
+  }
+
+  .open button {
+    color: var(--color-ink);
+  }
+
+  .footnote {
     margin: 0;
     font-size: var(--font-size-xs);
     color: var(--color-ink-subtle);
+  }
+
+  /* Schmal: Name und Frequenz in der ersten Zeile, der Rest darunter */
+  @media (max-width: 767px) {
+    thead {
+      display: none;
+    }
+
+    table,
+    tbody,
+    .details,
+    .details td {
+      display: block;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 0.125rem 0.75rem;
+      padding-block: 0.5rem;
+      border-bottom: 1px solid var(--color-line-subtle);
+    }
+
+    .row > :is(th, td) {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    .row > th {
+      grid-area: 1 / 1;
+    }
+
+    .row > td:first-child {
+      grid-area: 1 / 2;
+    }
+
+    .row > td:nth-child(3) {
+      grid-area: 2 / 1;
+    }
+
+    .row > td:nth-child(4) {
+      grid-area: 3 / 1;
+    }
+
+    .row > td:nth-child(5) {
+      grid-area: 2 / 2;
+    }
+
+    .row > td:nth-child(6) {
+      grid-area: 3 / 2;
+      text-align: right;
+    }
+
+    .row.open {
+      background-color: var(--color-brand-soft);
+    }
   }
 </style>

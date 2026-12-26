@@ -1,4 +1,6 @@
-import { pageMeta } from '$lib/data/navigation';
+import { redirect } from '@sveltejs/kit';
 
-/** Titel und Beschreibung stammen aus der Navigations-Registry. */
-export const load = () => pageMeta('/konverter/');
+/** Der Konverter-Hub ist im Bereich Rechnen aufgegangen. */
+export function load() {
+  redirect(308, '/rechner/');
+}

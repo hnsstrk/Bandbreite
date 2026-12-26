@@ -1,5 +1,5 @@
 /**
- * Inhalt des Kapitels „Wellenausbreitung" (/wissen/wellenausbreitung/).
+ * Inhalt des Kapitels „Wellenausbreitung“ (/wissen/wellenausbreitung/).
  * Zahlenbeispiele aus $lib/utils und $lib/data/propagation; Skin-Tiefe (F-15)
  * wird aus calculateSkinDepth berechnet statt getippt.
  */
@@ -58,7 +58,7 @@ export const wellenausbreitungArticle: KnowledgeArticle = {
   title: 'Wellenausbreitung',
   icon: 'wave',
   lead: 'Funkwellen finden je nach Frequenz auf sehr unterschiedliche Weise vom Sender zum Empfänger: als Bodenwelle entlang der Erdoberfläche, als Raumwelle über die Ionosphäre oder auf Sichtverbindung bis zum Radiohorizont. Dieses Kapitel zeigt die Mechanismen – mit Reglern für Frequenz, Antennenhöhe, Fresnel-Zone und Atmosphäre.',
-  meta: [{ label: 'Quellen', value: 'ITU-R P.526, P.530, P.676, P.834, P.1239' }],
+  meta: [{ label: 'Quellen', value: 'ITU-R P.368, P.526, P.530, P.676, P.834, P.1239' }],
   goals: [
     'Bodenwelle, Raumwelle und Sichtverbindung dem jeweils passenden Frequenzbereich zuordnen',
     'den Radiohorizont aus der Antennenhöhe berechnen und die Wirkung des 4/3-Erde-Modells erklären',
@@ -82,7 +82,7 @@ export const wellenausbreitungArticle: KnowledgeArticle = {
               title: 'Bodenwelle',
               subtitle: 'Ground Wave · 30 kHz – 3 MHz',
               html: 'Folgt der gekrümmten Erdoberfläche durch Beugung. Zuverlässig bei Tag und Nacht, Reichweite abhängig von Frequenz und Bodenleitfähigkeit.',
-              facts: [{ label: 'Reichweite', value: '30 – 300 km' }]
+              facts: [{ label: 'Reichweite (Faustregel)', value: '30 – 300 km' }]
             },
             {
               title: 'Raumwelle',
@@ -116,7 +116,7 @@ export const wellenausbreitungArticle: KnowledgeArticle = {
           items: [
             'Die Dämpfung steigt mit der Frequenz und sinkt mit der Bodenleitfähigkeit – <strong>Seewasser</strong> (4 S/m) ist der beste, trockener Fels der schlechteste Untergrund.',
             'Vertikale Polarisation ist Pflicht: Horizontal polarisierte Felder werden vom leitenden Boden kurzgeschlossen.',
-            'Typische Reichweiten: einige hundert Kilometer bei Langwelle, unter 100 km bei oberer Mittelwelle.'
+            'Faustregel für die Reichweite: einige hundert Kilometer bei Langwelle, unter 100 km bei oberer Mittelwelle. Die tatsächliche Reichweite hängt von Sendeleistung und Boden ab; genau rechnen lässt sie sich mit den Feldstärkekurven aus ITU-R P.368.'
           ]
         },
         {
@@ -131,7 +131,7 @@ export const wellenausbreitungArticle: KnowledgeArticle = {
       id: 'raumwelle',
       title: 'Raumwelle und Ionosphäre',
       description:
-        'Kurzwellen werden in 100–400 km Höhe an ionisierten Schichten „reflektiert" – tatsächlich kontinuierlich gebrochen, bis sie zur Erde zurückkehren.',
+        'Kurzwellen werden in 100–400 km Höhe an ionisierten Schichten „reflektiert“ – tatsächlich kontinuierlich gebrochen, bis sie zur Erde zurückkehren.',
       blocks: [
         {
           type: 'formula',
@@ -180,11 +180,10 @@ export const wellenausbreitungArticle: KnowledgeArticle = {
             {
               term: 'Sonnenzyklus',
               description:
-                'Der 11-jährige Sonnenfleckenzyklus verschiebt die MUF um den Faktor zwei bis drei.'
+                'Der 11-jährige Sonnenfleckenzyklus verdoppelt die MUF etwa vom Minimum zum Maximum (Jahresmittel am Mittag in Süddeutschland).'
             }
           ]
         },
-        { type: 'widget', id: 'propagation-sandbox' },
         {
           type: 'paragraph',
           html: 'Die Schichten D, E, F1 und F2, ihr Tag-Nacht-Verhalten und die Sonnenaktivität sind im Kapitel <a href="/wissen/wellenausbreitung/ionosphaere/">Ionosphärische Ausbreitung</a> im Detail beschrieben.'
@@ -210,6 +209,7 @@ export const wellenausbreitungArticle: KnowledgeArticle = {
             { symbol: 'h', meaning: 'Antennenhöhe', unit: 'km' }
           ]
         },
+        { type: 'widget', id: 'propagation-sandbox' },
         {
           type: 'paragraph',
           html:
@@ -276,7 +276,7 @@ export const wellenausbreitungArticle: KnowledgeArticle = {
       id: 'atmosphaere',
       title: 'Atmosphärische Dämpfung im Mikrowellenbereich',
       description:
-        'Oberhalb von etwa 10 GHz absorbieren Wasserdampf und Sauerstoff Funkwellen bei bestimmten Resonanzfrequenzen – dazwischen liegen die „Fenster".',
+        'Oberhalb von etwa 10 GHz absorbieren Wasserdampf und Sauerstoff Funkwellen bei bestimmten Resonanzfrequenzen – dazwischen liegen die „Fenster“.',
       blocks: [
         {
           type: 'list',
@@ -334,7 +334,7 @@ export const wellenausbreitungArticle: KnowledgeArticle = {
       blocks: [
         {
           type: 'table',
-          caption: 'Quelle: FREQUENCY_BAND_PROPAGATION',
+          caption: 'Ausbreitung der Frequenzbänder bei Tag und bei Nacht',
           columns: ['Band', 'Frequenz', 'Wellenlänge', 'Primäre Modi', 'Tag', 'Nacht'],
           rows: bandRows,
           monoColumns: [1, 2]
@@ -383,7 +383,7 @@ export const wellenausbreitungArticle: KnowledgeArticle = {
     }
   ],
   sources: [
-    'ITU-R P.526 (Beugung), P.530 (Richtfunk, Fresnel-Freihaltung), P.676 (Gasdämpfung), P.834 (Refraktion), P.1239 (Ionosphäre).',
+    'ITU-R P.368 (Bodenwelle), P.526 (Beugung), P.530 (Richtfunk, Fresnel-Freihaltung), P.676 (Gasdämpfung), P.834 (Refraktion), P.1239 (Ionosphäre).',
     'K. Davies, <em>Ionospheric Radio</em>, IET 1990 – Sekantengesetz und Sprungdistanz.',
     'K. Rothammel, <em>Antennenbuch</em> – Ausbreitungsmodi und Bodenwelle.'
   ]

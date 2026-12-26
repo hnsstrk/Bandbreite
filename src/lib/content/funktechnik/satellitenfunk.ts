@@ -1,5 +1,5 @@
 /**
- * Textbausteine der Seite „Satellitenfunk".
+ * Textbausteine der Seite „Satellitenfunk“.
  *
  * Grundlage sind die Vollzugsordnung für den Funkdienst (Artikel 5 und 22),
  * die Empfehlungen ITU-R P.618, P.838 und P.840 zur Erde-Weltraum-Strecke,
@@ -12,7 +12,7 @@ import type { ArticleSection } from './types';
 
 export const LEARNING_GOALS = [
   'die Bahnklassen LEO, MEO, GEO und HEO nach Höhe, Umlaufzeit und Latenz einordnen',
-  'die geostationäre Bahn aus der Forderung „Umlaufzeit gleich siderischer Tag" herleiten',
+  'die geostationäre Bahn aus der Forderung „Umlaufzeit gleich siderischer Tag“ herleiten',
   'begründen, warum die Aufwärtsstrecke stets höher liegt als die Abwärtsstrecke',
   'abschätzen, wie stark Regen eine Ku- und eine Ka-Band-Strecke dämpft',
   'die Kennzahlen EIRP und G/T richtig zuordnen',
@@ -52,7 +52,7 @@ export const SECTIONS: ArticleSection[] = [
       },
       {
         kind: 'p',
-        text: 'Setzt man für T einen siderischen Tag ein — 23 Stunden 56 Minuten 4 Sekunden, also die Zeit einer vollen Erddrehung gegenüber dem Fixsternhimmel —, ergibt sich ein Bahnradius von rund 42 164 km und damit eine Höhe von 35 786 km über dem Äquator. Ein Satellit auf dieser Kreisbahn läuft synchron zur Erde mit und steht vom Boden aus gesehen still. Genau darauf beruht die feste Ausrichtung jeder Satellitenschüssel.'
+        text: 'Setzt man für T einen siderischen Tag ein — 23 Stunden 56 Minuten 4 Sekunden, also die Zeit einer vollen Erddrehung gegenüber dem Fixsternhimmel —, ergibt sich ein Bahnradius von rund 42.164 km und damit eine Höhe von 35.786 km über dem Äquator. Ein Satellit auf dieser Kreisbahn läuft synchron zur Erde mit und steht vom Boden aus gesehen still. Genau darauf beruht die feste Ausrichtung jeder Satellitenschüssel.'
       },
       {
         kind: 'table',
@@ -67,13 +67,13 @@ export const SECTIONS: ArticleSection[] = [
           ],
           [
             'MEO',
-            '2000 bis 35 000 km',
+            '2000 bis 35.000 km',
             '4 bis 12 h',
             'Bahn der Navigationssysteme, große Ausleuchtzone'
           ],
           [
             'GEO',
-            '35 786 km',
+            '35.786 km',
             '23 h 56 min',
             'steht still, deckt fast ein Drittel der Erde ab, rund 240 ms Laufzeit hin und zurück'
           ],
@@ -99,7 +99,7 @@ export const SECTIONS: ArticleSection[] = [
     blocks: [
       {
         kind: 'p',
-        text: 'Die entscheidende Größe für die Verbindung ist nicht die Bahnhöhe, sondern die Schrägentfernung: die tatsächliche Weglänge von der Erdfunkstelle zum Satelliten. Steht der Satellit im Zenit, sind beide gleich. Steht er dicht über dem Horizont, wächst der Weg erheblich — bei einem geostationären Satelliten von 35 786 km auf über 40 000 km, und das Signal durchquert zusätzlich ein Vielfaches an Atmosphäre.'
+        text: 'Die entscheidende Größe für die Verbindung ist nicht die Bahnhöhe, sondern die Schrägentfernung: die tatsächliche Weglänge von der Erdfunkstelle zum Satelliten. Steht der Satellit im Zenit, sind beide gleich. Steht er dicht über dem Horizont, wächst der Weg erheblich — bei einem geostationären Satelliten von 35.786 km auf über 40.000 km, und das Signal durchquert zusätzlich ein Vielfaches an Atmosphäre.'
       },
       {
         kind: 'formula',
@@ -205,7 +205,7 @@ export const SECTIONS: ArticleSection[] = [
       },
       {
         kind: 'p',
-        text: 'Für den Amateurfunk ist QO-100 ein Sonderfall: der erste geostationäre Amateurfunk-Transponder, aufwärts bei 2400 MHz, abwärts bei 10 489 MHz. Weil der Satellit stillsteht, entfallen Nachführung und Doppler vollständig — die Verbindung von Brasilien bis Thailand steht rund um die Uhr. Der Gegenpol ist die Raumstation in 420 km Höhe: rund 93 Minuten Umlaufzeit, wenige Minuten Sichtbarkeit je Überflug und mehrere Kilohertz Dopplerverschiebung im 2-m- und 70-cm-Band, die nachgeführt werden müssen.'
+        text: 'Für den Amateurfunk ist QO-100 ein Sonderfall: der erste geostationäre Amateurfunk-Transponder, aufwärts bei 2400 MHz, abwärts bei 10.489 MHz. Weil der Satellit stillsteht, entfallen Nachführung und Doppler vollständig — die Verbindung von Brasilien bis Thailand steht rund um die Uhr. Der Gegenpol ist die Raumstation in 420 km Höhe: rund 93 Minuten Umlaufzeit, wenige Minuten Sichtbarkeit je Überflug und mehrere Kilohertz Dopplerverschiebung im 2-m- und 70-cm-Band, die nachgeführt werden müssen.'
       },
       {
         kind: 'p',

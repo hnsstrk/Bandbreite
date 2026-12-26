@@ -7,11 +7,6 @@
 
 import { describe, it, expect } from 'vitest';
 import {
-  CHAIN_AXIS_LEFT,
-  CHAIN_AXIS_RIGHT,
-  CHAIN_LEVEL_MAX_DBM,
-  CHAIN_LEVEL_MIN_DBM,
-  CHAIN_TICKS,
   DECIBEL_PARAMS,
   DEFAULT_LEVEL_CHAIN,
   IMPEDANCE_OPTIONS,
@@ -23,11 +18,10 @@ import {
   RATIO_MAX_DB,
   RATIO_MIN_DB,
   RATIO_PRESETS,
-  chainX,
   parseChain,
   serializeChain,
   voltageParts
-} from '$lib/components/calculators/decibelCalculator.svelte';
+} from '$lib/components/calculators/decibelCalculatorLogic.svelte';
 import { IMPEDANCE_RF_OHM, chainTotalDbm, dbmToDbuv, levelsFromDbm } from '$lib/utils/decibel';
 import { wattToDbm } from '$lib/utils/conversions';
 
@@ -105,6 +99,12 @@ describe('Kette in der Adresszeile', () => {
     expect(zurueck.map((stage) => stage.id)).toEqual(DEFAULT_LEVEL_CHAIN.map((s) => s.id));
   });
 
+  it('behält Nachkommastellen, die jemand eintippt', () => {
+    const [start, ...rest] = DEFAULT_LEVEL_CHAIN;
+    const gelesen = parseChain(serializeChain([{ ...start, db: 3.25 }, ...rest]));
+    expect(gelesen[0].db).toBe(3.25);
+  });
+
   it('begrenzt gelesene Werte auf die Grenzen der Stufe', () => {
     const zurueck = parseChain('9999,-9999,12,-100,12,-2');
     expect(zurueck[0].db).toBe(DEFAULT_LEVEL_CHAIN[0].max);
@@ -125,31 +125,10 @@ describe('Kette in der Adresszeile', () => {
 
   it('summiert die Standardkette auf −61 dBm', () => {
     expect(chainTotalDbm(DEFAULT_LEVEL_CHAIN)).toBe(-61);
-  });
-});
-
-describe('Achse des Kettendiagramms', () => {
-  it('bildet die Randwerte auf die Achsenenden ab', () => {
-    expect(chainX(CHAIN_LEVEL_MIN_DBM)).toBeCloseTo(CHAIN_AXIS_LEFT, 10);
-    expect(chainX(CHAIN_LEVEL_MAX_DBM)).toBeCloseTo(CHAIN_AXIS_RIGHT, 10);
-  });
-
-  it('begrenzt Werte außerhalb der Achse', () => {
-    expect(chainX(-1000)).toBeCloseTo(CHAIN_AXIS_LEFT, 10);
-    expect(chainX(1000)).toBeCloseTo(CHAIN_AXIS_RIGHT, 10);
-  });
-
-  it('legt alle Marken in den Achsenbereich', () => {
-    for (const tick of CHAIN_TICKS) {
-      expect(tick).toBeGreaterThanOrEqual(CHAIN_LEVEL_MIN_DBM);
-      expect(tick).toBeLessThanOrEqual(CHAIN_LEVEL_MAX_DBM);
-      expect(chainX(tick)).toBeGreaterThanOrEqual(CHAIN_AXIS_LEFT);
-      expect(chainX(tick)).toBeLessThanOrEqual(CHAIN_AXIS_RIGHT);
-    }
-  });
-
-  it('wächst streng monoton', () => {
-    expect(chainX(-40)).toBeLessThan(chainX(0));
-    expect(chainX(0)).toBeLessThan(chainX(40));
+    // Nur der Startpegel ist absolut
+    expect(DEFAULT_LEVEL_CHAIN.map((stage) => stage.unit)).toEqual([
+      'dBm',
+      ...Array(DEFAULT_LEVEL_CHAIN.length - 1).fill('dB')
+    ]);
   });
 });

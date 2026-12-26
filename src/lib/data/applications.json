@@ -15,17 +15,20 @@
         "typical": {
           "value": 500,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "EMRP",
           "context": "Rundfunksender"
         },
         "max": {
           "value": 2000,
           "unit": "kW",
-          "type": "ERP",
-          "context": "Großsender (z.B. ehem. Droitwich)"
+          "stage": "radiated",
+          "reference": "EMRP",
+          "context": "Großsender"
         },
-        "notes": "Historisch hohe Leistungen wegen geringer Antennenwirkungsgrade"
-      }
+        "notes": "Auf Lang- und Mittelwelle gilt die EMRP: bezogen auf eine kurze Vertikalantenne über ideal leitendem Boden. Der Abstand von 2,15 dB zwischen EIRP und ERP gilt hier nicht."
+      },
+      "pruefung": "Bezug EMRP belegt (ITU-R BS.561-2). Für 500 kW und 2000 kW fehlt eine Primärquelle."
     },
     {
       "id": "mw-broadcast",
@@ -43,17 +46,20 @@
         "typical": {
           "value": 100,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "EMRP",
           "context": "Regionalsender"
         },
         "max": {
           "value": 2000,
           "unit": "kW",
-          "type": "ERP",
-          "context": "Internationale Sender (Clear Channel)"
+          "stage": "radiated",
+          "reference": "EMRP",
+          "context": "Internationale Sender"
         },
-        "notes": "Europäische Sender typisch 10-300 kW"
-      }
+        "notes": "Auf Lang- und Mittelwelle gilt die EMRP: bezogen auf eine kurze Vertikalantenne über ideal leitendem Boden. Der Abstand von 2,15 dB zwischen EIRP und ERP gilt hier nicht."
+      },
+      "pruefung": "Bezug EMRP belegt (ITU-R BS.561-2). Für 100 kW und 2000 kW fehlt eine Primärquelle."
     },
     {
       "id": "sw-broadcast",
@@ -70,17 +76,20 @@
         "typical": {
           "value": 250,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Internationale Rundfunksender"
         },
         "max": {
           "value": 500,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Großsender (BBC, VOA)"
         },
         "notes": "Viele Sender nutzen Richtantennen mit hohem Gewinn"
-      }
+      },
+      "pruefung": "Die Werte entsprechen üblichen Senderleistungen. Für den Bezug ERP fehlt ein Beleg."
     },
     {
       "id": "fm-broadcast",
@@ -98,17 +107,20 @@
         "typical": {
           "value": 10,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Regionalsender"
         },
         "max": {
           "value": 100,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Großsender an Hochstandorten"
         },
         "notes": "Typisch 1-100 kW ERP je nach Versorgungsgebiet"
-      }
+      },
+      "pruefung": "Die Senderliste des BAKOM (Stand 09.01.2025) reicht nur bis 10 kW ERP. Für 100 kW an Hochstandorten fehlt eine Primärquelle."
     },
     {
       "id": "dab-vhf",
@@ -124,19 +136,22 @@
       "notes": "Blöcke 5A-13F, je 1,536 MHz Bandbreite",
       "power": {
         "typical": {
-          "value": 4,
+          "value": 1,
           "unit": "kW",
-          "type": "ERP",
-          "context": "SFN-Sender"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Median der Schweizer Sender (30 dBW)"
         },
         "max": {
-          "value": 10,
+          "value": 42,
           "unit": "kW",
-          "type": "ERP",
-          "context": "Großsender"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Säntis, Kanal 12C (46,2 dBW)"
         },
-        "notes": "Typisch 1-10 kW ERP pro Standort im SFN"
-      }
+        "notes": "Die Schweizer Sender reichen von wenigen Watt bis 42 kW ERP."
+      },
+      "quelle": "BAKOM, Betriebsdaten T-DAB, Oktober 2026"
     },
     {
       "id": "dab-l",
@@ -154,17 +169,20 @@
         "typical": {
           "value": 2,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Lokalsender"
         },
         "max": {
           "value": 5,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Regionalsender"
         },
         "notes": "Geringere Leistungen als Band III wegen höherer Frequenz"
-      }
+      },
+      "pruefung": "Das Band ist in der EU dem Mobilfunk zugeordnet (Durchführungsbeschluss (EU) 2015/750). Für die früheren DAB-Leistungen fehlt eine Primärquelle."
     },
     {
       "id": "dvb-t-uhf",
@@ -182,17 +200,20 @@
         "typical": {
           "value": 20,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Regionalsender"
         },
         "max": {
           "value": 50,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Großsender (Hochstandorte)"
         },
         "notes": "Typisch 10-50 kW ERP, SFN ermöglicht geringere Einzelleistungen"
-      }
+      },
+      "pruefung": "Belegt sind einzelne Sender mit 15 kW und 40 kW ERP (Media Broadcast, 14.11.2017). Für 20 kW und 50 kW fehlt eine Primärquelle."
     }
   ],
   "mobile": [
@@ -210,19 +231,48 @@
       "notes": "Uplink 880-915 MHz, Downlink 925-960 MHz. Wird für LTE umgenutzt.",
       "power": {
         "typical": {
-          "value": 1,
-          "unit": "W",
-          "type": "EIRP",
-          "context": "Mobilgerät (Class 4)"
-        },
-        "max": {
           "value": 2,
           "unit": "W",
-          "type": "EIRP",
-          "context": "Mobilgerät Maximum (33 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 4 (33 dBm)"
         },
-        "notes": "Basisstation typisch 20-40 W pro Sektor"
-      }
+        "max": {
+          "value": 8,
+          "unit": "W",
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 2 (39 dBm)"
+        },
+        "notes": "Angabe am Antennenanschluss. Der Gewinn der Geräteantenne ist nicht enthalten. Basisstation typisch 20-40 W pro Sektor."
+      },
+      "quelle": "ETSI TS 145 005 V17, Tabelle 4.1-1"
+    },
+    {
+      "id": "gsm-900-bts",
+      "name": "GSM 900 base station",
+      "nameDE": "Basisstation 2G (900 MHz)",
+      "minHz": 925000000,
+      "maxHz": 960000000,
+      "category": "mobile",
+      "description": "GSM downlink from the base station",
+      "descriptionDE": "GSM-Abwärtsstrecke von der Basisstation",
+      "region": "europe",
+      "standard": "ETSI TS 145 005",
+      "power": {
+        "typical": {
+          "value": 20,
+          "unit": "W",
+          "stage": "transmitter",
+          "context": "Sendeeinheit Klasse 5 (20 bis unter 40 W)"
+        },
+        "max": {
+          "value": 640,
+          "unit": "W",
+          "stage": "transmitter",
+          "context": "Sendeeinheit Klasse 1, obere Grenze"
+        },
+        "notes": "Leistung je Sendeeinheit vor dem Zusammenschalten der Kanäle. Der Antennengewinn ist nicht enthalten."
+      },
+      "pruefung": "Die Leistungsklassen sind belegt (ETSI TS 145 005 V17, Tabelle 4.1-6). Welche Klasse im Netz üblich ist, sagt die Norm nicht; dafür fehlt eine Primärquelle."
     },
     {
       "id": "gsm-1800",
@@ -240,17 +290,18 @@
         "typical": {
           "value": 1,
           "unit": "W",
-          "type": "EIRP",
-          "context": "Mobilgerät (Class 1)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 1 (30 dBm)"
         },
         "max": {
-          "value": 1,
+          "value": 4,
           "unit": "W",
-          "type": "EIRP",
-          "context": "Mobilgerät Maximum (30 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (36 dBm)"
         },
-        "notes": "Basisstation typisch 20-40 W pro Sektor"
-      }
+        "notes": "Angabe am Antennenanschluss. Der Gewinn der Geräteantenne ist nicht enthalten. Basisstation typisch 20-40 W pro Sektor."
+      },
+      "quelle": "ETSI TS 145 005 V17, Tabelle 4.1-1"
     },
     {
       "id": "umts-2100",
@@ -263,22 +314,23 @@
       "descriptionDE": "3G-Mobilfunk (UMTS)",
       "region": "worldwide",
       "standard": "3GPP TS 25.104",
-      "notes": "Uplink 1920-1980 MHz, Downlink 2110-2170 MHz. Band 1.",
+      "notes": "In Deutschland seit dem 30.12.2021 abgeschaltet. Uplink 1920-1980 MHz, Downlink 2110-2170 MHz. Band 1.",
       "power": {
         "typical": {
           "value": 125,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät (21 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 4 (21 dBm)"
         },
         "max": {
           "value": 250,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät Power Class 3 (24 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (24 dBm)"
         },
-        "notes": "Basisstation typisch 20-40 W pro Sektor"
-      }
+        "notes": "Angabe am Antennenanschluss. Der Gewinn der Geräteantenne ist nicht enthalten. Basisstation typisch 20-40 W pro Sektor."
+      },
+      "quelle": "ETSI TS 125 101 V17, Tabelle 6.1"
     },
     {
       "id": "lte-700",
@@ -296,17 +348,18 @@
         "typical": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät (23 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (23 dBm)"
         },
         "max": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät Power Class 3"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (23 dBm)"
         },
-        "notes": "Basisstation Makro: 20-40 W pro Port, typisch 2x2 oder 4x4 MIMO"
-      }
+        "notes": "Angabe am Antennenanschluss. Der Gewinn der Geräteantenne ist nicht enthalten. Basisstation Makro: 20-40 W pro Port, typisch 2x2 oder 4x4 MIMO."
+      },
+      "quelle": "ETSI TS 136 101, Tabelle 6.2.2-1"
     },
     {
       "id": "lte-800",
@@ -324,17 +377,18 @@
         "typical": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät (23 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (23 dBm)"
         },
         "max": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät Power Class 3"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (23 dBm)"
         },
-        "notes": "Basisstation Makro: 20-40 W pro Port"
-      }
+        "notes": "Angabe am Antennenanschluss. Der Gewinn der Geräteantenne ist nicht enthalten. Basisstation Makro: 20-40 W pro Port."
+      },
+      "quelle": "ETSI TS 136 101, Tabelle 6.2.2-1"
     },
     {
       "id": "lte-1800",
@@ -352,17 +406,18 @@
         "typical": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät (23 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (23 dBm)"
         },
         "max": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät Power Class 3"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (23 dBm)"
         },
-        "notes": "Basisstation Makro: 20-40 W pro Port"
-      }
+        "notes": "Angabe am Antennenanschluss. Der Gewinn der Geräteantenne ist nicht enthalten. Basisstation Makro: 20-40 W pro Port."
+      },
+      "quelle": "ETSI TS 136 101, Tabelle 6.2.2-1"
     },
     {
       "id": "lte-2600",
@@ -380,17 +435,40 @@
         "typical": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät (23 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (23 dBm)"
         },
         "max": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät Power Class 3"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (23 dBm)"
         },
-        "notes": "Basisstation Makro: 20-40 W pro Port"
-      }
+        "notes": "Angabe am Antennenanschluss. Der Gewinn der Geräteantenne ist nicht enthalten. Basisstation Makro: 20-40 W pro Port."
+      },
+      "quelle": "ETSI TS 136 101, Tabelle 6.2.2-1"
+    },
+    {
+      "id": "lte-2600-bs",
+      "name": "LTE Band 7 base station",
+      "nameDE": "Basisstation 4G (2600 MHz)",
+      "minHz": 2620000000,
+      "maxHz": 2690000000,
+      "category": "mobile",
+      "description": "LTE downlink from a macro base station",
+      "descriptionDE": "LTE-Abwärtsstrecke einer Makro-Basisstation",
+      "region": "worldwide",
+      "standard": "3GPP TS 36.104",
+      "power": {
+        "max": {
+          "value": 40,
+          "unit": "W",
+          "stage": "transmitter",
+          "context": "Makrozelle, 10 oder 20 MHz Kanalbreite (46 dBm)"
+        },
+        "notes": "Bei 5 MHz Kanalbreite sind es 20 W (43 dBm). Der Antennengewinn von 16 bis 18 dBi ist nicht enthalten."
+      },
+      "quelle": "Report ITU-R M.2292-0, Tabelle 3"
     },
     {
       "id": "5g-n78",
@@ -408,17 +486,18 @@
         "typical": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät (23 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (23 dBm)"
         },
         "max": {
-          "value": 400,
+          "value": 800,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät Power Class 2 (26 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 1.5 (29 dBm)"
         },
-        "notes": "Basisstation Massive MIMO: bis ~1,3 kW Gesamtleistung (64T64R)"
-      }
+        "notes": "Angabe am Antennenanschluss. Der Gewinn der Geräteantenne ist nicht enthalten. Basisstation Massive MIMO: bis ~1,3 kW Gesamtleistung (64T64R)."
+      },
+      "quelle": "ETSI TS 138 101-1, Tabelle 6.2.1-1"
     },
     {
       "id": "5g-n79",
@@ -436,17 +515,18 @@
         "typical": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät (23 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 3 (23 dBm)"
         },
         "max": {
-          "value": 400,
+          "value": 800,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät Power Class 2 (26 dBm)"
+          "stage": "transmitter",
+          "context": "Mobilgerät Klasse 1.5 (29 dBm)"
         },
-        "notes": "Basisstation Massive MIMO: ähnlich n78"
-      }
+        "notes": "Angabe am Antennenanschluss. Der Gewinn der Geräteantenne ist nicht enthalten. Basisstation Massive MIMO: ähnlich n78."
+      },
+      "quelle": "ETSI TS 138 101-1, Tabelle 6.2.1-1"
     },
     {
       "id": "5g-n258",
@@ -462,19 +542,24 @@
       "notes": "Sehr hohe Datenraten, sehr begrenzte Reichweite (<500m)",
       "power": {
         "typical": {
-          "value": 200,
-          "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät (23 dBm)"
+          "value": 22.4,
+          "unit": "dBm",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "measure": "peak",
+          "context": "Mobilgerät Klasse 3, Mindestwert der Spitze"
         },
         "max": {
-          "value": 400,
-          "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät Power Class 2 (26 dBm)"
+          "value": 43,
+          "unit": "dBm",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "measure": "peak",
+          "context": "Mobilgerät Klasse 3, Obergrenze"
         },
-        "notes": "Basisstation: typisch 1-4 W mit Beamforming, effektiv höhere EIRP"
-      }
+        "notes": "Bei Millimeterwellen gilt die Grenze für die abgestrahlte Leistung, weil die Antenne fest eingebaut ist. Die gesamte Strahlungsleistung darf 23 dBm nicht übersteigen."
+      },
+      "quelle": "ETSI TS 138 101-2, Tabellen 6.2.1.3-1 und 6.2.1.3-2"
     },
     {
       "id": "5g-n260",
@@ -490,19 +575,24 @@
       "notes": "Hauptsächlich in USA. Bis zu 800 MHz Kanalbreite.",
       "power": {
         "typical": {
-          "value": 200,
-          "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät (23 dBm)"
+          "value": 20.6,
+          "unit": "dBm",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "measure": "peak",
+          "context": "Mobilgerät Klasse 3, Mindestwert der Spitze"
         },
         "max": {
-          "value": 400,
-          "unit": "mW",
-          "type": "EIRP",
-          "context": "Mobilgerät Power Class 2 (26 dBm)"
+          "value": 43,
+          "unit": "dBm",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "measure": "peak",
+          "context": "Mobilgerät Klasse 3, Obergrenze"
         },
-        "notes": "Basisstation: typisch 1-4 W mit Beamforming"
-      }
+        "notes": "Bei Millimeterwellen gilt die Grenze für die abgestrahlte Leistung, weil die Antenne fest eingebaut ist. Die gesamte Strahlungsleistung darf 23 dBm nicht übersteigen."
+      },
+      "quelle": "ETSI TS 138 101-2, Tabellen 6.2.1.3-1 und 6.2.1.3-2"
     }
   ],
   "wlan": [
@@ -522,17 +612,20 @@
         "typical": {
           "value": 100,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Endgerät (Client)"
         },
         "max": {
           "value": 100,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "ETSI-Limit Europa (20 dBm)"
         },
         "notes": "20 dBm EIRP für OFDM, 18 dBm für CCK. USA erlaubt bis 1 W."
-      }
+      },
+      "quelle": "Durchführungsbeschluss (EU) 2025/105, Anhang (2400-2483,5 MHz: 100 mW EIRP)"
     },
     {
       "id": "wifi-5g-low",
@@ -550,17 +643,20 @@
         "typical": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Access Point"
         },
         "max": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "ETSI-Limit Europa (23 dBm)"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Grenze in der EU (23 dBm)"
         },
         "notes": "UNII-1 nur Indoor, UNII-2 mit DFS/TPC"
-      }
+      },
+      "quelle": "BNetzA, Vfg. 136/2022 (setzt Durchführungsbeschluss (EU) 2022/179 um)"
     },
     {
       "id": "wifi-5g-high",
@@ -578,17 +674,20 @@
         "typical": {
           "value": 500,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Access Point mit TPC"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Grenze ohne Leistungsregelung (TPC)"
         },
         "max": {
           "value": 1000,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "ETSI-Limit Europa mit TPC (30 dBm)"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Grenze mit Leistungsregelung (30 dBm)"
         },
-        "notes": "Höhere Leistung nur mit TPC (Transmit Power Control)"
-      }
+        "notes": "Ohne TPC sinkt die Grenze um 3 dB."
+      },
+      "quelle": "BNetzA, Vfg. 136/2022 (setzt Durchführungsbeschluss (EU) 2022/179 um)"
     },
     {
       "id": "wifi-5g-ism",
@@ -606,45 +705,51 @@
         "typical": {
           "value": 25,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Endgerät"
         },
         "max": {
           "value": 4000,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "ETSI-Limit Europa (Fixed Outdoor)"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Fest installierte Breitbandstrecke (BFWA)"
         },
-        "notes": "25 mW - 4 W EIRP je nach Anwendung und Region"
-      }
+        "notes": "25 mW EIRP für Funkanwendungen geringer Reichweite. Bis 4 W EIRP nur für fest installierte Breitbandstrecken (BFWA)."
+      },
+      "quelle": "ERC/REC 70-03 (25 mW); ECC/REC/(06)04, Anhang 1 (36 dBm)"
     },
     {
       "id": "wifi-6e",
       "name": "WiFi 6E (6 GHz)",
       "nameDE": "WLAN 6E (6 GHz)",
-      "minHz": 5925000000,
-      "maxHz": 7125000000,
+      "minHz": 5945000000,
+      "maxHz": 6425000000,
       "category": "wlan",
       "description": "WiFi 6E in 6 GHz band",
       "descriptionDE": "WLAN 6E im 6 GHz Band",
-      "region": "worldwide",
+      "region": "europe",
       "standard": "IEEE 802.11ax",
-      "notes": "1200 MHz neues Spektrum. LPI (Low Power Indoor) und VLP (Very Low Power).",
+      "notes": "In der EU 480 MHz Spektrum: LPI (Low Power Indoor) nur in Gebäuden, VLP (Very Low Power) auch im Freien. Bis 7125 MHz reicht das Band nur außerhalb der EU, etwa in den USA.",
       "power": {
         "typical": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "LPI Indoor (23 dBm)"
         },
         "max": {
           "value": 200,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "LPI Maximum Europa"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "LPI, EU-Grenze"
         },
         "notes": "VLP (Very Low Power): max 25 mW (14 dBm) EIRP für portable Geräte"
-      }
+      },
+      "quelle": "Durchführungsbeschluss (EU) 2021/1067, Anhang"
     },
     {
       "id": "wifi-60g",
@@ -662,17 +767,20 @@
         "typical": {
           "value": 10,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Endgerät"
         },
         "max": {
-          "value": 500,
-          "unit": "mW",
-          "type": "EIRP",
-          "context": "Mit Beamforming"
+          "value": 40,
+          "unit": "dBm",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Grenze in Europa (10 W)"
         },
         "notes": "Hohe atmosphärische Dämpfung (O2-Absorption) begrenzt Reichweite"
-      }
+      },
+      "pruefung": "Die Grenze von 40 dBm EIRP ist belegt (ERC/REC 70-03, Anhang 3, c1). Für 10 mW als üblichen Wert fehlt eine Primärquelle."
     }
   ],
   "satellite": [
@@ -692,11 +800,13 @@
         "typical": {
           "value": 1000,
           "unit": "W",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "GPS-Satellit (30 dBW)"
         },
-        "notes": "Empfangspegel auf Erdoberfläche: ca. -154 dBW"
-      }
+        "notes": "Mindestpegel am Boden: -157,9 dBW (Block IIF) oder -157,0 dBW (GPS III) je Signalanteil I5 und Q5."
+      },
+      "pruefung": "Belegt ist nur der Empfangspegel (IS-GPS-705J). Für 1000 W EIRP fehlt eine Primärquelle."
     },
     {
       "id": "gps-l2",
@@ -714,11 +824,13 @@
         "typical": {
           "value": 100,
           "unit": "W",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "GPS-Satellit (20 dBW)"
         },
         "notes": "Empfangspegel auf Erdoberfläche: ca. -160 dBW"
-      }
+      },
+      "pruefung": "IS-GPS-200 nennt nur den Empfangspegel. Für 100 W EIRP fehlt eine Primärquelle."
     },
     {
       "id": "gps-l1",
@@ -736,11 +848,13 @@
         "typical": {
           "value": 500,
           "unit": "W",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "GPS-Satellit (27 dBW)"
         },
         "notes": "Empfangspegel auf Erdoberfläche: ca. -158 dBW"
-      }
+      },
+      "pruefung": "Belegt sind mindestens 27 W am Antenneneingang des Satelliten. Für 500 W EIRP fehlt eine Primärquelle."
     },
     {
       "id": "galileo-e1",
@@ -756,13 +870,15 @@
       "notes": "Kompatibel mit GPS L1",
       "power": {
         "typical": {
-          "value": 450,
+          "value": 560,
           "unit": "W",
-          "type": "EIRP",
-          "context": "Galileo-Satellit"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Galileo-Satellit, Richtung Erdmittelpunkt (27,5 dBW)"
         },
-        "notes": "Ähnliche Leistung wie GPS L1"
-      }
+        "notes": "Gilt für die offenen Signalanteile. Zum Rand der Erde hin steigt die EIRP auf bis zu 29,3 dBW."
+      },
+      "quelle": "Gemeinsame Forschungsstelle der EU, Galileo-Antennenmodell GRAP, Datei E1"
     },
     {
       "id": "glonass-l1",
@@ -779,11 +895,13 @@
         "typical": {
           "value": 400,
           "unit": "W",
-          "type": "EIRP",
-          "context": "GLONASS-Satellit"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "GLONASS-Satellit, Höchstwert (26 dBW)"
         },
-        "notes": "FDMA nutzt unterschiedliche Frequenzen pro Satellit"
-      }
+        "notes": "15 dBW am Sender und 11 dB Antennengewinn. FDMA nutzt unterschiedliche Frequenzen pro Satellit."
+      },
+      "quelle": "ITU-R M.1787-6, Tabelle 2"
     },
     {
       "id": "sat-l-band",
@@ -798,19 +916,22 @@
       "notes": "Inmarsat, Thuraya, etc. Downlink.",
       "power": {
         "typical": {
-          "value": 2,
-          "unit": "W",
-          "type": "EIRP",
-          "context": "Handheld-Terminal (Iridium)"
+          "value": 11.2,
+          "unit": "kW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Satellit, je Kanal (40,5 dBW)"
         },
         "max": {
-          "value": 16,
-          "unit": "W",
-          "type": "EIRP",
-          "context": "Inmarsat Mini-M Terminal"
+          "value": 690,
+          "unit": "kW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Satellit, Höchstwert je Strahlungskeule (58,4 dBW)"
         },
-        "notes": "Satellit: typisch 50-100 kW EIRP pro Spot-Beam"
-      }
+        "notes": "Die Werte gelten für den Satelliten. Terminals senden im Uplink und damit nicht in diesem Band."
+      },
+      "quelle": "ITU-R M.1184-3, Tabellen 1b und 2"
     },
     {
       "id": "sat-c-band",
@@ -825,13 +946,15 @@
       "notes": "Geringe Regendämpfung, große Antennen erforderlich",
       "power": {
         "typical": {
-          "value": 10,
-          "unit": "W",
-          "type": "EIRP",
-          "context": "Transponder pro Carrier"
+          "value": 5,
+          "unit": "kW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Fernsehsatellit, C-Band (37 dBW)"
         },
-        "notes": "Satellit: typisch 30-50 W pro Transponder, EIRP mit Antenne: 30-40 dBW"
-      }
+        "notes": "EIRP ist Verstärkerleistung mal Antennengewinn. Die Verstärker selbst liefern einige zehn Watt."
+      },
+      "quelle": "FCC DA 96-1942, S. 6"
     },
     {
       "id": "sat-ku-downlink",
@@ -846,13 +969,22 @@
       "notes": "Standard für Satelliten-TV (Astra, Eutelsat)",
       "power": {
         "typical": {
-          "value": 150,
-          "unit": "W",
-          "type": "EIRP",
-          "context": "Transponder"
+          "value": 89,
+          "unit": "kW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Telstar 7, 100-W-Verstärker (49,5 dBW)"
         },
-        "notes": "Satellit EIRP: typisch 50-55 dBW pro Transponder"
-      }
+        "max": {
+          "value": 200,
+          "unit": "kW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Telstar 7, geändert (53 dBW)"
+        },
+        "notes": "EIRP ist Verstärkerleistung mal Antennengewinn. Die Verstärker selbst liefern rund 100 W."
+      },
+      "quelle": "FCC DA 99-1984, S. 2"
     },
     {
       "id": "sat-ku-uplink",
@@ -869,17 +1001,19 @@
         "typical": {
           "value": 2,
           "unit": "W",
-          "type": "EIRP",
-          "context": "VSAT-Terminal"
+          "stage": "transmitter",
+          "context": "VSAT-Terminal, Verstärkerleistung"
         },
         "max": {
-          "value": 400,
-          "unit": "W",
-          "type": "EIRP",
-          "context": "Uplink-Station (Teleport)"
+          "value": 1000,
+          "unit": "kW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Große Erdfunkstelle, CEPT-Obergrenze (60 dBW)"
         },
-        "notes": "VSAT typisch 1-4 W, professionelle Uplinks bis mehrere 100 W"
-      }
+        "notes": "VSAT-Verstärker liefern wenige Watt. Erst die Richtantenne macht daraus eine hohe EIRP."
+      },
+      "pruefung": "Die Obergrenze ist belegt (ECC/DEC/(06)03, S. 5). Für 2 W Verstärkerleistung fehlt eine Primärquelle."
     },
     {
       "id": "sat-ka-downlink",
@@ -894,13 +1028,22 @@
       "notes": "Starlink, OneWeb, etc. Hohe Regendämpfung.",
       "power": {
         "typical": {
-          "value": 50,
-          "unit": "W",
-          "type": "EIRP",
-          "context": "HTS Spot-Beam"
+          "value": 10.7,
+          "unit": "kW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Beispielsystem in niedriger Umlaufbahn (40,3 dBW)"
         },
-        "notes": "Satellit EIRP pro Spot-Beam: 40-50 dBW"
-      }
+        "max": {
+          "value": 501,
+          "unit": "kW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Geostationäres Beispielsystem, je Träger (57 dBW)"
+        },
+        "notes": "EIRP mit Antennengewinn. Beispielsysteme aus der Empfehlung, keine Grenzwerte."
+      },
+      "quelle": "ITU-R S.1328-5, S. 6 und 8"
     },
     {
       "id": "sat-ka-uplink",
@@ -912,22 +1055,25 @@
       "description": "High-throughput satellite (Ka-Band uplink)",
       "descriptionDE": "Hochdurchsatz-Satellit (Ka-Band Uplink)",
       "region": "worldwide",
-      "notes": "Moderne HTS-Systeme nutzen dieses Band",
+      "notes": "Bei Starlink senden hier die Gateways, nach den Plänen für die zweite Generation auch Endgeräte. Heute senden die Endgeräte bei 14,0-14,5 GHz.",
       "power": {
         "typical": {
-          "value": 2,
-          "unit": "W",
-          "type": "EIRP",
-          "context": "Consumer-Terminal (Starlink)"
+          "value": 11.7,
+          "unit": "kW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Erdfunkstelle für ein System in niedriger Umlaufbahn (40,7 dBW)"
         },
         "max": {
-          "value": 4,
-          "unit": "W",
-          "type": "EIRP",
-          "context": "Business-Terminal"
+          "value": 15.5,
+          "unit": "kW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Erdfunkstelle für ein geostationäres System (41,9 dBW)"
         },
-        "notes": "Starlink-Terminal: typisch 1-2 W mit Phased-Array"
-      }
+        "notes": "Beispielsysteme aus der Empfehlung, keine Grenzwerte."
+      },
+      "quelle": "ITU-R S.1328-5, S. 6 und 8; FCC 22-91, Rn. 42 und 53 (Starlink)"
     }
   ],
   "radar": [
@@ -941,22 +1087,25 @@
       "description": "Air traffic control primary surveillance radar",
       "descriptionDE": "Primärradar für Flugsicherung",
       "region": "worldwide",
-      "notes": "Grosse Reichweite (bis 400 km), Rotation alle 4-12s",
+      "notes": "Große Reichweite (bis 400 km), Rotation alle 4-12 s",
       "power": {
         "typical": {
-          "value": 1,
-          "unit": "MW",
-          "type": "Peak",
-          "context": "En-Route Radar (ASR)"
+          "value": 100,
+          "unit": "kW",
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Streckenradar (80 dBm)"
         },
         "max": {
           "value": 5,
           "unit": "MW",
-          "type": "Peak",
-          "context": "Langstrecken-Überwachung"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Streckenradar mit Klystron (97 dBm)"
         },
-        "notes": "Mittlere Leistung: wenige kW wegen niedrigem Duty Cycle"
-      }
+        "notes": "Die Systeme der Empfehlung reichen von 25 kW mit Halbleitersender bis 5 MW mit Klystron."
+      },
+      "quelle": "ITU-R M.1463-3, Tabelle 1"
     },
     {
       "id": "radar-atc-s",
@@ -965,25 +1114,28 @@
       "minHz": 2700000000,
       "maxHz": 2900000000,
       "category": "radar",
-      "description": "Air traffic control radar (secondary)",
-      "descriptionDE": "Sekundärradar für Flugsicherung",
+      "description": "Air traffic control primary radar for terminal areas",
+      "descriptionDE": "Primärradar für die Flugsicherung im Nahbereich",
       "region": "worldwide",
       "notes": "Terminal Area Radar, mittlere Reichweite",
       "power": {
         "typical": {
-          "value": 500,
+          "value": 25,
           "unit": "kW",
-          "type": "Peak",
-          "context": "Terminal Radar (ASR-11)"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Flughafenradar ASR-11"
         },
         "max": {
-          "value": 1,
+          "value": 1.4,
           "unit": "MW",
-          "type": "Peak",
-          "context": "Präzisionsradar"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Flughafenradar, Typ A der Empfehlung"
         },
-        "notes": "SSR (Secondary) arbeitet mit deutlich geringerer Leistung"
-      }
+        "notes": "Die Systeme der Empfehlung reichen von 22 kW bis 1,4 MW."
+      },
+      "quelle": "FAA, Produktseite ASR-11; ITU-R M.1464-2, Tabelle 1"
     },
     {
       "id": "radar-weather",
@@ -1000,17 +1152,20 @@
         "typical": {
           "value": 250,
           "unit": "kW",
-          "type": "Peak",
-          "context": "DWD-Wetterradar"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Häufigster Wert im C-Band"
         },
         "max": {
-          "value": 750,
+          "value": 500,
           "unit": "kW",
-          "type": "Peak",
-          "context": "NEXRAD (USA)"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Wetterradar des DWD (Magnetron)"
         },
-        "notes": "Mittlere Leistung: typisch 300-700 W"
-      }
+        "notes": "Halbleitersender kommen mit rund 10 kW Spitze aus. Sie senden dafür längere Pulse."
+      },
+      "quelle": "ITU-R M.1849-3, Tabelle 7; Messbericht des DWD, egusphere-2026-198, S. 4 und 6"
     },
     {
       "id": "radar-marine",
@@ -1027,17 +1182,20 @@
         "typical": {
           "value": 10,
           "unit": "kW",
-          "type": "Peak",
-          "context": "Sportboot/Yacht"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Sportboot, Höchstwert"
         },
         "max": {
-          "value": 25,
+          "value": 50,
           "unit": "kW",
-          "type": "Peak",
-          "context": "Handelsschiff"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Berufsschifffahrt, Höchstwert"
         },
-        "notes": "S-Band Marine-Radar: 30-60 kW Peak für große Schiffe"
-      }
+        "notes": "S-Band-Radar der Berufsschifffahrt: 30 bis 75 kW Spitze."
+      },
+      "quelle": "ITU-R M.1313-1, Tabellen 2 und 4"
     },
     {
       "id": "radar-police-k",
@@ -1054,17 +1212,20 @@
         "typical": {
           "value": 5,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Handmessgerät"
         },
         "max": {
           "value": 100,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Stationäre Anlage"
         },
         "notes": "Sehr geringe Leistung, Doppler-CW-Radar"
-      }
+      },
+      "pruefung": "Die Grenze von 100 mW EIRP ist belegt (ERC/REC 70-03). Für 5 mW fehlt eine Primärquelle."
     },
     {
       "id": "radar-police-ka",
@@ -1081,17 +1242,20 @@
         "typical": {
           "value": 5,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Handmessgerät"
         },
         "max": {
           "value": 100,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Photo-Radar"
         },
-        "notes": "Sehr geringe Leistung wegen Augensicherheit"
-      }
+        "notes": "Sehr geringe Leistung, Doppler-CW-Radar"
+      },
+      "pruefung": "Für 5 mW und 100 mW EIRP fehlt eine Primärquelle."
     },
     {
       "id": "radar-automotive-24",
@@ -1105,20 +1269,16 @@
       "region": "worldwide",
       "notes": "Ausgelaufen ist der UWB-Nahbereich 21,65-26,65 GHz (EU-Frist 01.01.2022). Der Schmalbandbereich 24,05-24,25 GHz bleibt nutzbar; neue Systeme arbeiten bei 76-81 GHz.",
       "power": {
-        "typical": {
-          "value": 10,
-          "unit": "mW",
-          "type": "EIRP",
-          "context": "UWB-Radar"
-        },
         "max": {
-          "value": 20,
-          "unit": "dBm",
-          "type": "EIRP",
-          "context": "ETSI-Limit"
+          "value": 100,
+          "unit": "mW",
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Grenze für Schmalbandradar (20 dBm)"
         },
-        "notes": "Schmalbandradar erlaubt höhere mittlere EIRP"
-      }
+        "notes": "24,075-24,15 GHz: 100 mW nur mit begrenzter Verweilzeit, sonst 0,1 mW EIRP."
+      },
+      "quelle": "ERC/REC 70-03, Anhang 5; ECC/DEC/(04)10"
     },
     {
       "id": "radar-automotive-77",
@@ -1136,17 +1296,21 @@
         "typical": {
           "value": 10,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Durchschnittliche Leistung"
         },
         "max": {
           "value": 55,
           "unit": "dBm",
-          "type": "EIRP",
-          "context": "Peak EIRP (ETSI)"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "measure": "peak",
+          "context": "Spitzengrenze für 76-77 GHz"
         },
-        "notes": "Mittlere EIRP: typisch 3 dBm, Peak bis 55 dBm mit Chirp"
-      }
+        "notes": "Grenze des Mittelwerts für 76-77 GHz: 50 dBm EIRP, bei Pulsradar 23,5 dBm."
+      },
+      "pruefung": "Die Grenzwerte sind belegt (ETSI EN 301 091, Tabelle 2; ERC/REC 70-03, Anhang 5). Für 10 mW als üblichen Mittelwert fehlt eine Primärquelle."
     }
   ],
   "amateur": [
@@ -1161,15 +1325,17 @@
       "descriptionDE": "Längstwellenband mit nur 2,1 kHz Bandbreite",
       "region": "europe",
       "standard": "AFuV Anlage 1; IARU R1 Bandplan",
-      "notes": "Auf der WRC-07 zugewiesen, Sekundärstatus. Leistungsgrenze als EIRP.",
+      "notes": "Auf der WRC-07 zugewiesen, Sekundärstatus. Leistungsgrenze als ERP.",
       "power": {
         "max": {
           "value": 1,
           "unit": "W",
-          "type": "EIRP",
-          "context": "Deutschland"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Klasse A (Deutschland)"
         }
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 1"
     },
     {
       "id": "ham-630m",
@@ -1182,15 +1348,17 @@
       "descriptionDE": "Mittelwellenband oberhalb des historischen Seenot-Rufbereichs",
       "region": "europe",
       "standard": "AFuV Anlage 1; IARU R1 Bandplan",
-      "notes": "Auf der WRC-12 zugewiesen, Sekundärstatus. Leistungsgrenze als EIRP.",
+      "notes": "Auf der WRC-12 zugewiesen, Sekundärstatus. Leistungsgrenze als ERP.",
       "power": {
         "max": {
           "value": 1,
           "unit": "W",
-          "type": "EIRP",
-          "context": "Deutschland"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Klasse A (Deutschland)"
         }
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 2"
     },
     {
       "id": "ham-160m",
@@ -1207,17 +1375,20 @@
         "typical": {
           "value": 100,
           "unit": "W",
-          "type": "PEP",
-          "context": "Klasse E (Deutschland)"
+          "stage": "transmitter",
+          "measure": "PEP",
+          "context": "Klasse E, 1810-1850 kHz"
         },
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
-          "context": "Klasse A (Deutschland)"
+          "stage": "transmitter",
+          "measure": "PEP",
+          "context": "Klasse A, 1810-1850 kHz"
         },
-        "notes": "Leistungsbegrenzung frequenzabhängig, Antennenwirkungsgrad oft gering"
-      }
+        "notes": "Von 1850 bis 1890 kHz sind es 75 W, von 1890 bis 2000 kHz 10 W, jeweils für beide Klassen."
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 3 bis 5"
     },
     {
       "id": "ham-80m",
@@ -1234,17 +1405,20 @@
         "typical": {
           "value": 100,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse E (Deutschland)"
         },
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         },
         "notes": "Klasse A erlaubt 750 W PEP an der Antenne"
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 6"
     },
     {
       "id": "ham-60m",
@@ -1260,12 +1434,14 @@
       "notes": "WRC-15-Sekundärzuweisung. In Deutschland durchgehender Bereich mit 15 W EIRP.",
       "power": {
         "max": {
-          "value": 15,
+          "value": 9.14,
           "unit": "W",
-          "type": "EIRP",
-          "context": "Deutschland"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Deutschland (entspricht 15 W EIRP)"
         }
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 7"
     },
     {
       "id": "ham-40m",
@@ -1279,20 +1455,16 @@
       "region": "europe",
       "notes": "Gutes DX-Band nachts",
       "power": {
-        "typical": {
-          "value": 100,
-          "unit": "W",
-          "type": "PEP",
-          "context": "Klasse E (Deutschland)"
-        },
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         },
         "notes": "USA: bis 1500 W erlaubt"
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 8"
     },
     {
       "id": "ham-30m",
@@ -1310,10 +1482,12 @@
         "max": {
           "value": 150,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         }
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 9"
     },
     {
       "id": "ham-20m",
@@ -1327,20 +1501,16 @@
       "region": "worldwide",
       "notes": "Bestes Band für weltweite Verbindungen",
       "power": {
-        "typical": {
-          "value": 100,
-          "unit": "W",
-          "type": "PEP",
-          "context": "Klasse E (Deutschland)"
-        },
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         },
         "notes": "DX-Stationen oft mit Endstufen und Richtantennen"
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 10"
     },
     {
       "id": "ham-17m",
@@ -1358,10 +1528,12 @@
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         }
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 11"
     },
     {
       "id": "ham-15m",
@@ -1378,17 +1550,20 @@
         "typical": {
           "value": 100,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse E (Deutschland)"
         },
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         },
         "notes": "Klasse E darf auf diesem Band senden"
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 12"
     },
     {
       "id": "ham-12m",
@@ -1406,10 +1581,12 @@
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         }
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 13"
     },
     {
       "id": "ham-10m",
@@ -1426,17 +1603,20 @@
         "typical": {
           "value": 100,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse E (Deutschland)"
         },
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         },
         "notes": "Einstiegsband für Klasse E"
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 14"
     },
     {
       "id": "ham-6m",
@@ -1450,20 +1630,16 @@
       "region": "europe",
       "notes": "Übergang HF/VHF, unvorhersagbare Ausbreitung. In ITU-Region 1 (DE) 50-52 MHz, in Region 2/3 50-54 MHz.",
       "power": {
-        "typical": {
-          "value": 25,
-          "unit": "W",
-          "type": "PEP",
-          "context": "Klasse E (Deutschland)"
-        },
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
-          "context": "Klasse A (Deutschland)"
+          "stage": "transmitter",
+          "measure": "PEP",
+          "context": "Klasse A, 50,0-50,4 MHz"
         },
-        "notes": "Klasse E: 25 W PEP, nur 50,08-51,0 MHz"
-      }
+        "notes": "Von 50,4 bis 52 MHz sind es 25 W. Klasse E ist auf diesem Band nicht zugelassen."
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 15 und 16"
     },
     {
       "id": "ham-4m",
@@ -1481,10 +1657,12 @@
         "max": {
           "value": 25,
           "unit": "W",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Klasse A (Allgemeinzuteilung)"
         }
-      }
+      },
+      "pruefung": "Das Band steht nicht in Anlage 1 der AFuV. Für Grenzen und 25 W ERP fand sich keine gültige Zuteilung."
     },
     {
       "id": "ham-2m",
@@ -1501,17 +1679,20 @@
         "typical": {
           "value": 75,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse E (Deutschland)"
         },
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         },
         "notes": "Klasse E: 75 W PEP im gesamten Band"
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 17"
     },
     {
       "id": "ham-70cm",
@@ -1528,17 +1709,20 @@
         "typical": {
           "value": 75,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse E (Deutschland)"
         },
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         },
         "notes": "Klasse E: 75 W PEP im gesamten Band"
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 18"
     },
     {
       "id": "ham-23cm",
@@ -1555,17 +1739,20 @@
         "typical": {
           "value": 75,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse E (Deutschland)"
         },
         "max": {
           "value": 750,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         },
         "notes": "Band teilweise durch Galileo eingeschränkt"
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 19 bis 21"
     },
     {
       "id": "ham-13cm",
@@ -1582,17 +1769,20 @@
         "typical": {
           "value": 5,
           "unit": "W",
-          "type": "PEP",
-          "context": "Schmalband-Segment"
+          "stage": "transmitter",
+          "measure": "PEP",
+          "context": "Klasse E (Deutschland)"
         },
         "max": {
           "value": 75,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Klasse A (Deutschland)"
         },
         "notes": "Eingeschränkter Status, lokale Genehmigung erforderlich"
-      }
+      },
+      "quelle": "AFuV, Anlage 1, Nr. 22 und 23"
     }
   ],
   "navigation": [
@@ -1611,17 +1801,20 @@
         "typical": {
           "value": 50,
           "unit": "W",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Locator (Landebahn)"
         },
         "max": {
           "value": 2,
           "unit": "kW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "En-Route NDB"
         },
         "notes": "Leistung abhängig von Reichweitenanforderung (25-75 NM)"
-      }
+      },
+      "pruefung": "Der Frequenzbereich ist belegt (FAA AIM 1-1-2). Für 50 W und 2 kW ERP fehlt eine Primärquelle."
     },
     {
       "id": "nav-vor",
@@ -1638,17 +1831,20 @@
         "typical": {
           "value": 50,
           "unit": "W",
-          "type": "ERP",
-          "context": "Terminal VOR (T-VOR)"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Drehfunkfeuer mittlerer Reichweite (17 dBW)"
         },
         "max": {
           "value": 200,
           "unit": "W",
-          "type": "ERP",
-          "context": "High-Altitude VOR (H-VOR)"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Drehfunkfeuer großer Reichweite (23 dBW)"
         },
         "notes": "Reichweite: T-VOR 25 NM, L-VOR 40 NM, H-VOR 130 NM"
-      }
+      },
+      "quelle": "ITU-R SM.1009-1, Bild 2; FAA AIM 1-1-3 (Frequenzen)"
     },
     {
       "id": "nav-ils-loc",
@@ -1662,20 +1858,15 @@
       "region": "worldwide",
       "notes": "Horizontale Führung bei Landeanflug",
       "power": {
-        "typical": {
-          "value": 20,
-          "unit": "W",
-          "type": "ERP",
-          "context": "CAT I Localizer"
-        },
         "max": {
-          "value": 100,
+          "value": 25,
           "unit": "W",
-          "type": "ERP",
-          "context": "CAT III Localizer"
+          "stage": "transmitter",
+          "context": "Landekurssender, Höchstwert des Datenblatts"
         },
-        "notes": "Antennenarray erzeugt charakteristisches Strahlungsmuster"
-      }
+        "notes": "Einstellbar von 5 bis 25 W am Sender. Eine Antennengruppe formt das Strahlungsmuster."
+      },
+      "quelle": "Datenblatt Indra Normarc 7000B, S. 1; FAA AIM 1-1-9 (Frequenzen)"
     },
     {
       "id": "nav-ils-gs",
@@ -1689,20 +1880,15 @@
       "region": "worldwide",
       "notes": "Vertikale Führung bei Landeanflug",
       "power": {
-        "typical": {
-          "value": 5,
-          "unit": "W",
-          "type": "ERP",
-          "context": "Gleitwegsender"
-        },
         "max": {
-          "value": 15,
+          "value": 8,
           "unit": "W",
-          "type": "ERP",
-          "context": "CAT III GS"
+          "stage": "transmitter",
+          "context": "Gleitwegsender, Höchstwert des Datenblatts"
         },
-        "notes": "Niedrige Leistung wegen kurzer Reichweite (10-15 NM)"
-      }
+        "notes": "Einstellbar von 3 bis 8 W am Sender. Niedrige Leistung wegen kurzer Reichweite (10 NM)."
+      },
+      "quelle": "Datenblatt Indra Normarc 7000B, S. 1; FAA AIM 1-1-9 (Frequenzen)"
     },
     {
       "id": "nav-dme",
@@ -1719,17 +1905,19 @@
         "typical": {
           "value": 100,
           "unit": "W",
-          "type": "Peak",
-          "context": "DME Transponder"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Bodenstation am Instrumentenlandesystem"
         },
         "max": {
           "value": 1,
           "unit": "kW",
-          "type": "Peak",
-          "context": "DME/N High Power"
-        },
-        "notes": "Flugzeug-Interrogator: typisch 1 kW Peak"
-      }
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Bodenstation am Drehfunkfeuer"
+        }
+      },
+      "quelle": "FAA, Beschreibung der DME-Bodenstationen (LPDME und HPDME)"
     },
     {
       "id": "nav-tacan",
@@ -1741,22 +1929,18 @@
       "description": "Tactical Air Navigation",
       "descriptionDE": "Taktisches Flugnavigationssystem",
       "region": "worldwide",
-      "notes": "Militärversion von VOR/DME",
+      "notes": "Militärisches Gegenstück zu VOR/DME, zivil als DME nutzbar. Misst Richtung und Entfernung.",
       "power": {
-        "typical": {
-          "value": 1,
-          "unit": "kW",
-          "type": "Peak",
-          "context": "Boden-Station"
-        },
         "max": {
-          "value": 3,
+          "value": 7.9,
           "unit": "kW",
-          "type": "Peak",
-          "context": "VORTAC"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Bodenstation, Höchstwert (39 dBW)"
         },
-        "notes": "Kombinierte VOR/TACAN-Anlage: VORTAC"
-      }
+        "notes": "Bordgerät: höchstens 2 kW Spitze (33 dBW). VORTAC heißt die Anlage aus VOR und TACAN."
+      },
+      "quelle": "ITU-R M.2013-0, Tabelle 1"
     },
     {
       "id": "nav-ads-b",
@@ -1773,17 +1957,20 @@
         "typical": {
           "value": 125,
           "unit": "W",
-          "type": "Peak",
-          "context": "ADS-B Out Transponder"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Transponder, Mindestwert (21 dBW)"
         },
         "max": {
           "value": 500,
           "unit": "W",
-          "type": "Peak",
-          "context": "Mode S Extended Squitter"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Transponder, Obergrenze (27 dBW)"
         },
-        "notes": "Minimum: 70 W, typisch 125-500 W je nach Flugzeugklasse"
-      }
+        "notes": "Für kleinere Flugzeuge genügen 70 W (18,5 dBW)."
+      },
+      "quelle": "ICAO Annex 10 Vol. IV, 3.1.2.10.2"
     },
     {
       "id": "nav-ssr-interrogation",
@@ -1796,7 +1983,8 @@
       "descriptionDE": "Abfragen des Sekundärradars und der Kollisionswarnsysteme auf 1030 MHz",
       "region": "worldwide",
       "standard": "ICAO Annex 10 Vol. IV",
-      "notes": "Bodenstationen und TCAS fragen auf 1030 MHz ab, die Transponder antworten auf 1090 MHz."
+      "notes": "Bodenstationen und TCAS fragen auf 1030 MHz ab, die Transponder antworten auf 1090 MHz.",
+      "quelle": "ICAO Annex 10 Vol. IV, 3.1.1.1.1"
     }
   ],
   "military": [
@@ -1813,40 +2001,36 @@
       "notes": "Skintiefe in Seewasser (Leitfähigkeit ca. 4 S/m): rund 4,6 m bei 3 kHz, rund 20 m bei 160 Hz. Formel: 503/Wurzel(f·Leitfähigkeit).",
       "power": {
         "typical": {
-          "value": 500,
+          "value": 800,
           "unit": "kW",
-          "type": "ERP",
-          "context": "VLF-Sender (z.B. DHO38)"
+          "stage": "transmitter",
+          "context": "DHO38 Rhauderfehn, acht Verstärker zu 100 kW"
         },
-        "max": {
-          "value": 2,
-          "unit": "MW",
-          "type": "ERP",
-          "context": "Großsender (USA NAA)"
-        },
-        "notes": "Sehr hohe Leistung wegen geringer Antennenwirkungsgrade (<5%)"
-      }
+        "notes": "NAA Cutler (USA) strahlt bei 24,0 kHz gemessene 679 kW ab. Der Antennenwirkungsgrad beträgt dort 74,9 %."
+      },
+      "quelle": "Informationsblatt der Marinefunksendestelle Rhauderfehn, S. 1; US Navy 1997, ADA345699, Tabelle ES-1"
     },
     {
       "id": "mil-elf-sub",
       "name": "ELF Submarine Communication",
       "nameDE": "ELF U-Boot-Kommunikation",
-      "minHz": 3,
-      "maxHz": 30,
+      "minHz": 40,
+      "maxHz": 80,
       "category": "military",
       "description": "Deep submarine communication",
       "descriptionDE": "Kommunikation zu getauchten U-Booten",
       "region": "worldwide",
-      "notes": "Durchdringt bis 200m, extrem geringe Datenrate",
+      "notes": "Die US-Anlage sendete bei 76 Hz. Nach der ITU-Einteilung ist das SLF (30-300 Hz), die Marine nannte es ELF. Reicht einige hundert Fuß tief, extrem geringe Datenrate.",
       "power": {
         "typical": {
-          "value": 2,
-          "unit": "MW",
-          "type": "Input",
-          "context": "ELF-Sender (ehem. Clam Lake)"
+          "value": 8,
+          "unit": "W",
+          "stage": "radiated",
+          "context": "Clam Lake und Republic (USA) zusammen"
         },
-        "notes": "Antennenwirkungsgrad <0,1%, effektive Abstrahlung minimal"
-      }
+        "notes": "Abgestrahlt werden nur wenige Watt, weil die Antenne gegenüber der Wellenlänge winzig ist."
+      },
+      "quelle": "US Navy, Faktenblatt zum ELF-System Clam Lake, 2003"
     },
     {
       "id": "mil-hf-atr",
@@ -1863,17 +2047,20 @@
         "typical": {
           "value": 400,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Fahrzeug-Funkgerät"
         },
         "max": {
           "value": 1,
           "unit": "kW",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Basisstation"
         },
         "notes": "Moderne SDR-Systeme mit adaptiver Leistungsregelung"
-      }
+      },
+      "pruefung": "400 W sind als Endstufe für Fahrzeuge belegt (L3Harris RF-5834H). Für 1 kW fehlt eine Primärquelle."
     },
     {
       "id": "mil-uhf-satcom",
@@ -1890,44 +2077,41 @@
         "typical": {
           "value": 20,
           "unit": "W",
-          "type": "EIRP",
-          "context": "Manpack-Terminal"
+          "stage": "transmitter",
+          "context": "Tragbares Gerät AN/PRC-117G"
         },
         "max": {
-          "value": 200,
+          "value": 50,
           "unit": "W",
-          "type": "EIRP",
-          "context": "Fahrzeug-Terminal"
+          "stage": "transmitter",
+          "measure": "PEP",
+          "context": "Fahrzeugverstärker RF-7800UL-V150"
         },
-        "notes": "MUOS nutzt höhere Leistungen für breitbandige Dienste"
-      }
+        "notes": "Die Werte gelten am Sender. Die EIRP hängt von der Antenne ab."
+      },
+      "quelle": "L3Harris, Datenblätter AN/PRC-117G, S. 2, und RF-7800UL-V150, S. 1"
     },
     {
-      "id": "mil-tacan",
-      "name": "Military TACAN",
-      "nameDE": "Militär-TACAN",
-      "minHz": 960000000,
-      "maxHz": 1215000000,
+      "id": "mil-radar-uhf",
+      "name": "Military Radar (UHF)",
+      "nameDE": "Militärradar (UHF)",
+      "minHz": 420000000,
+      "maxHz": 450000000,
       "category": "military",
-      "description": "Tactical navigation",
-      "descriptionDE": "Taktische Navigation",
+      "description": "Long-range radar for tracking objects in space",
+      "descriptionDE": "Weitreichendes Radar zur Verfolgung von Objekten im Weltraum",
       "region": "worldwide",
-      "notes": "Kombiniert Richtung und Entfernung",
       "power": {
-        "typical": {
-          "value": 1,
-          "unit": "kW",
-          "type": "Peak",
-          "context": "Mobile TACAN"
-        },
         "max": {
-          "value": 3,
-          "unit": "kW",
-          "type": "Peak",
-          "context": "Ortsfeste Anlage"
+          "value": 5,
+          "unit": "MW",
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Weltraumüberwachung am Boden, Höchstwert der Empfehlung"
         },
-        "notes": "Häufig als VORTAC kombiniert"
-      }
+        "notes": "Die Bodenradare der Empfehlung reichen von 10 kW bis 5 MW Spitze."
+      },
+      "quelle": "ITU-R M.1462-1, Tabelle 1 (Radar A)"
     },
     {
       "id": "mil-radar-l",
@@ -1944,17 +2128,20 @@
         "typical": {
           "value": 1,
           "unit": "MW",
-          "type": "Peak",
+          "stage": "transmitter",
+          "measure": "peak",
           "context": "Frühwarnradar"
         },
         "max": {
-          "value": 10,
+          "value": 5,
           "unit": "MW",
-          "type": "Peak",
-          "context": "Frühwarnradar (OTH)"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Höchstwert der Empfehlung (97 dBm)"
         },
-        "notes": "OTH-Radar: sehr hohe Leistungen für Ionosphärenreflexion"
-      }
+        "notes": "Die Systeme der Empfehlung reichen von 25 kW bis 5 MW."
+      },
+      "pruefung": "Der Höchstwert ist belegt (ITU-R M.1463-3, Tabelle 1). Für 1 MW als üblichen Wert eines Frühwarnradars fehlt eine Primärquelle."
     },
     {
       "id": "mil-radar-s",
@@ -1971,17 +2158,20 @@
         "typical": {
           "value": 4,
           "unit": "MW",
-          "type": "Peak",
-          "context": "SPY-1 Radar (AEGIS)"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Schiffsradar, Untergrenze Typ B der Empfehlung"
         },
         "max": {
-          "value": 6,
+          "value": 6.4,
           "unit": "MW",
-          "type": "Peak",
-          "context": "AN/SPY-6"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Schiffsradar, Obergrenze Typ B der Empfehlung"
         },
-        "notes": "Moderne Phased-Array-Systeme mit aktiven Elementen"
-      }
+        "notes": "Die Empfehlung nennt keine Baumuster. Andere Schiffsradare liegen zwischen 4 kW und 1 MW."
+      },
+      "quelle": "ITU-R M.1465-3, Tabelle 1"
     },
     {
       "id": "mil-radar-x",
@@ -1996,19 +2186,22 @@
       "notes": "Hohe Präzision, begrenzte Reichweite",
       "power": {
         "typical": {
-          "value": 100,
+          "value": 150,
           "unit": "kW",
-          "type": "Peak",
-          "context": "Feuerleitradar"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Zielverfolgungsradar am Boden"
         },
         "max": {
-          "value": 500,
+          "value": 220,
           "unit": "kW",
-          "type": "Peak",
-          "context": "THAAD-Radar (AN/TPY-2)"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Suchradar im Flugzeug, Höchstwert der Empfehlung"
         },
-        "notes": "Tracking-Radar benötigt hohe Genauigkeit, nicht maximale Reichweite"
-      }
+        "notes": "Die Systeme der Empfehlung reichen von wenigen Watt bis 220 kW Spitze."
+      },
+      "quelle": "ITU-R M.1796-3, Tabelle 1 (System A2) und Tabelle 3 (System G9)"
     }
   ],
   "ism": [
@@ -2024,21 +2217,25 @@
       "region": "worldwide",
       "standard": "ISO 14443, ISO 15693",
       "notes": "NFC-Reichweite bis ca. 10 cm",
+      "nearField": true,
       "power": {
         "typical": {
           "value": 200,
           "unit": "mW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "NFC-Reader"
         },
         "max": {
           "value": 4,
           "unit": "W",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "RFID-Industrieleser"
         },
-        "notes": "Feldstärke-Limit: 42 dBuA/m bei 10 m (Europa)"
-      }
+        "notes": "Nahfeld: Die Grenze ist eine Feldstärke, 42 dBµA/m in 10 m Abstand, für RFID 60 dBµA/m."
+      },
+      "pruefung": "Belegt ist die Feldstärke (Durchführungsbeschluss (EU) 2025/105, Anhang). NFC und RFID arbeiten im Nahfeld, eine abgestrahlte Leistung ist keine geeignete Größe."
     },
     {
       "id": "ism-27m",
@@ -2055,17 +2252,20 @@
         "typical": {
           "value": 100,
           "unit": "mW",
-          "type": "ERP",
-          "context": "RC-Spielzeug"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Modellfunk, Grenze"
         },
         "max": {
           "value": 4,
           "unit": "W",
-          "type": "ERP",
-          "context": "CB-Funk (AM/FM)"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "CB-Funk (FM und AM), Grenze"
         },
-        "notes": "CB-Funk: 4 W AM, 12 W SSB (USA)"
-      }
+        "notes": "CB-Funk mit SSB: 12 W PEP."
+      },
+      "quelle": "ERC/REC 70-03, Anhang 8; BNetzA, Vfg. 88/2026 (CB-Funk)"
     },
     {
       "id": "ism-40m",
@@ -2082,17 +2282,20 @@
         "typical": {
           "value": 10,
           "unit": "mW",
-          "type": "ERP",
-          "context": "RC-Modelle"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Geräte kurzer Reichweite, Grenze"
         },
         "max": {
-          "value": 25,
+          "value": 100,
           "unit": "mW",
-          "type": "ERP",
-          "context": "Europa-Limit"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Modellfunk, Grenze"
         },
         "notes": "Sehr schmale Bandbreite (40 kHz)"
-      }
+      },
+      "quelle": "ERC/REC 70-03, Anhänge 1 und 8"
     },
     {
       "id": "ism-433",
@@ -2104,22 +2307,25 @@
       "description": "LoRa, remote controls, sensors",
       "descriptionDE": "LoRa, Fernbedienungen, Sensoren",
       "region": "europe",
-      "notes": "SRD Band, 10 mW / 25 mW ERP",
+      "notes": "SRD-Band, 10 mW ERP",
       "power": {
         "typical": {
           "value": 10,
           "unit": "mW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Fernbedienung"
         },
         "max": {
-          "value": 25,
+          "value": 10,
           "unit": "mW",
-          "type": "ERP",
-          "context": "ETSI-Limit (SRD)"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Grenze für Geräte kurzer Reichweite"
         },
-        "notes": "LoRa: bis 25 mW ERP mit Duty-Cycle-Limit"
-      }
+        "notes": "LoRa: 10 mW ERP bei höchstens 10 % Sendezeit."
+      },
+      "quelle": "ERC/REC 70-03, Anhang 1"
     },
     {
       "id": "ism-868",
@@ -2135,19 +2341,21 @@
       "notes": "Verschiedene Subbander mit unterschiedlichen Duty Cycles",
       "power": {
         "typical": {
-          "value": 14,
+          "value": 25,
           "unit": "mW",
-          "type": "ERP",
-          "context": "LoRa-Modul"
+          "stage": "transmitter",
+          "context": "LoRa-Modul (14 dBm)"
         },
         "max": {
           "value": 25,
           "unit": "mW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "ETSI-Limit (SRD)"
         },
         "notes": "Subband g1 (868,0-868,6): 25 mW, 1% DC"
-      }
+      },
+      "quelle": "Semtech, Datenblatt SX1276, S. 1; ERC/REC 70-03 (25 mW ERP)"
     },
     {
       "id": "ism-915",
@@ -2164,17 +2372,18 @@
         "typical": {
           "value": 100,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "LoRa-Modul"
+          "stage": "transmitter",
+          "context": "LoRa-Modul (SX1276)"
         },
         "max": {
           "value": 1,
           "unit": "W",
-          "type": "EIRP",
-          "context": "FCC Part 15"
+          "stage": "transmitter",
+          "context": "Grenze der FCC"
         },
-        "notes": "FHSS erlaubt bis 1 W, digitale Modulation bis 1 W mit Spreizung"
-      }
+        "notes": "Die Grenze gilt am Sender und für Antennen bis 6 dBi. Das ergibt höchstens 36 dBm EIRP."
+      },
+      "quelle": "47 CFR 15.247(b)(2) und (3); Datenblatt Semtech SX1276, S. 1"
     },
     {
       "id": "ism-2400",
@@ -2191,17 +2400,20 @@
         "typical": {
           "value": 100,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "WLAN/Bluetooth"
         },
         "max": {
           "value": 100,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "ETSI-Limit Europa (20 dBm)"
         },
         "notes": "Mikrowellenherd: ~1000 W, aber abgeschirmt"
-      }
+      },
+      "quelle": "Durchführungsbeschluss (EU) 2025/105, Anhang (2400-2483,5 MHz: 100 mW EIRP)"
     },
     {
       "id": "ism-5800",
@@ -2218,17 +2430,20 @@
         "typical": {
           "value": 25,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Indoor-Geräte"
         },
         "max": {
           "value": 4,
           "unit": "W",
-          "type": "EIRP",
-          "context": "Fixed Outdoor (ETSI)"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Fest installierte Breitbandstrecke (BFWA)"
         },
-        "notes": "FPV-Drohnen: typisch 25 mW (EU) bis 600 mW (USA)"
-      }
+        "notes": "25 mW EIRP für Funkanwendungen geringer Reichweite. Bis 4 W EIRP nur für fest installierte Breitbandstrecken (BFWA)."
+      },
+      "quelle": "ERC/REC 70-03 (25 mW); ECC/REC/(06)04, Anhang 1 (36 dBm)"
     },
     {
       "id": "ism-24g",
@@ -2245,17 +2460,20 @@
         "typical": {
           "value": 5,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "Bewegungsmelder"
         },
         "max": {
           "value": 100,
           "unit": "mW",
-          "type": "EIRP",
+          "stage": "radiated",
+          "reference": "EIRP",
           "context": "ETSI-Limit (20 dBm)"
         },
         "notes": "Doppler-Radar für Türöffner, Alarmanlagen"
-      }
+      },
+      "pruefung": "Die Grenze von 100 mW EIRP ist belegt (ERC/REC 70-03, Anhang 1). Für 5 mW als üblichen Wert fehlt eine Primärquelle."
     },
     {
       "id": "ism-60g",
@@ -2270,19 +2488,93 @@
       "notes": "Starke O2-Absorption, sehr kurze Reichweite",
       "power": {
         "typical": {
-          "value": 10,
+          "value": 100,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Consumer-Geräte"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Geräte kurzer Reichweite, Grenze bis 64 GHz"
         },
         "max": {
           "value": 40,
           "unit": "dBm",
-          "type": "EIRP",
-          "context": "ETSI-Limit (10 W)"
+          "stage": "radiated",
+          "reference": "EIRP",
+          "context": "Breitbandübertragung, Grenze (10 W)"
         },
         "notes": "Hohe EIRP erlaubt wegen starker atmosphärischer Dämpfung"
-      }
+      },
+      "quelle": "ERC/REC 70-03, Anhänge 1 und 3"
+    },
+    {
+      "id": "ism-bluetooth",
+      "name": "Bluetooth",
+      "nameDE": "Bluetooth",
+      "minHz": 2400000000,
+      "maxHz": 2483500000,
+      "category": "ism",
+      "description": "Short-range radio for headsets, input devices and sensors",
+      "descriptionDE": "Kurzstreckenfunk für Kopfhörer, Eingabegeräte und Sensoren",
+      "region": "worldwide",
+      "standard": "Bluetooth Core Specification",
+      "power": {
+        "typical": {
+          "value": 1,
+          "unit": "mW",
+          "stage": "transmitter",
+          "context": "Gerät der Klasse 3, Höchstwert"
+        },
+        "max": {
+          "value": 100,
+          "unit": "mW",
+          "stage": "transmitter",
+          "context": "Gerät der Klasse 1, Höchstwert"
+        },
+        "notes": "Klasse 2 reicht bis 2,5 mW."
+      },
+      "pruefung": "Die Leistungsklassen sind belegt (Bluetooth Core Specification 5.4, Band 2, Teil A, Tabelle 3.1). Welche Klasse üblich ist, sagt die Norm nicht; dafür fehlt eine Primärquelle."
+    },
+    {
+      "id": "ism-rfid-uhf",
+      "name": "UHF RFID",
+      "nameDE": "RFID (UHF)",
+      "minHz": 865600000,
+      "maxHz": 867600000,
+      "category": "ism",
+      "description": "Readers for goods labels and logistics",
+      "descriptionDE": "Lesegeräte für Warenetiketten und Logistik",
+      "region": "europe",
+      "power": {
+        "max": {
+          "value": 2,
+          "unit": "W",
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Lesegerät, Grenze in Europa"
+        },
+        "notes": "Die Grenze gilt für das Lesegerät. Die Etiketten senden nur zurück, was sie empfangen."
+      },
+      "quelle": "ERC/REC 70-03, Anhang 11, Zeile a2"
+    },
+    {
+      "id": "ism-microwave-oven",
+      "name": "Microwave oven",
+      "nameDE": "Mikrowellenherd",
+      "minHz": 2400000000,
+      "maxHz": 2500000000,
+      "category": "ism",
+      "description": "Heating with shielded microwaves",
+      "descriptionDE": "Erwärmen mit abgeschirmten Mikrowellen",
+      "region": "worldwide",
+      "power": {
+        "max": {
+          "value": 1300,
+          "unit": "W",
+          "stage": "input",
+          "context": "Haushaltsgerät, oberes Ende"
+        },
+        "notes": "Übliche Haushaltsgeräte liegen zwischen 100 und 1300 W. Nur ein Teil davon wird zu Mikrowellen, und diese bleiben im abgeschirmten Garraum."
+      },
+      "quelle": "Bundesamt für Strahlenschutz, Informationsblatt Mikrowellengeräte, S. 1"
     }
   ],
   "pmr": [
@@ -2296,23 +2588,26 @@
       "description": "License-free walkie-talkies",
       "descriptionDE": "Lizenzfreie Handfunkgeräte",
       "region": "europe",
-      "standard": "ETSI EN 303 406",
+      "standard": "ETSI EN 303 405",
       "notes": "16 analoge Kanäle, 500 mW ERP",
       "power": {
         "typical": {
           "value": 500,
           "unit": "mW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Handfunkgerät"
         },
         "max": {
           "value": 500,
           "unit": "mW",
-          "type": "ERP",
-          "context": "ETSI-Limit"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Grenze in Europa"
         },
         "notes": "Nur integrierte Antenne erlaubt, keine Außenantennen"
-      }
+      },
+      "quelle": "ECC/DEC/(15)05"
     },
     {
       "id": "pmr-dpmr446",
@@ -2324,30 +2619,33 @@
       "description": "Digital PMR446",
       "descriptionDE": "Digitales PMR446",
       "region": "europe",
-      "standard": "ETSI TS 102 658",
+      "standard": "ETSI TS 102 490",
       "notes": "32 digitale Kanäle",
       "power": {
         "typical": {
           "value": 500,
           "unit": "mW",
-          "type": "ERP",
+          "stage": "radiated",
+          "reference": "ERP",
           "context": "Handfunkgerät"
         },
         "max": {
           "value": 500,
           "unit": "mW",
-          "type": "ERP",
-          "context": "ETSI-Limit"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Grenze in Europa"
         },
         "notes": "Gleiche Leistung wie analog, bessere Sprachqualität"
-      }
+      },
+      "quelle": "ECC/DEC/(15)05"
     },
     {
       "id": "freenet",
       "name": "Freenet",
       "nameDE": "Freenet",
-      "minHz": 149025000,
-      "maxHz": 149112500,
+      "minHz": 149018750,
+      "maxHz": 149118750,
       "category": "pmr",
       "description": "German license-free VHF",
       "descriptionDE": "Deutsches lizenzfreies VHF (6 Kanäle)",
@@ -2357,17 +2655,20 @@
         "typical": {
           "value": 0.5,
           "unit": "W",
-          "type": "ERP",
-          "context": "Handfunkgerät"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Grenze im Abstand bis 10 km zu Belgien und Polen"
         },
         "max": {
-          "value": 0.5,
+          "value": 1,
           "unit": "W",
-          "type": "ERP",
-          "context": "BNetzA-Limit"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Grenze in Deutschland"
         },
-        "notes": "500 mW ERP; höhere Leistung als PMR446 ist nicht zulässig, die Reichweite profitiert von der tieferen Frequenz."
-      }
+        "notes": "Die Reichweite profitiert gegenüber PMR446 von der tieferen Frequenz."
+      },
+      "quelle": "BNetzA, Vfg. 45/2025"
     },
     {
       "id": "bos-4m",
@@ -2382,19 +2683,22 @@
       "notes": "Wird durch TETRA ersetzt",
       "power": {
         "typical": {
-          "value": 10,
+          "value": 6.3,
           "unit": "W",
-          "type": "ERP",
-          "context": "Handfunkgerät"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Handfunkgerät, Obergrenze (8 dBW)"
         },
         "max": {
-          "value": 25,
+          "value": 31.6,
           "unit": "W",
-          "type": "ERP",
-          "context": "Fahrzeugfunk"
+          "stage": "radiated",
+          "reference": "ERP",
+          "context": "Fahrzeugfunk, Obergrenze (15 dBW)"
         },
-        "notes": "Analoger BOS-Funk, weitgehend abgelöst"
-      }
+        "notes": "Ortsfeste Anlagen: bis 316 W ERP (25 dBW). Analoger BOS-Funk, weitgehend abgelöst."
+      },
+      "quelle": "BOS-Funkrichtlinie, Bayern AllMBl. 2009, § 11"
     },
     {
       "id": "tetra-380",
@@ -2412,17 +2716,18 @@
         "typical": {
           "value": 1,
           "unit": "W",
-          "type": "ERP",
-          "context": "Handfunkgerät"
+          "stage": "transmitter",
+          "context": "Handfunkgerät, Klasse 4"
         },
         "max": {
           "value": 3,
           "unit": "W",
-          "type": "ERP",
-          "context": "Handfunk Class 3"
+          "stage": "transmitter",
+          "context": "Handfunkgerät, Klasse 3"
         },
-        "notes": "Basisstation: bis 25 W, Fahrzeug: bis 10 W"
-      }
+        "notes": "Fahrzeuggerät der Klasse 2: 10 W. Basisstation: 0,6 bis 40 W je Träger."
+      },
+      "quelle": "ETSI EN 300 392-2, Tabellen 6.1 und 6.2"
     },
     {
       "id": "tetra-410",
@@ -2440,17 +2745,18 @@
         "typical": {
           "value": 1,
           "unit": "W",
-          "type": "ERP",
-          "context": "Handfunkgerät"
+          "stage": "transmitter",
+          "context": "Handfunkgerät, Klasse 4"
         },
         "max": {
           "value": 3,
           "unit": "W",
-          "type": "ERP",
-          "context": "Handfunk Class 3"
+          "stage": "transmitter",
+          "context": "Handfunkgerät, Klasse 3"
         },
-        "notes": "Gleiche Leistungsklassen wie TETRA 380"
-      }
+        "notes": "Fahrzeuggerät der Klasse 2: 10 W. Basisstation: 0,6 bis 40 W je Träger."
+      },
+      "quelle": "ETSI EN 300 392-2, Tabellen 6.1 und 6.2"
     }
   ],
   "maritime": [
@@ -2469,17 +2775,20 @@
         "typical": {
           "value": 150,
           "unit": "W",
-          "type": "PEP",
-          "context": "Seefunk-MF-Anlage"
+          "stage": "transmitter",
+          "measure": "PEP",
+          "context": "Schiff, Sprechfunk (Grenze in den USA)"
         },
         "max": {
           "value": 400,
           "unit": "W",
-          "type": "PEP",
-          "context": "SOLAS-Schiffe"
+          "stage": "transmitter",
+          "measure": "PEP",
+          "context": "Schiff, Notverkehr und DSC (Grenze in den USA)"
         },
         "notes": "DSC-Ruf auf 2187,5 kHz"
-      }
+      },
+      "quelle": "47 CFR 80.215(d)"
     },
     {
       "id": "marine-hf",
@@ -2496,17 +2805,20 @@
         "typical": {
           "value": 150,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Standard-HF-Anlage"
         },
         "max": {
-          "value": 1,
+          "value": 1.5,
           "unit": "kW",
-          "type": "PEP",
-          "context": "Hochseefähige Anlage"
+          "stage": "transmitter",
+          "measure": "PEP",
+          "context": "Schiff, Sprechfunk und DSC (Grenze in den USA)"
         },
         "notes": "Frequenzen je nach Tageszeit und Entfernung"
-      }
+      },
+      "pruefung": "Die Obergrenze ist belegt (47 CFR 80.215(d)). Für 150 W als üblichen Wert fehlt eine Primärquelle."
     },
     {
       "id": "marine-vhf",
@@ -2523,17 +2835,18 @@
         "typical": {
           "value": 1,
           "unit": "W",
-          "type": "ERP",
-          "context": "Handfunkgerät"
+          "stage": "transmitter",
+          "context": "Schiff, reduzierte Leistung"
         },
         "max": {
           "value": 25,
           "unit": "W",
-          "type": "ERP",
-          "context": "Fest eingebaut"
+          "stage": "transmitter",
+          "context": "Schiff, volle Leistung"
         },
         "notes": "Umschaltbar 1 W / 25 W, Kanal 16 Dauerwache"
-      }
+      },
+      "quelle": "47 CFR 80.215(e) und (g)"
     },
     {
       "id": "epirb",
@@ -2550,17 +2863,18 @@
         "typical": {
           "value": 5,
           "unit": "W",
-          "type": "EIRP",
-          "context": "406 MHz Burst"
+          "stage": "transmitter",
+          "context": "406-MHz-Aussendung, 37 dBm an 50 Ohm"
         },
         "max": {
-          "value": 5,
+          "value": 7.9,
           "unit": "W",
-          "type": "EIRP",
-          "context": "COSPAS-SARSAT Spec"
+          "stage": "transmitter",
+          "context": "Obergrenze, 39 dBm an 50 Ohm"
         },
         "notes": "Zusätzlich 121,5 MHz Peilsender (25 mW)"
-      }
+      },
+      "quelle": "COSPAS-SARSAT C/S T.001, Nr. 2.3.2"
     }
   ],
   "aviation": [
@@ -2579,17 +2893,18 @@
         "typical": {
           "value": 10,
           "unit": "W",
-          "type": "ERP",
+          "stage": "transmitter",
           "context": "Flugzeug-Transceiver"
         },
         "max": {
           "value": 25,
           "unit": "W",
-          "type": "ERP",
+          "stage": "transmitter",
           "context": "Airliner"
         },
         "notes": "Bodenstationen: bis 50 W für größere Reichweite"
-      }
+      },
+      "pruefung": "47 CFR 87.131 begrenzt die Leistung am Senderausgang, nicht die ERP. Für 10 W und 25 W als Gerätewerte fehlt eine Primärquelle."
     },
     {
       "id": "airband-hf",
@@ -2606,17 +2921,20 @@
         "typical": {
           "value": 200,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "Airliner HF-System"
         },
         "max": {
           "value": 400,
           "unit": "W",
-          "type": "PEP",
+          "stage": "transmitter",
+          "measure": "PEP",
           "context": "SELCAL-fähig"
         },
         "notes": "SSB-Betrieb für Ozeanüberquerungen"
-      }
+      },
+      "pruefung": "Die Obergrenze von 400 W PEP ist belegt (47 CFR 87.131). Für 200 W als üblichen Wert fehlt eine Primärquelle."
     },
     {
       "id": "elt-121",
@@ -2634,10 +2952,11 @@
         "typical": {
           "value": 100,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Peilsender 121,5 MHz"
+          "stage": "transmitter",
+          "context": "Peilsender 121,5 MHz, Mindestwert des Datenblatts"
         }
-      }
+      },
+      "quelle": "Datenblatt ACR Artex C406-N, S. 2"
     },
     {
       "id": "elt-243",
@@ -2655,10 +2974,11 @@
         "typical": {
           "value": 100,
           "unit": "mW",
-          "type": "EIRP",
-          "context": "Peilsender 121,5 MHz"
+          "stage": "transmitter",
+          "context": "Peilsender 243 MHz, Mindestwert des Datenblatts"
         }
-      }
+      },
+      "quelle": "Datenblatt ACR Artex C406-N, S. 2"
     },
     {
       "id": "elt-406",
@@ -2676,16 +2996,17 @@
         "typical": {
           "value": 5,
           "unit": "W",
-          "type": "EIRP",
-          "context": "406-MHz-Burst"
+          "stage": "transmitter",
+          "context": "406-MHz-Aussendung, 37 dBm an 50 Ohm"
         },
         "max": {
-          "value": 5,
+          "value": 7.9,
           "unit": "W",
-          "type": "EIRP",
-          "context": "COSPAS-SARSAT-Spezifikation"
+          "stage": "transmitter",
+          "context": "Obergrenze, 39 dBm an 50 Ohm"
         }
-      }
+      },
+      "quelle": "COSPAS-SARSAT C/S T.001, Nr. 2.3.2"
     },
     {
       "id": "acars",
@@ -2702,17 +3023,18 @@
         "typical": {
           "value": 10,
           "unit": "W",
-          "type": "ERP",
+          "stage": "transmitter",
           "context": "VHF ACARS"
         },
         "max": {
           "value": 25,
           "unit": "W",
-          "type": "ERP",
+          "stage": "transmitter",
           "context": "VHF Datalink"
         },
         "notes": "Nutzt VHF-Flugfunk-Transceiver"
-      }
+      },
+      "pruefung": "47 CFR 87.131 begrenzt die Leistung am Senderausgang, nicht die ERP. Für 10 W und 25 W als Gerätewerte fehlt eine Primärquelle."
     },
     {
       "id": "tcas",
@@ -2729,17 +3051,22 @@
         "typical": {
           "value": 250,
           "unit": "W",
-          "type": "Peak",
-          "context": "TCAS Interrogator"
+          "stage": "radiated",
+          "reference": "ERP",
+          "measure": "peak",
+          "context": "ACAS I, Obergrenze (24 dBW)"
         },
         "max": {
           "value": 500,
           "unit": "W",
-          "type": "Peak",
-          "context": "TCAS II"
+          "stage": "radiated",
+          "reference": "ERP",
+          "measure": "peak",
+          "context": "ACAS II, Obergrenze (27 dBW)"
         },
-        "notes": "Transponder-Antwort: 125-500 W Peak"
-      }
+        "notes": "Die Antwort des Transponders hat 70 bis 500 W Spitze am Sender."
+      },
+      "quelle": "ICAO Annex 10 Vol. IV, 4.2.3.1 und 4.3.2.2.1"
     },
     {
       "id": "radar-altimeter",
@@ -2756,17 +3083,20 @@
         "typical": {
           "value": 200,
           "unit": "mW",
-          "type": "Peak",
-          "context": "FMCW Altimeter"
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "FMCW-Gerät"
         },
         "max": {
-          "value": 500,
-          "unit": "mW",
-          "type": "Peak",
-          "context": "Pulse Altimeter"
+          "value": 100,
+          "unit": "W",
+          "stage": "transmitter",
+          "measure": "peak",
+          "context": "Pulsgerät, Höchstwert der Empfehlung"
         },
-        "notes": "Niedrige Leistung wegen kurzer Messdistanz"
-      }
+        "notes": "FMCW-Geräte: 0,1 bis 1 W. Pulsgeräte: 5 bis 100 W."
+      },
+      "quelle": "ITU-R M.2059-0, Tabellen der Systemkennwerte"
     }
   ],
   "categoryNames": {

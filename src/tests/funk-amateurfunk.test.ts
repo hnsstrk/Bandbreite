@@ -16,7 +16,7 @@ import {
   powerLimitFor,
   powerSubrangeTexts,
   powerUnitLabel
-} from '$lib/components/funk/amateurBandplan.svelte';
+} from '$lib/components/funk/amateurBandplanLogic.svelte';
 import {
   AMATEUR_BANDS,
   POWER_CLASS_A_W,

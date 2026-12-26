@@ -1,16 +1,19 @@
 /**
- * Unterkapitel „Sekundärradar" (/wissen/radar/sekundaerradar/).
+ * Unterkapitel „Sekundärradar“ (/wissen/radar/sekundaerradar/).
  * Reine Daten; die Zahlenwerte stammen aus dem Modell des SSR-Widgets,
  * das seinerseits ICAO Annex 10 Vol. IV als Quelle nennt.
  */
 import type { KnowledgeArticle } from '../types';
-import { formatFrequency, formatNumber } from '$lib/utils/formatting';
+import { formatNumber } from '$lib/utils/formatting';
 import { computeSsrTiming } from '$lib/components/widgets/SsrModel';
 import {
+  ALTITUDE_REFERENCE_HPA,
+  ALTITUDE_STEP_FT,
   MODE_A_P1_P3_US,
   MODE_C_P1_P3_US,
   MODE_S_ADDRESS_BITS,
   MODE_S_REPLY_BITS,
+  MODE_S_TRANSPONDER_DELAY_US,
   P1_P2_SPACING_US,
   REPLY_FRAME_US,
   REPLY_SLOT_US,
@@ -21,6 +24,10 @@ import {
   SSR_REPLY_HZ,
   TRANSPONDER_DELAY_US
 } from '$lib/components/widgets/SsrModel';
+import { megahertz } from './tables';
+
+const INTERROGATION_TEXT = megahertz(SSR_INTERROGATION_HZ);
+const REPLY_TEXT = megahertz(SSR_REPLY_HZ);
 
 /** Beispielentfernung für die Zeitbilanz im Text. */
 const EXAMPLE_RANGE_M = 100_000;
@@ -31,7 +38,7 @@ const squawkRows = SQUAWK_PRESETS.map((preset) => [preset.code, preset.meaningDE
 export const radarSekundaerArticle: KnowledgeArticle = {
   href: '/wissen/radar/sekundaerradar/',
   kicker: 'Wissen · Radartechnik',
-  title: 'Sekundärradar, Mode S und ADS-B',
+  title: 'Sekundärradar',
   icon: 'radio',
   lead: 'Das Sekundärradar wartet nicht auf ein Echo, sondern stellt eine Frage: Die Bodenstation fragt auf 1030 MHz, der Transponder im Luftfahrzeug antwortet auf 1090 MHz. Aus diesem Dialog sind Kennung, Flughöhe, die selektive Modus-S-Abfrage und schließlich ADS-B entstanden.',
   meta: [
@@ -94,23 +101,23 @@ export const radarSekundaerArticle: KnowledgeArticle = {
           variant: 'term',
           items: [
             {
-              term: 'P1 und P3 auf ' + formatFrequency(SSR_INTERROGATION_HZ, 0),
+              term: 'P1 und P3 auf ' + INTERROGATION_TEXT,
               description:
                 'Zwei Impulse der Bodenstation. Ihr Abstand ist die Frage: ' +
                 formatNumber(MODE_A_P1_P3_US, 0) +
                 ' µs bedeutet Modus A (Kennung), ' +
                 formatNumber(MODE_C_P1_P3_US, 0) +
-                ' µs bedeutet Modus C (barometrische Höhe).'
+                ' µs bedeutet Modus C (Druckhöhe).'
             },
             {
               term: 'P2 — Nebenkeulenunterdrückung',
               description:
                 'Ein Kontrollimpuls ' +
                 formatNumber(P1_P2_SPACING_US, 0) +
-                ' µs nach P1, abgestrahlt über eine Rundstrahlantenne. Empfängt der Transponder P2 stärker als P1, sitzt er in einer Nebenkeule und schweigt.'
+                ' µs nach P1, abgestrahlt über eine Rundstrahlantenne. Empfängt der Transponder P2 mindestens so stark wie P1, sitzt er in einer Nebenkeule und schweigt.'
             },
             {
-              term: 'Antwortrahmen auf ' + formatFrequency(SSR_REPLY_HZ, 0),
+              term: 'Antwortrahmen auf ' + REPLY_TEXT,
               description:
                 'Die Rahmenimpulse F1 und F2 liegen ' +
                 formatNumber(REPLY_FRAME_US, 1) +
@@ -119,18 +126,27 @@ export const radarSekundaerArticle: KnowledgeArticle = {
                 ' µs: zwölf Datenimpulse und der ungenutzte Impuls X.'
             },
             {
-              term: 'Codeaufbau A, B, C, D',
+              term: 'Antwort auf Modus A: der Code A, B, C, D',
               description:
-                'Jede der vier Oktalziffern wird von drei Impulsen mit den Wertigkeiten 1, 2 und 4 getragen (A1 A2 A4 …). Das ergibt ' +
+                'Der Rahmen trägt den eingestellten Code. Jede der vier Oktalziffern wird von drei Impulsen mit den Wertigkeiten 1, 2 und 4 getragen (A1 A2 A4 …). Das ergibt ' +
                 formatNumber(SQUAWK_CODE_COUNT, 0) +
-                ' mögliche Codes — daher der Name „4096-Code".'
+                ' mögliche Codes — daher der Name „4096-Code“.'
+            },
+            {
+              term: 'Antwort auf Modus C: die Druckhöhe',
+              description:
+                'Derselbe Rahmen trägt jetzt nicht den Code, sondern die Höhe in Stufen von ' +
+                formatNumber(ALTITUDE_STEP_FT, 0) +
+                ' Fuß, bezogen auf den Normdruck von ' +
+                formatNumber(ALTITUDE_REFERENCE_HPA, 2) +
+                ' hPa. Von Stufe zu Stufe ändert sich immer nur ein Impuls. Liegen keine Höhendaten vor, kommen nur die Rahmenimpulse zurück.'
             },
             {
               term: 'SPI',
               description:
                 'Ein zusätzlicher Impuls ' +
                 formatNumber(REPLY_SPI_OFFSET_US, 2) +
-                ' µs nach F2. Die Besatzung löst ihn auf Anweisung aus, damit die Lotsin ihr Ziel eindeutig identifizieren kann.'
+                ' µs nach F2, nur in Antworten auf Modus A. Die Besatzung löst ihn auf Anweisung aus, damit die Lotsin ihr Ziel eindeutig identifizieren kann.'
             }
           ]
         },
@@ -144,9 +160,11 @@ export const radarSekundaerArticle: KnowledgeArticle = {
             formatNumber(exampleTiming.roundTripUs, 1) +
             ' µs hin und zurück. Dazu kommen ' +
             formatNumber(TRANSPONDER_DELAY_US, 0) +
-            ' µs feste Verzögerung im Transponder, bis F1 losgeht — zusammen ' +
+            ' µs feste Verzögerung im Transponder, gezählt von der Vorderflanke von P3 bis zu der von F1 — zusammen ' +
             formatNumber(exampleTiming.totalUs, 1) +
-            ' µs. Weil diese Verzögerung genormt ist, kann die Bodenstation sie herausrechnen und aus der übrigen Zeit die Entfernung bestimmen.'
+            ' µs. Im Modus S dauert es länger: Dort sind es ' +
+            formatNumber(MODE_S_TRANSPONDER_DELAY_US, 0) +
+            ' µs, gezählt ab der ersten Phasenumkehr in P6. Weil die Verzögerung genormt ist, kann die Bodenstation sie herausrechnen und aus der übrigen Zeit die Entfernung bestimmen.'
         },
         {
           type: 'table',
@@ -182,16 +200,16 @@ export const radarSekundaerArticle: KnowledgeArticle = {
               formatNumber(MODE_S_REPLY_BITS.lang, 0) +
               ' Datenbits; die Antwort beginnt mit einer Preambel aus vier Impulsen und überträgt die Bits pulspositionsmoduliert.',
             'Die Formate heißen UF (Uplink Format) und DF (Downlink Format) und sind durchnummeriert — DF11 ist die Allrufantwort, DF17 die ADS-B-Aussendung.',
-            'Jede Nachricht trägt eine 24-Bit-Prüfsumme, in die bei vielen Formaten die Adresse eingerechnet ist: Wer nicht gemeint ist, bekommt beim Prüfen Unsinn heraus und verwirft die Nachricht.'
+            'Jede Nachricht trägt eine 24-Bit-Prüfsumme. Bei den meisten Formaten ist die Adresse eingerechnet: Wer nicht gemeint ist, bekommt beim Prüfen Unsinn heraus und verwirft die Nachricht. Bei der ADS-B-Aussendung DF17 ist das anders, hier kann jeder Empfänger prüfen.'
           ]
         },
         {
           type: 'paragraph',
-          html: 'Der Ablauf ist zweistufig: Im <strong>Allruf</strong> meldet sich ein neu auftauchendes Luftfahrzeug einmal mit seiner Adresse. Danach fragt die Bodenstation es gezielt und zu einem selbst gewählten Zeitpunkt ab („selective interrogation") und trägt es in eine Sperrliste ein, damit es auf weitere Allrufe schweigt. Das entlastet den Kanal erheblich — genau darum ging es bei der Einführung.'
+          html: 'Der Ablauf ist zweistufig: Im <strong>Allruf</strong> meldet sich ein neu auftauchendes Luftfahrzeug einmal mit seiner Adresse. Danach fragt die Bodenstation es gezielt und zu einem selbst gewählten Zeitpunkt ab („selective interrogation“) und trägt es in eine Sperrliste ein, damit es auf weitere Allrufe schweigt. Das entlastet den Kanal erheblich — genau darum ging es bei der Einführung.'
         },
         {
           type: 'paragraph',
-          html: 'Wie eine solche Antwort aufgebaut ist, zeigt das Bitfeld der ADS-B-Aussendung DF17: acht Mikrosekunden Preambel und danach 112 Bit, aufgeteilt in Formatkennung, Fähigkeitskennung, Adresse, Nachricht und Prüfsumme.'
+          html: 'Wie ein langer Modus-S-Rahmen aufgebaut ist, zeigt das Bitfeld der ADS-B-Aussendung DF17. Sie ist keine Antwort, sondern wird unaufgefordert gesendet: acht Mikrosekunden Preambel und danach 112 Bit, aufgeteilt in Formatkennung, Fähigkeitskennung, Adresse, Nachricht und Prüfsumme.'
         },
         { type: 'widget', id: 'mode-s-frame' }
       ]
@@ -208,9 +226,9 @@ export const radarSekundaerArticle: KnowledgeArticle = {
           items: [
             {
               title: 'ADS-B (1090ES)',
-              html: 'Der Modus-S-Transponder sendet unaufgefordert („Extended Squitter", Format DF17) Position, Höhe, Geschwindigkeit und Kennung aus der Bordnavigation. Die Position wird kompakt codiert (Compact Position Reporting, CPR), sodass zwei Nachrichten zur eindeutigen Auflösung nötig sind.',
+              html: 'Der Modus-S-Transponder sendet unaufgefordert („Extended Squitter“, Format DF17) Position, Höhe, Geschwindigkeit und Kennung aus der Bordnavigation. Die Position wird kompakt codiert (Compact Position Reporting, CPR), sodass zwei Nachrichten zur eindeutigen Auflösung nötig sind.',
               facts: [
-                { label: 'Frequenz', value: formatFrequency(SSR_REPLY_HZ, 0) },
+                { label: 'Frequenz', value: REPLY_TEXT },
                 {
                   label: 'Nachrichtenlänge',
                   value: `${formatNumber(MODE_S_REPLY_BITS.lang, 0)} bit`
@@ -221,7 +239,7 @@ export const radarSekundaerArticle: KnowledgeArticle = {
               title: 'TCAS / ACAS II',
               html: 'Ein Bordgerät, das selbst auf 1030 MHz abfragt und die Antworten anderer Luftfahrzeuge auswertet. Aus Entfernung und deren Änderung schätzt es die Zeit bis zur größten Annäherung und gibt Verkehrshinweise (TA) oder Ausweichempfehlungen (RA).',
               facts: [
-                { label: 'Abfrage', value: formatFrequency(SSR_INTERROGATION_HZ, 0) },
+                { label: 'Abfrage', value: INTERROGATION_TEXT },
                 { label: 'Grundlage', value: 'ICAO Annex 10 Vol. IV, ACAS' }
               ]
             }
@@ -261,7 +279,7 @@ export const radarSekundaerArticle: KnowledgeArticle = {
               term: 'Abhilfe durch Modus S',
               description:
                 'Selektive Abfrage, Sperrlisten und die Prüfsumme mit eingerechneter Adresse begrenzen die Zahl unnötiger Antworten. Trotzdem ist die Belastung von ' +
-                formatFrequency(SSR_REPLY_HZ, 0) +
+                REPLY_TEXT +
                 ' in dicht beflogenen Räumen ein dauerhaftes Planungsthema — auch deshalb wird ADS-B zusätzlich über andere Wege verbreitet.'
             }
           ]
@@ -269,15 +287,15 @@ export const radarSekundaerArticle: KnowledgeArticle = {
         {
           type: 'question',
           question:
-            'Warum antwortet ein Transponder nicht, wenn er den Kontrollimpuls P2 stärker empfängt als P1?',
+            'Warum antwortet ein Transponder nicht, wenn er den Kontrollimpuls P2 mindestens so stark empfängt wie P1?',
           answer:
-            'Weil P1 und P3 über die schmale Richtkeule abgestrahlt werden, P2 dagegen über eine Rundstrahlantenne mit definiertem Pegel. Ist P2 stärker, kann die Abfrage nicht aus der Hauptkeule stammen — das Luftfahrzeug steht also nicht in der Richtung, die die Bodenstation gerade misst. Eine Antwort würde dort ein Geisterziel erzeugen.'
+            'Weil P1 und P3 über die schmale Richtkeule abgestrahlt werden, P2 dagegen über eine Rundstrahlantenne mit definiertem Pegel. Ist P2 mindestens so stark wie P1, kann die Abfrage nicht aus der Hauptkeule stammen — das Luftfahrzeug steht also nicht in der Richtung, die die Bodenstation gerade misst. Eine Antwort würde dort ein Geisterziel erzeugen.'
         }
       ]
     }
   ],
   sources: [
-    'ICAO Annex 10, <em>Aeronautical Telecommunications</em>, Vol. IV (Surveillance and Collision Avoidance Systems), Kap. 3 — Impulsabstände P1/P2/P3, Antwortrahmen, Modus-S-Formate, ACAS.',
+    'ICAO Annex 10, <em>Aeronautical Telecommunications</em>, Vol. IV (Surveillance and Collision Avoidance Systems), 5. Ausgabe (2014), Kap. 3 — Impulsabstände P1/P2/P3 (3.1.1.4), Antwortverzögerung (3.1.1.7.10 und 3.1.2.10.3.8), Druckhöhe im Modus C (3.1.1.7.12.2 mit Codetabelle im Anhang), Modus-S-Abfrage und -Formate (3.1.2), ACAS.',
     'ICAO Doc 4444, <em>Air Traffic Management</em> — Codes 7500, 7600, 7700.',
     'EUROCONTROL, <em>Principles of Mode S Operation and Interrogator Codes</em> — selektive Abfrage, Sperrlisten, Kanalbelastung.',
     'RTCA DO-260B / EUROCAE ED-102A — ADS-B über 1090 MHz Extended Squitter.'

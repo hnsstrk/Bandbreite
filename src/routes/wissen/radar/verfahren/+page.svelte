@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Unterkapitel „Radarverfahren": Inhalte in $lib/content/radar/verfahren.ts,
+   * Unterkapitel „Radarverfahren“: Inhalte in $lib/content/radar/verfahren.ts,
    * Rendering über den generischen ArticleLayout.
    */
   import ArticleLayout from '$lib/components/knowledge/ArticleLayout.svelte';

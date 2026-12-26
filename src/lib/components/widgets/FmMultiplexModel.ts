@@ -146,3 +146,11 @@ export const FM_DEVIATION_LIMITS = {
   max: FM_MAX_DEVIATION_HZ,
   default: FM_MAX_DEVIATION_HZ
 } as const;
+
+/** Verglichene Senderabstände: nächster Rasterplatz und vier Rasterplätze. */
+export const NEIGHBOUR_SPACINGS_HZ = [FM_CHANNEL_RASTER_HZ, 4 * FM_CHANNEL_RASTER_HZ];
+
+/** Überlappung zweier gleich breiter Aussendungen im Abstand `spacingHz`. */
+export function neighbourOverlapHz(bandwidthHz: number, spacingHz: number): number {
+  return Math.max(0, bandwidthHz - spacingHz);
+}

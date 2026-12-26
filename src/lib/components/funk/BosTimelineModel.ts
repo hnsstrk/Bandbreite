@@ -6,6 +6,8 @@
  * - BDBOS (Bundesanstalt für den Digitalfunk der Behörden und Organisationen
  *   mit Sicherheitsaufgaben): Gründung am 2. April 2007; Abschluss des
  *   Netzaufbaus 2016 mit dem letzten Netzabschnitt Schwaben Süd-West
+ * - BDBOS nach Europäische Sicherheit & Technik, Oktober 2021: mehr als eine
+ *   Million registrierte Teilnehmer seit September 2021
  * - ETSI EN 300 392 (TETRA Voice plus Data) und ETSI EN 300 396 (Direktbetrieb)
  * - BNetzA-Frequenzplan (analoge BOS-Bereiche im 4-m- und 2-m-Band)
  * - Durchführungsverordnung (EU) 2017/79 und Verordnung (EU) 2015/758 (eCall,
@@ -113,9 +115,15 @@ export interface BosMilestone {
   year: number;
   titleDE: string;
   textDE: string;
-  /** Analoge oder digitale Epoche — bestimmt die Farbe. */
+  /** Kurzer Name am Punkt des Zeitstrahls */
+  shortDE: string;
+  /** Analoge oder digitale Epoche */
   era: 'analog' | 'digital';
+  /** Spur im Zeitstrahl; eCall und Standort gehören zum Notruf, nicht zum BOS-Funk. */
+  lane: BosLaneId;
 }
+
+export type BosLaneId = 'analog' | 'digital' | 'notruf';
 
 export const BOS_MILESTONES: BosMilestone[] = [
   {
@@ -124,7 +132,9 @@ export const BOS_MILESTONES: BosMilestone[] = [
     titleDE: 'Sprechfunk kommt zu den Einsatzkräften',
     textDE:
       'Polizei, Feuerwehr und Rettungsdienste erhalten eigene Frequenzbereiche. Der Funk ersetzt die Meldefahrt und macht die Leitstelle erst möglich.',
-    era: 'analog'
+    shortDE: 'Eigene Frequenzen',
+    era: 'analog',
+    lane: 'analog'
   },
   {
     labelDE: '1970er',
@@ -132,7 +142,9 @@ export const BOS_MILESTONES: BosMilestone[] = [
     titleDE: 'Bundesweit einheitliche Kanäle',
     textDE:
       'Die BOS-Funkrichtlinie vereinheitlicht Kanäle, Rufnamen und Betriebsverfahren. Das 4-m-Band trägt den Fahrzeugverkehr, das 2-m-Band den Handsprechfunk an der Einsatzstelle.',
-    era: 'analog'
+    shortDE: 'Einheitliche Kanäle',
+    era: 'analog',
+    lane: 'analog'
   },
   {
     labelDE: '1980er',
@@ -140,7 +152,9 @@ export const BOS_MILESTONES: BosMilestone[] = [
     titleDE: 'Alarmierung mit dem Fünftonruf',
     textDE:
       'Funkmeldeempfänger im 2-m-Band werden über eine Folge von fünf Tönen gezielt angesprochen. Wer alarmiert wird, hört einen Melderton — mehr Information überträgt das Verfahren nicht.',
-    era: 'analog'
+    shortDE: 'Fünftonruf',
+    era: 'analog',
+    lane: 'analog'
   },
   {
     labelDE: '1990er',
@@ -148,7 +162,9 @@ export const BOS_MILESTONES: BosMilestone[] = [
     titleDE: 'Digitale Alarmierung mit POCSAG',
     textDE:
       'Die Alarmierung wird digital: Statt eines Tons erreicht die Einsatzkräfte eine Textmeldung mit Stichwort und Adresse. Der Sprechfunk selbst bleibt zunächst analog.',
-    era: 'analog'
+    shortDE: 'POCSAG',
+    era: 'analog',
+    lane: 'analog'
   },
   {
     labelDE: '2007',
@@ -156,15 +172,19 @@ export const BOS_MILESTONES: BosMilestone[] = [
     titleDE: 'Die BDBOS wird gegründet',
     textDE:
       'Am 2. April 2007 nimmt die Bundesanstalt für den Digitalfunk der BOS ihre Arbeit auf. Sie baut und betreibt ein einheitliches Netz für Bund und Länder.',
-    era: 'digital'
+    shortDE: 'Gründung der BDBOS',
+    era: 'digital',
+    lane: 'digital'
   },
   {
     labelDE: '2016',
     year: 2016,
     titleDE: 'Netzaufbau abgeschlossen',
     textDE:
-      'Mit dem letzten Netzabschnitt geht der Digitalfunk bundesweit in den Wirkbetrieb. Rund 500 000 Endgeräte arbeiten in einem gemeinsamen, verschlüsselten Netz.',
-    era: 'digital'
+      'Mit dem letzten Netzabschnitt geht der Digitalfunk bundesweit in den Wirkbetrieb. Bund und Länder teilen sich ein gemeinsames, verschlüsseltes Netz. Im September 2021 sind erstmals mehr als eine Million Teilnehmer registriert.',
+    shortDE: 'Netz fertig',
+    era: 'digital',
+    lane: 'digital'
   },
   {
     labelDE: '2018',
@@ -172,7 +192,9 @@ export const BOS_MILESTONES: BosMilestone[] = [
     titleDE: 'eCall wird Pflicht',
     textDE:
       'Neue Pkw-Typen müssen seit dem 31. März 2018 einen automatischen Notruf mitbringen. Er setzt über das Mobilfunknetz einen 112-Anruf ab und übermittelt dabei Ort, Fahrtrichtung und Fahrzeugdaten.',
-    era: 'digital'
+    shortDE: 'eCall Pflicht',
+    era: 'digital',
+    lane: 'notruf'
   },
   {
     labelDE: '2019',
@@ -180,8 +202,50 @@ export const BOS_MILESTONES: BosMilestone[] = [
     titleDE: 'Der Notruf meldet den Standort selbst',
     textDE:
       'Mit Advanced Mobile Location übermittelt das Mobiltelefon beim Wählen der 112 automatisch seine Position an die Leitstelle — deutlich genauer als die Funkzelle allein.',
-    era: 'digital'
+    shortDE: 'Standort kommt mit',
+    era: 'digital',
+    lane: 'notruf'
   }
+];
+
+/** Ein Abschnitt des Balkens über den Ereignissen einer Spur. */
+export interface BosPhase {
+  name: string;
+  from: number;
+  to: number;
+  soft?: boolean;
+}
+
+/** Dargestellter Zeitraum in Jahren. */
+export const BOS_YEARS: [number, number] = [1950, 2030];
+/** Rechtes Ende der laufenden Abschnitte. */
+const TODAY = 2026;
+
+/**
+ * Spuren des Zeitstrahls. Analog- und Digitalfunk überlappen: 2007 entstand nur
+ * die BDBOS, das Netz wuchs bis 2016. POCSAG alarmiert vielerorts weiter.
+ *
+ * Annahme: Das Ende des analogen Sprechfunks steht auf 2016, dem Abschluss des
+ * Netzaufbaus. Die Länder stellten zu verschiedenen Zeiten um.
+ */
+export const BOS_LANES: { id: BosLaneId; name: string; phases: BosPhase[] }[] = [
+  {
+    id: 'analog',
+    name: 'Analog, 4 m und 2 m',
+    phases: [
+      { name: 'Sprechfunk und Alarmierung', from: 1955, to: 2016 },
+      { name: 'Alarmierung', from: 2016, to: TODAY, soft: true }
+    ]
+  },
+  {
+    id: 'digital',
+    name: 'Digital, TETRA',
+    phases: [
+      { name: 'Aufbau', from: 2007, to: 2016, soft: true },
+      { name: 'Betrieb', from: 2016, to: TODAY }
+    ]
+  },
+  { id: 'notruf', name: 'Notruf 112', phases: [] }
 ];
 
 // ============================================================================

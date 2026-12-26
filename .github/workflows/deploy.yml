@@ -39,10 +39,12 @@ jobs:
           mkdir -p ~/.ssh
           echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H ${{ secrets.REMOTE_HOST }} >> ~/.ssh/known_hosts
 
       - name: Deploy to server
+        # Kein ssh-keyscan: Es bricht mehrere Verbindungen vor der Anmeldung ab, und
+        # fail2ban sperrt den Runner auf dem Server nach drei solchen Abbrüchen.
         run: |
           rsync -avz --delete \
+            -e "ssh -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20" \
             build/ \
             ${{ secrets.REMOTE_USER }}@${{ secrets.REMOTE_HOST }}:${{ secrets.REMOTE_TARGET }}/

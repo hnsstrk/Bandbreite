@@ -1,53 +1,42 @@
 <script lang="ts">
   /**
-   * Elektromagnetische Welle: E-Feld und H-Feld stehen senkrecht aufeinander
-   * und senkrecht zur Ausbreitungsrichtung. Links die Seitenansicht der
-   * laufenden Welle, rechts die Frontansicht mit dem E-Vektor in der Querebene.
-   * Gerechnet wird in EmWaveModel.ts.
+   * Elektromagnetische Welle: E und H stehen senkrecht aufeinander und senkrecht
+   * zur Ausbreitung, und sie sind gleichzeitig am größten. Links das räumliche
+   * Bild über zwei Wellenlängen, daneben die Querebene, darunter der Platz der
+   * Frequenz im Spektrum. Gerechnet wird in EmWaveModel.ts.
    */
+  import { scaleLog } from 'd3-scale';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
   import { AnimationLoop } from '$lib/components/knowledge/animationLoop.svelte';
+  import { BandRow, Cursor, FrequencyAxis, Plot, plotFrame, shortFrequency, shortLength } from '$lib/components/plot';
   import Slider from '$lib/components/ui/Slider.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
-  import { formatFrequency, formatNumber, formatWavelength, formatDistance } from '$lib/utils/formatting';
+  import { EM_BANDS } from '$lib/data/bands';
+  import { formatFrequency, formatLocaleNumber, formatNumber, formatWavelength } from '$lib/utils/formatting';
   import { frequencyToWavelength } from '$lib/utils/calculations';
+  import EmWaveCrossSection from './EmWaveCrossSection.svelte';
+  import EmWaveScene from './EmWaveScene.svelte';
   import {
     EM_WAVE_LIMITS,
     POLARIZATION_LABELS,
-    fieldSamples,
-    frontVector,
-    fraunhoferDistanceM,
+    fieldAt,
     isIonizing,
     periodS,
     photonEnergyEv,
-    reactiveNearFieldM,
-    visibleCycles,
-    stageLengthM,
     type Polarization
   } from './EmWaveModel';
 
-  /** Dauer einer vollen Schwingung in Echtzeit-Millisekunden (stark verlangsamt) */
-  const CYCLE_MS = 3200;
-  const SAMPLES = 121;
-  const W = 800;
-  const H = 270;
-  const AXIS_X0 = 60;
-  const AXIS_X1 = 560;
-  const AXIS_Y = 130;
-  const AMP = 62;
-  /**
-   * Projektion der Tiefenachse +z auf den Bildschirm: schräg nach links unten,
-   * also auf den Betrachter zu. Nur so bilden x (nach rechts), y (nach oben)
-   * und z ein Rechtssystem — E × H zeigt dann sichtbar in Ausbreitungsrichtung.
-   */
-  const DEPTH_X = -0.62;
-  const DEPTH_Y = -0.42;
-  /** Frontansicht rechts */
-  const FRONT_CX = 690;
-  const FRONT_R = 66;
-  /** Jeder wievielte Abtastpunkt bekommt einen Feldpfeil */
-  const ARROW_EVERY = 6;
+  /** Dauer einer Schwingung in der Animation (ms) */
+  const CYCLE_MS = 4000;
+  /** Querebene in Wellenlängen: Dort sind E und H im Startbild am größten. */
+  const SECTION = 1.25;
+  /** Ab dieser Bühnenbreite steht die Querebene neben dem räumlichen Bild. */
+  const SIDE_BY_SIDE = 760;
+  const SECTION_SIZE = 280;
+  const { min, max } = EM_WAVE_LIMITS.frequencyHz;
+  /** Querfeld-Stellen der Wertetabelle in Wellenlängen */
+  const TABLE = [0, 0.25, 0.5, 0.75, 1];
   const SECOND_PREFIXES = [
     { factor: 1, unit: 's' },
     { factor: 1e-3, unit: 'ms' },
@@ -57,158 +46,120 @@
     { factor: 1e-15, unit: 'fs' }
   ];
 
+  /** Grobe Bereiche; die Radiowellen enden hier, wo die Mikrowellen beginnen. */
+  const microwaveStart = EM_BANDS.find((band) => band.id === 'em-microwave')?.minHz ?? max;
+  const REGIONS = EM_BANDS.map((band) => ({
+    id: band.id,
+    name: band.nameDE ?? band.name,
+    from: band.minHz,
+    to: band.id === 'em-radio' ? microwaveStart : band.maxHz
+  }));
+
   let frequencyHz = $state<number>(EM_WAVE_LIMITS.frequencyHz.default);
-  let apertureM = $state<number>(EM_WAVE_LIMITS.apertureM.default);
   /** Auswahlfeld liefert einen String; die Umsetzung auf den Typ steht hier. */
   let polarizationValue = $state<string>('linear-v');
   const polarization = $derived(polarizationValue as Polarization);
 
   const loop = new AnimationLoop();
+  loop.playing = false;
   $effect(() => loop.attach());
+  /** Zeit in Perioden, 0 … 1 */
+  const time = $derived((loop.elapsedMs % CYCLE_MS) / CYCLE_MS);
 
-  const phaseRad = $derived(((loop.elapsedMs % CYCLE_MS) / CYCLE_MS) * 2 * Math.PI);
-  const cycles = $derived(visibleCycles(frequencyHz));
-  const samples = $derived(fieldSamples({ cycles, samples: SAMPLES, phaseRad, polarization }));
-  const front = $derived(frontVector(phaseRad, polarization));
+  function handleTimeChange(periods: number) {
+    loop.playing = false;
+    loop.elapsedMs = periods * CYCLE_MS;
+  }
 
   const wavelength = $derived(frequencyToWavelength(frequencyHz));
-  const period = $derived(periodS(frequencyHz));
   const photonEv = $derived(photonEnergyEv(frequencyHz));
   const ionizing = $derived(isIonizing(frequencyHz));
-  const nearFieldM = $derived(reactiveNearFieldM(wavelength));
-  const farFieldM = $derived(fraunhoferDistanceM(apertureM, wavelength));
 
-  function px(x: number, depth: number): number {
-    return AXIS_X0 + x * (AXIS_X1 - AXIS_X0) + depth * AMP * DEPTH_X;
-  }
-  function py(vertical: number, depth: number): number {
-    return AXIS_Y - vertical * AMP - depth * AMP * DEPTH_Y;
-  }
-  function path(
-    vertical: (s: (typeof samples)[number]) => number,
-    depth: (s: (typeof samples)[number]) => number
-  ): string {
-    return samples
-      .map((s, i) => `${i === 0 ? 'M' : 'L'}${px(s.x, depth(s)).toFixed(1)},${py(vertical(s), depth(s)).toFixed(1)}`)
-      .join(' ');
-  }
-  const arrows = $derived(samples.filter((_, i) => i % ARROW_EVERY === 0));
+  let stripWidth = $state(900);
+  const narrow = $derived(stripWidth < 560);
+  const strip = $derived(
+    plotFrame(stripWidth, { height: narrow ? 80 : 62, left: narrow ? 4 : 74, top: 0, bottom: narrow ? 52 : 34 })
+  );
+  const spectrum = $derived(scaleLog([min, max], [strip.left, strip.right]));
 
   /** Zeitdauer mit passender Vorsilbe, z. B. „10 ns". */
   function formatSeconds(seconds: number): string {
     const last = SECOND_PREFIXES[SECOND_PREFIXES.length - 1];
-    const scale = SECOND_PREFIXES.find((entry) => seconds >= entry.factor) ?? last;
+    const scale = SECOND_PREFIXES.find((entry) => seconds >= entry.factor * (1 - 1e-9)) ?? last;
     return `${formatNumber(seconds / scale.factor, 2)} ${scale.unit}`;
   }
-  /** Photonenenergie in eV — über viele Dekaden nur exponentiell lesbar. */
-  const photonLabel = $derived(
-    photonEv >= 0.001 ? `${formatNumber(photonEv, 3)} eV` : `${photonEv.toExponential(2)} eV`
-  );
+  /** Photonenenergie in eV — über viele Dekaden nur mit Zehnerpotenz lesbar. */
+  const photonLabel = $derived.by(() => {
+    if (photonEv >= 0.001) return `${formatNumber(photonEv, 3)} eV`;
+    const exponent = Math.floor(Math.log10(photonEv));
+    return `${formatNumber(photonEv / 10 ** exponent, 2)} · 10${toSuperscript(exponent)} eV`;
+  });
+  const toSuperscript = (value: number) =>
+    String(value).replace(/[-\d]/g, (char) => (char === '-' ? '⁻' : '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(char)]));
+  /** Normierter Feldwert ohne „−0" */
+  const share = (value: number) => formatLocaleNumber(Math.round(value * 100) / 100 + 0, { maxFrac: 2 });
 </script>
 
 <WidgetFrame
   title="E-Feld, H-Feld und Polarisation"
-  description="Eine ebene Welle läuft nach rechts: das elektrische Feld schwingt senkrecht, das magnetische Feld senkrecht dazu in die Tiefe. Rechts zeigt die Frontansicht den E-Vektor in der Querebene, gesehen von der Antenne aus in Ausbreitungsrichtung — rechtsdrehend heißt dort im Uhrzeigersinn."
+  description="Räumliches Bild einer ebenen Welle über zwei Wellenlängen. Elektrisches und magnetisches Feld stehen senkrecht aufeinander, sind an denselben Orten am größten und laufen gemeinsam in Ausbreitungsrichtung. Die Querebene zeigt beide Feldvektoren von der Antenne aus gesehen; rechtsdrehend heißt dort im Uhrzeigersinn."
   playable
   playing={loop.playing}
   reducedMotion={loop.reducedMotion}
   ontoggle={() => loop.toggle()}
-  footnote="Animation stark verlangsamt; die Feldamplituden sind normiert (H = E / Z₀). Die Zahl der gezeigten Wellenzüge wächst logarithmisch mit der Frequenz — den wahren Maßstab nennt die Länge des Ausschnitts."
+  interactive
+  footnote="Beide Felder sind auf gleiche Länge gezeichnet; H ist um den Feldwellenwiderstand Z₀ ≈ 377 Ω kleiner als E. Das Bild gilt weit weg von der Antenne. Drehsinn nach IEEE Std 145."
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <!-- Ausbreitungsachse -->
-    <line x1={AXIS_X0 - 20} y1={AXIS_Y} x2={AXIS_X1 + 24} y2={AXIS_Y} class="chart-axis-line" />
-    <path d="M{AXIS_X1 + 24},{AXIS_Y} l-9,-5 l0,10 Z" fill="var(--color-axis)" />
-    <text x={AXIS_X1 + 20} y={AXIS_Y + 22} text-anchor="end" class="chart-axis-text">
-      Ausbreitung · Ausschnitt {formatDistance(stageLengthM(frequencyHz), 2)}
-    </text>
-
-    <!-- H-Feld (blau, in die Tiefe) -->
-    {#each arrows as s, i (i)}
-      <line
-        x1={px(s.x, 0)}
-        y1={py(0, 0)}
-        x2={px(s.x, s.hz)}
-        y2={py(s.hy, s.hz)}
-        stroke="var(--color-chart-blue)"
-        stroke-width="1.5"
-        opacity="0.75"
+  {#snippet children(stageWidth)}
+    {@const wide = stageWidth >= SIDE_BY_SIDE}
+    {@const sceneWidth = wide ? stageWidth - 24 - SECTION_SIZE : Math.max(280, stageWidth - 16)}
+    <div class="stage" class:stage--split={wide}>
+      <EmWaveScene
+        width={sceneWidth}
+        {time}
+        {polarization}
+        section={SECTION}
+        lengthLabel="λ = {shortLength(wavelength)}"
       />
-    {/each}
-    <path
-      d={path(
-        (s) => s.hy,
-        (s) => s.hz
-      )}
-      fill="none"
-      stroke="var(--color-chart-blue)"
-      stroke-width="2.5"
-    />
-
-    <!-- E-Feld (rot, senkrecht) -->
-    {#each arrows as s, i (i)}
-      <line
-        x1={px(s.x, 0)}
-        y1={py(0, 0)}
-        x2={px(s.x, s.ez)}
-        y2={py(s.ey, s.ez)}
-        stroke="var(--color-chart-red)"
-        stroke-width="1.5"
-        opacity="0.75"
+      <EmWaveCrossSection
+        width={wide ? SECTION_SIZE : sceneWidth}
+        height={wide ? SECTION_SIZE + 40 : 270}
+        thetaRad={2 * Math.PI * (SECTION - time)}
+        {polarization}
       />
-    {/each}
-    <path
-      d={path(
-        (s) => s.ey,
-        (s) => s.ez
-      )}
-      fill="none"
-      stroke="var(--color-chart-red)"
-      stroke-width="2.5"
-    />
-
-    <g transform="translate({AXIS_X0}, 22)">
-      <line x1="0" y1="0" x2="22" y2="0" stroke="var(--color-chart-red)" stroke-width="3" />
-      <text x="28" y="4" class="chart-legend-text">E-Feld (V/m)</text>
-      <line x1="140" y1="0" x2="162" y2="0" stroke="var(--color-chart-blue)" stroke-width="3" />
-      <text x="168" y="4" class="chart-legend-text">H-Feld (A/m)</text>
-    </g>
-
-    <!-- Frontansicht: Blick von der Antenne aus in Ausbreitungsrichtung (+z nach rechts, +y nach oben) -->
-    <circle cx={FRONT_CX} cy={AXIS_Y} r={FRONT_R} fill="none" class="chart-grid-line" />
-    <line x1={FRONT_CX - FRONT_R} y1={AXIS_Y} x2={FRONT_CX + FRONT_R} y2={AXIS_Y} class="chart-grid-line" />
-    <line x1={FRONT_CX} y1={AXIS_Y - FRONT_R} x2={FRONT_CX} y2={AXIS_Y + FRONT_R} class="chart-grid-line" />
-    <line
-      x1={FRONT_CX}
-      y1={AXIS_Y}
-      x2={FRONT_CX + front.ez * FRONT_R}
-      y2={AXIS_Y - front.ey * FRONT_R}
-      stroke="var(--color-chart-red)"
-      stroke-width="3"
-    />
-    <circle cx={FRONT_CX + front.ez * FRONT_R} cy={AXIS_Y - front.ey * FRONT_R} r="4" fill="var(--color-chart-red)" />
-    <text x={FRONT_CX} y={AXIS_Y + FRONT_R + 20} text-anchor="middle" class="chart-axis-text">
-      Blick von der Antenne aus
-    </text>
-    <text x={FRONT_CX} y={AXIS_Y + FRONT_R + 34} text-anchor="middle" class="chart-axis-text">
-      {POLARIZATION_LABELS[polarization]}
-    </text>
-    <text x={FRONT_CX + FRONT_R + 4} y={AXIS_Y + 4} class="chart-axis-text">z</text>
-    <text x={FRONT_CX + 4} y={AXIS_Y - FRONT_R - 4} class="chart-axis-text">y</text>
-  </svg>
+    </div>
+    <Plot frame={strip} bind:width={stripWidth}>
+      <BandRow bands={REGIONS} scale={spectrum} y={0} label={narrow ? '' : 'Spektrum'} active={frequencyHz} />
+      <FrequencyAxis scale={spectrum} grid={false} />
+      <Cursor scale={spectrum} bind:value={frequencyHz} label="Frequenz" format={shortFrequency} top={0} />
+    </Plot>
+  {/snippet}
 
   {#snippet dataTable()}
     <table>
-      <caption>Aktuelle Werte des Wellen-Widgets</caption>
+      <caption>Felder entlang der Ausbreitung zum Zeitpunkt 0, auf den Scheitelwert bezogen</caption>
+      <thead>
+        <tr>
+          <th scope="col">Ort x</th>
+          <th scope="col">E senkrecht</th>
+          <th scope="col">E waagerecht</th>
+          <th scope="col">H senkrecht</th>
+          <th scope="col">H waagerecht</th>
+        </tr>
+      </thead>
       <tbody>
-        <tr><th>Frequenz</th><td>{formatFrequency(frequencyHz, 2)}</td></tr>
-        <tr><th>Wellenlänge</th><td>{formatWavelength(wavelength, 3)}</td></tr>
-        <tr><th>Periodendauer</th><td>{formatSeconds(period)}</td></tr>
-        <tr><th>Photonenenergie</th><td>{photonLabel}</td></tr>
-        <tr><th>Strahlungsart</th><td>{ionizing ? 'ionisierend' : 'nicht ionisierend'}</td></tr>
-        <tr><th>Polarisation</th><td>{POLARIZATION_LABELS[polarization]}</td></tr>
-        <tr><th>Reaktives Nahfeld bis</th><td>{formatDistance(nearFieldM, 3)}</td></tr>
-        <tr><th>Fernfeld ab (2·D²/λ)</th><td>{formatDistance(farFieldM, 2)}</td></tr>
+        {#each TABLE as x (x)}
+          {@const field = fieldAt(2 * Math.PI * x, polarization)}
+          <tr>
+            <th scope="row"
+              >{x === 0 ? '0' : `${formatLocaleNumber(x, { maxFrac: 2 })} λ = ${shortLength(x * wavelength)}`}</th
+            >
+            <td>{share(field.ey)}</td>
+            <td>{share(field.ez)}</td>
+            <td>{share(field.hy)}</td>
+            <td>{share(field.hz)}</td>
+          </tr>
+        {/each}
       </tbody>
     </table>
   {/snippet}
@@ -217,20 +168,20 @@
     <Slider
       label="Frequenz f"
       bind:value={frequencyHz}
-      min={EM_WAVE_LIMITS.frequencyHz.min}
-      max={EM_WAVE_LIMITS.frequencyHz.max}
+      {min}
+      {max}
       scale="log"
       format={(v) => formatFrequency(v, 2)}
       unitSymbol="Hz"
     />
     <Slider
-      label="Antennendurchmesser D"
-      bind:value={apertureM}
-      min={EM_WAVE_LIMITS.apertureM.min}
-      max={EM_WAVE_LIMITS.apertureM.max}
-      scale="log"
-      format={(v) => formatDistance(v, 2)}
-      unitSymbol="m"
+      label="Zeitpunkt"
+      value={time}
+      min={0}
+      max={1}
+      step={0.01}
+      format={(v) => `${formatNumber(v, 2)} T`}
+      onchange={handleTimeChange}
     />
     <Select
       label="Polarisation"
@@ -240,20 +191,26 @@
   {/snippet}
 
   {#snippet results()}
-    <ResultCard label="Wellenlänge λ = c/f" value={formatWavelength(wavelength, 3)} copyable={false} />
-    <ResultCard label="Periodendauer T = 1/f" value={formatSeconds(period)} copyable={false} />
+    <ResultCard label="Wellenlänge λ = c/f" value={formatWavelength(wavelength, 3)} emphasis="hero" copyable={false} />
+    <ResultCard label="Periodendauer T = 1/f" value={formatSeconds(periodS(frequencyHz))} copyable={false} />
     <ResultCard
       label="Photonenenergie E = h·f"
       value={photonLabel}
       hint={ionizing ? 'ionisierend (λ < 100 nm)' : 'nicht ionisierend'}
-      tone={ionizing ? 'warning' : 'success'}
-      copyable={false}
-    />
-    <ResultCard
-      label="Fernfeld ab 2·D²/λ"
-      value={formatDistance(farFieldM, 2)}
-      hint="Nahfeld bis λ/2π = {formatDistance(nearFieldM, 3)}"
       copyable={false}
     />
   {/snippet}
 </WidgetFrame>
+
+<style>
+  .stage {
+    display: grid;
+    gap: 0.5rem 1.5rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+
+  .stage--split {
+    grid-template-columns: minmax(0, 1fr) 280px;
+  }
+</style>

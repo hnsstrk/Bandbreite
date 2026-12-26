@@ -1,181 +1,165 @@
 <script lang="ts">
   /**
-   * Spektrale Effizienz über dem Störabstand mit dem Shannon-Limit als
-   * Kennlinie und den Modulationsarten als hinterlegte Bereiche.
+   * Shannon-Grenze über dem Störabstand. Jede Modulation ist ein Punkt: so viel
+   * Bit je Symbol bei so viel Störabstand. Der waagerechte Abstand zur Kurve
+   * zeigt, wie viel die gewählte Modulation verschenkt.
    */
-  import { line } from 'd3-shape';
   import { scaleLinear } from 'd3-scale';
-  import { clamp } from '$lib/utils/handlers';
-  import { formatLocaleNumber, formatNumber } from '$lib/utils/formatting';
+  import {
+    Axis,
+    Cursor,
+    Dimension,
+    INITIAL_WIDTH,
+    MARKER,
+    Marks,
+    Plot,
+    REST,
+    SERIES,
+    Series,
+    measureText,
+    plotFrame,
+    shortNumber,
+    type Mark
+  } from '$lib/components/plot';
   import {
     CHART_EFFICIENCY_MAX,
-    CHART_SNR_MAX_DB,
-    CHART_SNR_MIN_DB,
-    CHART_X_TICKS,
-    CHART_Y_TICKS,
-    MODULATION_ENTRIES,
     SHANNON_CURVE,
-    type ShannonPoint
+    SNR_MAX_DB,
+    SNR_MIN_DB,
+    achievableModulation,
+    shannonLimitDb
   } from '$lib/components/calculators/channelCapacity.svelte';
+  import { MODULATION_SCHEMES, type ModulationScheme } from '$lib/data/constants';
+  import { formatFixed, formatPowerDb } from '$lib/utils/formatting';
+  import { roundToStep } from '$lib/components/ui/numberInputLogic.svelte';
   import ChartFrame from './ChartFrame.svelte';
 
   interface Props {
     snrDb: number;
+    /** Spektrale Effizienz an der Grenze in bit/s/Hz */
     spectralEfficiency: number;
-    width?: number;
-    height?: number;
+    onsnrchange: (snrDb: number) => void;
   }
 
-  let { snrDb, spectralEfficiency, width = $bindable(900), height = 400 }: Props = $props();
+  let { snrDb, spectralEfficiency, onsnrchange }: Props = $props();
 
-  const margin = { top: 40, right: 40, bottom: 60, left: 80 } as const;
+  const SNR_STEP_DB = 0.5;
 
-  let chartWidth = $derived(Math.max(1, width - margin.left - margin.right));
-  let chartHeight = $derived(Math.max(1, height - margin.top - margin.bottom));
+  let width = $state(INITIAL_WIDTH);
+  /** Punkte, deren Name keinen Platz fand */
+  let unnamed = $state(0);
+  const frame = $derived(plotFrame(width, { left: 40, bottom: 52 }));
+  const x = $derived(scaleLinear([SNR_MIN_DB, SNR_MAX_DB], [frame.left, frame.right]));
+  const y = $derived(scaleLinear([0, CHART_EFFICIENCY_MAX], [frame.bottom, frame.top]));
+  const curve = SHANNON_CURVE.map((point) => ({ x: point.snr, y: point.capacity }));
 
-  let xScale = $derived(scaleLinear().domain([CHART_SNR_MIN_DB, CHART_SNR_MAX_DB]).range([0, chartWidth]));
-  let yScale = $derived(scaleLinear().domain([0, CHART_EFFICIENCY_MAX]).range([chartHeight, 0]));
-
-  let lineGenerator = $derived(
-    line<ShannonPoint>()
-      .x((d) => xScale(d.snr))
-      .y((d) => yScale(d.capacity))
+  const possible = $derived(
+    `M${curve.map((point) => `${x(point.x).toFixed(1)},${y(point.y).toFixed(1)}`).join('L')}V${frame.bottom}H${frame.left}Z`
   );
 
-  let shannonPath = $derived(lineGenerator(SHANNON_CURVE));
+  /** Beste Modulation, die der Störabstand trägt; darunter die einfachste */
+  const chosen = $derived(achievableModulation(snrDb) ?? MODULATION_SCHEMES[0]);
+  const gapDb = $derived(chosen.requiredSnrDb - shannonLimitDb(chosen.bitsPerSymbol));
+  const isReached = (scheme: ModulationScheme) => snrDb >= scheme.requiredSnrDb;
 
-  let markerPos = $derived({
-    x: xScale(clamp(snrDb, CHART_SNR_MIN_DB, CHART_SNR_MAX_DB)),
-    y: yScale(clamp(spectralEfficiency, 0, CHART_EFFICIENCY_MAX))
+  /** Name und Abstand stehen in der freien Fläche links der Kurve, bei Enge nur die Zahl. */
+  const gap = $derived.by(() => {
+    const end = x(shannonLimitDb(chosen.bitsPerSymbol)) - 8;
+    const baseline = y(chosen.bitsPerSymbol) + 4;
+    const short = `${chosen.name}: ${formatPowerDb(gapDb)}`;
+    const fitting = [`${short} bis zur Grenze`, short].find(
+      (text) => measureText(text, 12, 500) <= end - frame.left - 4
+    );
+    const text = fitting ?? formatPowerDb(gapDb);
+    const box = { x0: end - measureText(text, 12, 500), x1: end, y0: baseline - 12, y1: baseline + 4 };
+    return { end, baseline, text, box, named: fitting !== undefined };
   });
+
+  const marks = $derived<Mark[]>([
+    {
+      id: 'grenze',
+      x: x(snrDb),
+      y: y(spectralEfficiency),
+      text: `höchstens ${formatFixed(spectralEfficiency, 2)}`,
+      color: MARKER,
+      r: 5,
+      priority: 2
+    },
+    ...MODULATION_SCHEMES.filter((scheme) => scheme !== chosen || !gap.named).map((scheme) => ({
+      id: scheme.name,
+      x: x(scheme.requiredSnrDb),
+      y: y(scheme.bitsPerSymbol),
+      text: scheme.name,
+      color: isReached(scheme) ? SERIES[0] : REST,
+      hollow: !isReached(scheme),
+      priority: scheme === chosen ? 1 : 0
+    }))
+  ]);
 </script>
 
 <ChartFrame
-  bind:width
-  description="Spektrale Effizienz in Bit pro Sekunde und Hertz über dem Störabstand in Dezibel, mit dem Shannon-Limit als Kennlinie"
-  minWidth={520}
+  interactive
+  description="Spektrale Effizienz über dem Störabstand. Bei {formatPowerDb(snrDb)} sind höchstens {formatFixed(
+    spectralEfficiency,
+    2
+  )} bit/s/Hz möglich. {chosen.name} braucht {formatPowerDb(chosen.requiredSnrDb)}, das sind {formatPowerDb(
+    gapDb
+  )} mehr als die Grenze."
+  footnote="Punkte: Störabstand je Symbol für eine Bitfehlerrate von 10⁻³ ohne Fehlerschutz. Gefüllt heißt erreichbar. Die Maßlinie zeigt, wie weit die beste erreichbare Modulation von der Grenze entfernt ist. Fehlerschutz verkürzt den Abstand.{unnamed >
+  0
+    ? ` Ohne Namen: ${unnamed}, siehe Tabelle unten.`
+    : ''}"
 >
-  {#snippet legend()}
-    <span class="shannon-legend">
-      <span class="shannon-legend__line" aria-hidden="true"></span>
-      Shannon-Limit: C/B = log₂(1 + SNR)
-    </span>
-  {/snippet}
-
-  <svg viewBox="0 0 {width} {height}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-    <defs>
-      <filter id="capacityMarkerGlow" x="-50%" y="-50%" width="200%" height="200%">
-        <feGaussianBlur stdDeviation="4" result="coloredBlur" />
-        <feMerge>
-          <feMergeNode in="coloredBlur" />
-          <feMergeNode in="SourceGraphic" />
-        </feMerge>
-      </filter>
-    </defs>
-
-    <rect class="chart-background" x="0" y="0" {width} {height} />
-
-    <g transform="translate({margin.left}, {margin.top})">
-      {#each CHART_X_TICKS as tickVal (tickVal)}
-        <line
-          class="chart-grid-line"
-          x1={xScale(tickVal)}
-          y1="0"
-          x2={xScale(tickVal)}
-          y2={chartHeight}
-          stroke-dasharray="4,4"
-        />
-      {/each}
-      {#each CHART_Y_TICKS as tickVal (tickVal)}
-        <line
-          class="chart-grid-line"
-          x1="0"
-          y1={yScale(tickVal)}
-          x2={chartWidth}
-          y2={yScale(tickVal)}
-          stroke-dasharray="4,4"
-        />
-      {/each}
-
-      <!-- Modulationsbereiche -->
-      {#each MODULATION_ENTRIES as mod, i (mod.name)}
-        {@const nextMod = MODULATION_ENTRIES[i + 1]}
-        {@const x1 = xScale(mod.requiredSnrDb)}
-        {@const x2 = nextMod ? xScale(nextMod.requiredSnrDb) : chartWidth}
-        <rect x={x1} y="0" width={Math.max(0, x2 - x1)} height={chartHeight} fill={mod.token} opacity="0.1" />
-        <text x={(x1 + x2) / 2} y={chartHeight - 10} fill={mod.token} font-size="9" text-anchor="middle" opacity="0.9"
-          >{mod.name}</text
-        >
-      {/each}
-
-      <path d={shannonPath} fill="none" stroke="var(--color-series-1)" stroke-width="3" />
-
-      <line
-        class="chart-marker-crosshair"
-        x1={markerPos.x}
-        y1="0"
-        x2={markerPos.x}
-        y2={chartHeight}
-        stroke-dasharray="8,4"
+  <Plot {frame} bind:width>
+    <path d={possible} class="possible" />
+    <Axis scale={y} side="left" format={shortNumber} title="bit/s je Hz" />
+    <Axis scale={x} side="bottom" format={(db) => formatPowerDb(db, 0)} title="Störabstand" grid={false} />
+    <Series {x} {y} lines={[{ id: 'shannon', points: curve, color: 'var(--color-ink)' }]} />
+    <text x={x(0)} y={y(CHART_EFFICIENCY_MAX * 0.78)} text-anchor="middle" class="impossible">nicht möglich</text>
+    <Cursor
+      scale={x}
+      value={snrDb}
+      label="Störabstand"
+      format={(db) => formatPowerDb(db)}
+      snap={(db) => roundToStep(db, SNR_STEP_DB, SNR_MIN_DB)}
+      onchange={onsnrchange}
+    />
+    <Dimension
+      from={x(shannonLimitDb(chosen.bitsPerSymbol))}
+      to={x(chosen.requiredSnrDb)}
+      at={y(chosen.bitsPerSymbol)}
+      label=""
+    />
+    <text x={gap.end} y={gap.baseline} text-anchor="end" class="gap">{gap.text}</text>
+    {#if gap.named}
+      <circle
+        cx={x(chosen.requiredSnrDb)}
+        cy={y(chosen.bitsPerSymbol)}
+        r="4"
+        fill={isReached(chosen) ? SERIES[0] : 'var(--color-surface)'}
+        stroke={isReached(chosen) ? 'var(--color-surface)' : REST}
+        stroke-width={isReached(chosen) ? 1 : 2}
       />
-      <line
-        class="chart-marker-crosshair"
-        x1="0"
-        y1={markerPos.y}
-        x2={chartWidth}
-        y2={markerPos.y}
-        stroke-dasharray="8,4"
-      />
-      <circle class="chart-marker-primary" cx={markerPos.x} cy={markerPos.y} r="10" filter="url(#capacityMarkerGlow)" />
-      <circle cx={markerPos.x} cy={markerPos.y} r="5" fill="var(--color-on-solid)" />
-
-      <!-- X-Achse -->
-      <g transform="translate(0, {chartHeight})">
-        <line class="chart-axis-line" x1="0" y1="0" x2={chartWidth} y2="0" />
-        {#each CHART_X_TICKS as tickVal (tickVal)}
-          <g transform="translate({xScale(tickVal)}, 0)">
-            <line class="chart-axis-line" y2="8" />
-            <text class="chart-axis-text" y="24" text-anchor="middle"
-              >{formatLocaleNumber(tickVal, { maxFrac: 3 })}</text
-            >
-          </g>
-        {/each}
-        <text class="chart-axis-label" x={chartWidth / 2} y="48" text-anchor="middle"> Störabstand (dB) </text>
-      </g>
-
-      <!-- Y-Achse -->
-      <g>
-        <line class="chart-axis-line" x1="0" y1="0" x2="0" y2={chartHeight} />
-        {#each CHART_Y_TICKS as tickVal (tickVal)}
-          <g transform="translate(0, {yScale(tickVal)})">
-            <line class="chart-axis-line" x2="-8" />
-            <text class="chart-axis-text" x="-12" text-anchor="end" dominant-baseline="middle">
-              {formatLocaleNumber(tickVal, { maxFrac: 3 })}
-            </text>
-          </g>
-        {/each}
-        <text class="chart-axis-label" transform="rotate(-90)" x={-chartHeight / 2} y="-55" text-anchor="middle"
-          >Spektrale Effizienz (bit/s/Hz)</text
-        >
-      </g>
-    </g>
-  </svg>
+    {/if}
+    <Marks
+      items={marks}
+      sides={['right', 'above', 'below']}
+      obstacles={[gap.box]}
+      onhidden={(count) => (unnamed = count)}
+    />
+  </Plot>
 
   {#snippet dataTable()}
     <table>
-      <caption>Spektrale Effizienz nach Shannon</caption>
+      <caption>Shannon-Grenze</caption>
       <thead>
-        <tr>
-          <th scope="col">Störabstand</th>
-          <th scope="col">Spektrale Effizienz</th>
-        </tr>
+        <tr><th scope="col">Störabstand</th><th scope="col">Spektrale Effizienz</th></tr>
       </thead>
       <tbody>
-        {#each CHART_X_TICKS as tick (tick)}
-          {@const point = SHANNON_CURVE.find((p) => p.snr >= tick)}
+        {#each SHANNON_CURVE.filter((point) => point.snr % 10 === 0) as point (point.snr)}
           <tr>
-            <th scope="row">{formatLocaleNumber(tick)} dB</th>
-            <td>{point ? formatNumber(point.capacity, 2) : '—'} bit/s/Hz</td>
+            <th scope="row">{formatPowerDb(point.snr, 0)}</th>
+            <td>{formatFixed(point.capacity, 2)} bit/s/Hz</td>
           </tr>
         {/each}
       </tbody>
@@ -184,16 +168,22 @@
 </ChartFrame>
 
 <style>
-  .shannon-legend {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
+  .possible {
+    fill: var(--color-series-1);
+    fill-opacity: 0.08;
   }
 
-  .shannon-legend__line {
-    width: 1.5rem;
-    height: 0.1875rem;
-    border-radius: var(--radius-pill);
-    background: var(--color-series-1);
+  .gap {
+    font-size: 12px;
+    font-weight: 500;
+    fill: var(--color-ink);
+    stroke: var(--color-surface);
+    stroke-width: 3;
+    paint-order: stroke;
+  }
+
+  .impossible {
+    font-size: 14px;
+    fill: var(--color-ink-muted);
   }
 </style>

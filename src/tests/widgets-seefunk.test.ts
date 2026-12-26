@@ -6,7 +6,6 @@
 import { describe, it, expect } from 'vitest';
 import {
   availableModes,
-  bandFraction,
   channelInfo,
   coastBandHz,
   duplexOffsetHz,
@@ -67,17 +66,15 @@ describe('Bänder und Achsenlage', () => {
   it('Schiffs- und Küstenband liegen um den Duplexabstand versetzt', () => {
     const ship = shipBandHz();
     const coast = coastBandHz();
+    // M.1084-5, Kanaltabelle: Kanal 60 unten, Kanal 28 oben. Kanal 87 und 88
+    // sind seit WRC-12 Einfrequenzkanäle, ihre Küstenfrequenzen tragen AIS.
     expect(ship.minHz).toBe(156_025_000);
+    expect(ship.maxHz).toBe(157_400_000);
+    expect(coast.maxHz).toBe(162_000_000);
+    expect(ship.maxHz).toBeLessThan(coast.minHz);
     expect(coast.minHz - ship.minHz).toBe(MARITIME_DUPLEX_OFFSET_HZ);
     expect(coast.maxHz).toBeLessThanOrEqual(MARITIME_VHF_MAX_HZ);
     expect(ship.minHz).toBeGreaterThanOrEqual(MARITIME_VHF_MIN_HZ);
-  });
-
-  it('bandFraction bleibt zwischen 0 und 1', () => {
-    expect(bandFraction(MARITIME_VHF_MIN_HZ)).toBe(0);
-    expect(bandFraction(MARITIME_VHF_MAX_HZ)).toBe(1);
-    expect(bandFraction(0)).toBe(0);
-    expect(bandFraction(1e12)).toBe(1);
   });
 });
 

@@ -1,5 +1,5 @@
 /**
- * Textbausteine der Seite „Seefunk und GMDSS".
+ * Textbausteine der Seite „Seefunk und GMDSS“.
  *
  * Grundlage sind die Vollzugsordnung für den Funkdienst (VO Funk, insbesondere
  * Appendix 15 und 18), das SOLAS-Übereinkommen Kapitel IV, die Empfehlungen
@@ -34,15 +34,15 @@ export const SECTIONS: ArticleSection[] = [
       },
       {
         kind: 'p',
-        text: 'Damit die Ausrüstung zum Fahrtgebiet passt, teilt das SOLAS-Übereinkommen die Weltmeere in vier Seegebiete ein. Die Einteilung folgt nicht der Entfernung in Seemeilen, sondern der Frage, welches Funksystem an dieser Stelle noch eine Rettungsleitstelle erreicht. Wer nur in Sichtweite der Küste fährt, kommt mit einer UKW-Anlage aus; wer den Atlantik quert, braucht Satellitenfunk oder Kurzwelle.'
+        text: 'Damit die Ausrüstung zum Fahrtgebiet passt, teilt das SOLAS-Übereinkommen die Weltmeere in vier Seegebiete ein. Die Einteilung folgt nicht der Entfernung in Seemeilen, sondern der Frage, welches Funksystem an dieser Stelle noch eine Rettungsleitstelle erreicht. Wer nur in Sichtweite der Küste fährt, kommt mit einer UKW-Anlage aus; wer den Atlantik quert, braucht Satellitenfunk.'
       },
       {
         kind: 'ol',
         items: [
           'A1 — in Reichweite einer UKW-Küstenfunkstelle mit Dauerwache auf Kanal 70.',
           'A2 — außerhalb von A1, aber in Reichweite einer Grenzwellen-Küstenfunkstelle auf 2187,5 kHz.',
-          'A3 — außerhalb von A1 und A2 unter der Ausleuchtzone geostationärer Satelliten, etwa zwischen 76° Nord und 76° Süd.',
-          'A4 — die Polargebiete, in denen kein geostationärer Satellit mehr über dem Horizont steht; dort trägt die Kurzwelle allein.'
+          'A3 — außerhalb von A1 und A2, soweit der anerkannte Satellitendienst reicht, den das Schiff nutzt. Bei geostationären Satelliten endet das Gebiet bei etwa 76° Breite.',
+          'A4 — alles außerhalb von A1, A2 und A3. Für Schiffe mit einem geostationären Dienst sind das die Polargebiete; dort trägt die Kurzwelle allein.'
         ]
       },
       {
@@ -50,7 +50,7 @@ export const SECTIONS: ArticleSection[] = [
         tone: 'info',
         title: 'Die Gebiete bauen aufeinander auf',
         text: 'Ein Schiff im Gebiet A3 führt die Ausrüstung für A1 und A2 mit. Die Einteilung sagt also nicht, welches System benutzt wird, sondern welches zusätzlich an Bord sein muss.',
-        source: 'SOLAS Kapitel IV; IMO Res. A.801(19)'
+        source: 'SOLAS Kapitel IV in der Fassung IMO Res. MSC.496(105), Regeln 2 und 8 bis 11'
       }
     ]
   },
@@ -189,7 +189,7 @@ export const SECTIONS: ArticleSection[] = [
       },
       {
         kind: 'p',
-        text: 'Für den laufenden Betrieb im Seegebiet A3 sorgen die Satellitensysteme. Inmarsat mit seinen geostationären Satelliten trägt das GMDSS seit Jahrzehnten; seit 2020 ist mit Iridium ein zweites System anerkannt, dessen niedrige polnahe Umlaufbahnen auch die Gebiete A4 abdecken. Beide bieten eine Notruftaste, die unmittelbar eine Rettungsleitstelle erreicht, und einen Rundsendedienst für Sicherheitsmeldungen an alle Schiffe eines Seegebiets.'
+        text: 'Für den laufenden Betrieb im Seegebiet A3 sorgen die Satellitensysteme. Inmarsat mit seinen geostationären Satelliten trägt das GMDSS seit Jahrzehnten; seit 2020 ist mit Iridium ein zweites System anerkannt, dessen niedrige polnahe Umlaufbahnen auch die Pole abdecken. Seit 2024 richtet sich die Grenze des Gebiets A3 nach dem Dienst, den das Schiff an Bord hat. Beide bieten eine Notruftaste, die unmittelbar eine Rettungsleitstelle erreicht, und einen Rundsendedienst für Sicherheitsmeldungen an alle Schiffe eines Seegebiets.'
       }
     ]
   },

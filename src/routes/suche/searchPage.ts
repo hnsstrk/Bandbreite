@@ -18,7 +18,10 @@ import {
   type SearchEntry,
   type SearchEntryType
 } from '$lib/data/searchIndex';
-import { frequencyActions, type PaletteItem } from '$lib/components/layout/commandPalette.svelte';
+import {
+  frequencyActions,
+  type PaletteItem
+} from '$lib/components/layout/commandPaletteLogic.svelte';
 
 /** Höchstzahl der bewerteten Treffer — darüber hilft ein genauerer Begriff. */
 export const MAX_RESULTS = 200;
@@ -64,7 +67,7 @@ export interface FrequencyResult {
 }
 
 /**
- * Frequenz-Modus der Seite: erkennt „2,4 GHz" und liefert dieselben Aktionen
+ * Frequenz-Modus der Seite: erkennt „2,4 GHz“ und liefert dieselben Aktionen
  * wie die Palette, dazu die passenden Bänder und Dienste.
  */
 export function frequencyResult(

@@ -1,182 +1,196 @@
 <script lang="ts">
   /**
-   * Interaktiver Modulations-Visualisierer.
-   *
-   * Zeigt Nachricht, Träger und moduliertes Signal im Zeitbereich sowie das
-   * zugehörige vereinfachte Linienspektrum. Alle Rechnungen stammen aus
-   * `modulationMath.ts`; hier liegt nur die Bedienlogik.
+   * Modulationslabor: eine Modulationsart in drei Sichten zugleich — Zeitverlauf,
+   * Spektrum und I/Q-Ebene, bei digitalen Verfahren dazu die Fehlerkurve. Ein
+   * Störabstand und ein Zeitpunkt gelten für alle. Gerechnet wird in
+   * ModulationLabModel.ts und utils/modulationMath.ts.
    */
-  import { onMount, untrack } from 'svelte';
-  import ChartFrame from '$lib/components/charts/ChartFrame.svelte';
+  import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
+  import { AnimationLoop } from '$lib/components/knowledge/animationLoop.svelte';
+  import { INITIAL_WIDTH } from '$lib/components/plot';
   import Button from '$lib/components/ui/Button.svelte';
   import Slider from '$lib/components/ui/Slider.svelte';
-  import Badge from '$lib/components/ui/Badge.svelte';
-  import ModulationWaveforms from './ModulationWaveforms.svelte';
-  import ModulationSpectrum from './ModulationSpectrum.svelte';
-  import {
-    DEPTH_MAX,
-    DEVIATION_MAX_HZ,
-    DEVIATION_MIN_HZ,
-    MAX_CARRIER_RATIO,
-    MAX_SAMPLES,
-    MESSAGE_MAX_HZ,
-    MESSAGE_MIN_HZ,
-    MESSAGE_PERIODS,
-    MIN_CARRIER_RATIO,
-    MIN_SAMPLES,
-    MODULATION_CHOICES,
-    PHASE_MAX_RAD,
-    SAMPLES_PER_CARRIER_CYCLE,
-    SCROLL_PERIODS_PER_SECOND
-  } from './ModulationOptions';
   import { formatFrequency, formatNumber } from '$lib/utils/formatting';
+  import { clamp } from '$lib/utils/handlers';
+  import type { WaveformParams } from '$lib/utils/modulationMath';
+  import ConstellationDiagram from './ConstellationDiagram.svelte';
+  import ModulationErrorRate from './ModulationErrorRate.svelte';
+  import ModulationReadings from './ModulationReadings.svelte';
+  import ModulationSpectrum from './ModulationSpectrum.svelte';
+  import ModulationTable from './ModulationTable.svelte';
+  import ModulationWaveforms from './ModulationWaveforms.svelte';
   import {
-    fmModulationIndex,
-    generateWaveform,
-    isDigitalKind,
-    isOvermodulated,
-    occupiedBandwidthHz,
-    spectrumLines,
-    type ModulationKind,
-    type WaveformParams
-  } from '$lib/utils/modulationMath';
+    isDigital,
+    labBandwidthHz,
+    labWaveform,
+    noiseBandwidthHz,
+    noiseTrack,
+    type LabKind
+  } from './ModulationLabModel';
+  import * as options from './ModulationOptions';
 
-  /** `initialKind`: anfangs gewählte Modulationsart. */
   interface Props {
-    initialKind?: ModulationKind;
+    /** Anfangs gewählte Modulationsart */
+    initialKind?: LabKind;
   }
+
   let { initialKind = 'am' }: Props = $props();
 
-  let kind = $state<ModulationKind>(untrack(() => initialKind));
+  const FIRST_SEED = 20260908;
+
+  /** Folgt einem Verweis auf derselben Seite (`?w=constellation`), sonst der Auswahl. */
+  let kind = $derived<LabKind>(initialKind);
   let messageHz = $state(3_000);
   let carrierHz = $state(45_000);
   let amDepth = $state(0.6);
-  let deviationHz = $state(9_000);
+  let wantedDeviationHz = $state(9_000);
   let phaseDeviationRad = $state(1.5);
-  let startS = $state(0);
-  let running = $state(false);
-  let reducedMotion = $state(false);
+  let snrDb = $state(20);
+  let seed = $state(FIRST_SEED);
+  /** Gewählter Zeitpunkt in Nachrichtenperioden bzw. Symbolen */
+  let timeUnits = $state(options.START_UNITS);
 
-  const carrierMinHz = $derived(messageHz * MIN_CARRIER_RATIO);
-  const carrierMaxHz = $derived(messageHz * MAX_CARRIER_RATIO);
+  const loop = new AnimationLoop();
+  $effect(() => loop.attach());
 
-  function clampCarrier(value: number, message: number): number {
-    return Math.min(Math.max(value, message * MIN_CARRIER_RATIO), message * MAX_CARRIER_RATIO);
-  }
+  /** Der Hub folgt dem Träger, wenn dieser unter den eingestellten Hub sinkt. */
+  const deviationMaxHz = $derived(options.maxDeviationHz(carrierHz));
+  const deviationHz = $derived(Math.min(wantedDeviationHz, deviationMaxHz));
+  const params = $derived<WaveformParams>({ carrierHz, messageHz, amDepth, deviationHz, phaseDeviationRad });
+
+  const digital = $derived(isDigital(kind));
+  let timeWidth = $state(INITIAL_WIDTH);
+  /** Sichtbare Perioden bzw. Symbole: so viele, dass einzelne Schwingungen erkennbar bleiben. */
+  const units = $derived.by(() => {
+    const fitting = timeWidth / ((carrierHz / messageHz) * options.MIN_CYCLE_PX);
+    return digital
+      ? clamp(Math.floor(fitting), 2, options.VISIBLE_SYMBOLS)
+      : clamp(fitting, 1, options.MESSAGE_PERIODS);
+  });
+  const durationS = $derived(units / messageHz);
+  const timeS = $derived(((timeUnits + (units * loop.elapsedMs) / options.SWEEP_MS) % units) / messageHz);
+
+  const noise = $derived(noiseTrack(noiseBandwidthHz(kind, params), snrDb, seed, durationS));
+  const sampleCount = $derived(
+    Math.round(
+      clamp(options.SAMPLES_PER_CARRIER_CYCLE * carrierHz * durationS, options.MIN_SAMPLES, options.MAX_SAMPLES)
+    )
+  );
+  const wave = $derived(labWaveform(kind, params, durationS, sampleCount, noise));
+
+  const choice = $derived(
+    options.MODULATION_CHOICES.find((entry) => entry.id === kind) ?? options.MODULATION_CHOICES[0]
+  );
+  const bandwidthHz = $derived(labBandwidthHz(kind, params));
+  const formatMessage = $derived(digital ? options.formatSymbolRate : formatFrequency);
+  const formatDb = (value: number) => `${formatNumber(value, 1)} dB`;
 
   function handleMessageChange(next: number) {
-    carrierHz = clampCarrier(carrierHz, next);
+    carrierHz = clamp(carrierHz, next * options.MIN_CARRIER_RATIO, next * options.MAX_CARRIER_RATIO);
   }
 
-  const params = $derived<WaveformParams>({
-    carrierHz,
-    messageHz,
-    amDepth,
-    deviationHz,
-    phaseDeviationRad
-  });
-
-  const durationS = $derived(MESSAGE_PERIODS / messageHz);
-  const sampleCount = $derived(
-    Math.min(MAX_SAMPLES, Math.max(MIN_SAMPLES, Math.round(SAMPLES_PER_CARRIER_CYCLE * carrierHz * durationS)))
-  );
-  const waveform = $derived(generateWaveform(kind, params, sampleCount, durationS, startS));
-  const lines = $derived(spectrumLines(kind, params));
-  const bandwidthHz = $derived(occupiedBandwidthHz(kind, params));
-  const usesDeviation = $derived(kind === 'fm' || kind === 'fsk');
-  const beta = $derived(fmModulationIndex(deviationHz, messageHz));
-  const overmodulated = $derived(kind === 'am' && isOvermodulated(amDepth));
-  const activeKind = $derived(MODULATION_CHOICES.find((entry) => entry.id === kind) ?? MODULATION_CHOICES[0]);
-
-  const description = $derived(
-    `Zeitverlauf von Nachricht, Träger und ${activeKind.label}-moduliertem Signal bei ` +
-      `${formatFrequency(messageHz)} Nachrichtenfrequenz und ${formatFrequency(carrierHz)} Trägerfrequenz.`
-  );
-
-  onMount(() => {
-    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const sync = () => {
-      reducedMotion = query.matches;
-      if (reducedMotion) running = false;
-    };
-    sync();
-    query.addEventListener('change', sync);
-
-    return () => query.removeEventListener('change', sync);
-  });
-
-  // Laufanimation: nur aktiv, solange „Abspielen" gewählt ist. Die
-  // Zuweisungen im Bildwechsel-Rückruf werden nicht mitverfolgt, der Effekt
-  // hängt allein an `running`.
-  $effect(() => {
-    if (!running) return;
-    let frame = 0;
-    let last = performance.now();
-    const tick = (now: number) => {
-      const deltaS = (now - last) / 1000;
-      last = now;
-      startS += deltaS * SCROLL_PERIODS_PER_SECOND * durationS;
-      frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  });
+  function handleTimeChange(next: number) {
+    loop.playing = false;
+    loop.reset();
+    timeUnits = next * messageHz;
+  }
 </script>
 
-<div class="widget">
-  <div class="kinds" role="group" aria-label="Modulationsart wählen">
-    {#each MODULATION_CHOICES as entry (entry.id)}
-      <Button
-        size="sm"
-        variant={kind === entry.id ? 'primary' : 'secondary'}
-        pressed={kind === entry.id}
-        title={entry.hint}
-        onclick={() => (kind = entry.id)}
-      >
-        {entry.label}
-      </Button>
-    {/each}
-  </div>
+<WidgetFrame
+  title="Modulationslabor: Zeitverlauf, Spektrum und I/Q-Ebene"
+  description={`${choice.label} mit ${formatMessage(messageHz)} ${digital ? 'Symbolrate' : 'Nachrichtenfrequenz'} auf ${formatFrequency(carrierHz)} Träger bei ${formatDb(snrDb)} Störabstand: oben der Zeitverlauf, darunter das Spektrum mit ${formatFrequency(bandwidthHz)} belegter Bandbreite und die I/Q-Ebene. ${choice.hint}`}
+  interactive
+  playable
+  playing={loop.playing}
+  reducedMotion={loop.reducedMotion}
+  ontoggle={() => loop.toggle()}
+  footnote="Träger und mittlere Symbolleistung sind auf 1 bezogen, das Rauschen ist weiß und gaußverteilt. Kreuze: Der Empfänger entscheidet sich für das falsche Symbol. Annahmen: rechteckige Symbole ohne Filter, kohärenter Empfang, Gray-Codierung (Proakis/Salehi, Digital Communications, 5. Aufl., Kap. 3.4 und 4.2)."
+>
+  {#snippet children(stageWidth)}
+    <div class="kinds" role="group" aria-label="Modulationsart wählen">
+      {#each options.MODULATION_CHOICES as entry (entry.id)}
+        <Button
+          size="sm"
+          variant={kind === entry.id ? 'primary' : 'secondary'}
+          pressed={kind === entry.id}
+          title={entry.hint}
+          onclick={() => (kind = entry.id)}
+        >
+          {entry.label}
+        </Button>
+      {/each}
+    </div>
+    <p class="hint">{choice.hint}</p>
+    <ModulationWaveforms
+      {kind}
+      {params}
+      {wave}
+      {durationS}
+      bind:timeS={() => timeS, handleTimeChange}
+      bind:width={timeWidth}
+    />
+    <div class="views" class:views--wide={stageWidth >= 860} class:views--three={digital}>
+      <div class="spectrum"><ModulationSpectrum {kind} {params} {snrDb} /></div>
+      <div><ConstellationDiagram {kind} {params} {snrDb} {seed} {timeS} {noise} /></div>
+      {#if digital}
+        <div>
+          <ModulationErrorRate {kind} bind:snrDb range={options.SNR_RANGE_DB} step={options.SNR_STEP_DB} />
+        </div>
+      {/if}
+    </div>
+  {/snippet}
 
-  <p class="hint">{activeKind.hint}</p>
+  {#snippet results()}
+    <ModulationReadings {kind} {params} {snrDb} {bandwidthHz} />
+  {/snippet}
 
-  <div class="controls">
+  {#snippet controls()}
     <Slider
-      label={isDigitalKind(kind) ? 'Symbolrate' : 'Nachrichtenfrequenz f_m'}
+      label="Störabstand"
+      bind:value={snrDb}
+      min={options.SNR_RANGE_DB[0]}
+      max={options.SNR_RANGE_DB[1]}
+      step={options.SNR_STEP_DB}
+      format={formatDb}
+      unitSymbol="Dezibel"
+      hint={digital ? 'Energie je Symbol zu Rauschleistungsdichte' : 'Trägerleistung zu Rauschleistung in B'}
+    />
+    <Slider
+      label={digital ? 'Symbolrate' : 'Nachrichtenfrequenz'}
       bind:value={messageHz}
-      min={MESSAGE_MIN_HZ}
-      max={MESSAGE_MAX_HZ}
+      min={options.MESSAGE_MIN_HZ}
+      max={options.MESSAGE_MAX_HZ}
       step={100}
-      format={formatFrequency}
-      unitSymbol="Hz"
+      format={formatMessage}
+      unitSymbol={digital ? 'Baud' : 'Hz'}
       onchange={handleMessageChange}
     />
     <Slider
-      label="Trägerfrequenz f_c"
+      label="Trägerfrequenz"
       bind:value={carrierHz}
-      min={carrierMinHz}
-      max={carrierMaxHz}
+      min={messageHz * options.MIN_CARRIER_RATIO}
+      max={messageHz * options.MAX_CARRIER_RATIO}
       step={500}
       format={formatFrequency}
       unitSymbol="Hz"
-      hint="Für eine lesbare Darstellung auf das 3- bis 24-fache der Nachrichtenfrequenz begrenzt."
+      hint="Das 3- bis 24-Fache der Nachricht, damit einzelne Schwingungen sichtbar bleiben"
     />
-    {#if kind === 'am' || kind === 'ask'}
+    {#if kind === 'am'}
       <Slider
         label="Modulationsgrad m"
         bind:value={amDepth}
         min={0}
-        max={DEPTH_MAX}
+        max={options.DEPTH_MAX}
         step={0.05}
-        format={(value) => formatNumber(value * 100, 0) + ' %'}
+        format={(value) => `${formatNumber(value * 100, 0)} %`}
         unitSymbol="Prozent"
       />
-    {:else if usesDeviation}
+    {:else if kind === 'fm' || kind === 'fsk'}
       <Slider
         label="Frequenzhub Δf"
-        bind:value={deviationHz}
-        min={DEVIATION_MIN_HZ}
-        max={DEVIATION_MAX_HZ}
+        bind:value={() => deviationHz, (next) => (wantedDeviationHz = next)}
+        min={options.DEVIATION_MIN_HZ}
+        max={deviationMaxHz}
         step={500}
         format={formatFrequency}
         unitSymbol="Hz"
@@ -186,105 +200,59 @@
         label="Phasenhub Δφ"
         bind:value={phaseDeviationRad}
         min={0.1}
-        max={PHASE_MAX_RAD}
+        max={options.PHASE_MAX_RAD}
         step={0.1}
         format={(value) => `${formatNumber(value, 1)} rad`}
         unitSymbol="Radiant"
       />
     {/if}
-  </div>
+    <div>
+      <Button size="sm" variant="secondary" icon="reset" onclick={() => (seed += 1)}>Neues Rauschmuster</Button>
+    </div>
+  {/snippet}
 
-  <div class="readout">
-    <Badge tone="brand" srPrefix="Belegte Bandbreite">B = {formatFrequency(bandwidthHz)}</Badge>
-    {#if usesDeviation}
-      <Badge tone="info" srPrefix="Modulationsindex">β = {formatNumber(beta, 2)}</Badge>
-    {/if}
-    {#if overmodulated}
-      <Badge tone="danger" icon="warning" srPrefix="Warnung">Übermodulation — die Hüllkurve klappt um</Badge>
-    {/if}
-    <Button
-      size="sm"
-      variant="ghost"
-      icon={running ? 'pause' : 'play'}
-      onclick={() => (running = !running)}
-      pressed={running}
-    >
-      {running ? 'Pause' : 'Abspielen'}
-    </Button>
-    {#if reducedMotion}
-      <span class="hint">Bewegung ist in den Systemeinstellungen reduziert.</span>
-    {/if}
-  </div>
-
-  <ChartFrame title="Zeitbereich" level={4} {description} minWidth={480}>
-    <ModulationWaveforms {waveform} showEnvelope={kind === 'am'} {amDepth} modulatedLabel={activeKind.label} />
-    {#snippet dataTable()}
-      <table>
-        <caption>Eingestellte Werte</caption>
-        <tbody>
-          <tr><th scope="row">Verfahren</th><td>{activeKind.label}</td></tr>
-          <tr><th scope="row">Nachrichtenfrequenz</th><td>{formatFrequency(messageHz)}</td></tr>
-          <tr><th scope="row">Trägerfrequenz</th><td>{formatFrequency(carrierHz)}</td></tr>
-          <tr><th scope="row">Belegte Bandbreite</th><td>{formatFrequency(bandwidthHz)}</td></tr>
-        </tbody>
-      </table>
-    {/snippet}
-  </ChartFrame>
-
-  <ChartFrame
-    title="Spektrum"
-    level={4}
-    description={`Linienspektrum um die Trägerfrequenz ${formatFrequency(carrierHz)} mit einer belegten Bandbreite von ${formatFrequency(bandwidthHz)}.`}
-    minWidth={480}
-    footnote="Vereinfachte Darstellung: reine Sinus- bzw. Rechteck-Nachricht, ideale Erzeugung ohne Filter."
-  >
-    <ModulationSpectrum {lines} {carrierHz} {bandwidthHz} />
-    {#snippet dataTable()}
-      <table>
-        <caption>Spektrallinien, Ablage zur Trägerfrequenz</caption>
-        <tbody>
-          {#each lines as line (line.label)}
-            <tr>
-              <th scope="row">{line.label}</th>
-              <td>{formatFrequency(carrierHz + line.offsetHz)}</td>
-              <td>{formatNumber(line.amplitude, 2)}</td>
-            </tr>
-          {/each}
-        </tbody>
-      </table>
-    {/snippet}
-  </ChartFrame>
-</div>
+  {#snippet dataTable()}
+    <ModulationTable label={choice.label} {kind} {params} {snrDb} />
+  {/snippet}
+</WidgetFrame>
 
 <style>
-  .widget {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
   .kinds {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.5rem;
-  }
-
-  .controls {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
-    gap: 0.75rem 1.5rem;
-  }
-
-  .readout {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
+    gap: 0.375rem;
   }
 
   .hint {
-    margin: 0;
+    margin: 0.375rem 0 0.75rem;
     font-size: var(--font-size-sm);
-    color: var(--color-ink-subtle);
+    color: var(--color-ink-muted);
+  }
+
+  .views {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+    gap: 1rem 1.25rem;
+    margin-top: 1rem;
+  }
+
+  .views > div {
+    min-width: 0;
+  }
+
+  .views--three .spectrum {
+    grid-column: 1 / -1;
+  }
+
+  .views--wide {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  }
+
+  .views--wide.views--three {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .views--wide.views--three .spectrum {
+    grid-column: auto;
   }
 </style>

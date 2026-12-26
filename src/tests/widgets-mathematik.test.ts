@@ -14,7 +14,8 @@ import {
   phasorPoint,
   phasorSum,
   radToDeg,
-  waveSamples
+  waveSamples,
+  phasorNames
 } from '$lib/components/widgets/PhasorModel';
 import {
   SHAPE_LABELS,
@@ -70,6 +71,20 @@ describe('PhasorModel: Zeiger und Sinus', () => {
     expect(samples[0].value).toBeCloseTo(instantaneousValue(1, 0.4, omegaT), 12);
     // Nach zwei vollen Perioden ist der Wert wieder derselbe.
     expect(samples[samples.length - 1].value).toBeCloseTo(samples[0].value, 9);
+  });
+
+  it('lässt die Zeit nach rechts laufen: Voreilen heißt früheres Maximum', () => {
+    // Eine Periode ab ωt = 0. sin(ωt) steigt zuerst und hat sein Maximum bei T/4.
+    const maximumAt = (phaseRad: number) =>
+      waveSamples(1, phaseRad, 0, 1, 361).reduce((best, s) => (s.value > best.value ? s : best)).u;
+    const reference = waveSamples(1, 0, 0, 1, 361);
+    expect(reference[1].value).toBeGreaterThan(reference[0].value);
+    expect(maximumAt(0)).toBeCloseTo(1 / 4, 9);
+    // 45° voreilend: das Maximum kommt um T/8 früher.
+    expect(maximumAt(Math.PI / 4)).toBeCloseTo(1 / 8, 9);
+    // Jeder Kurvenpunkt ist der Momentanwert zur späteren Zeit ωt + 2πu.
+    const later = waveSamples(1, 0.4, 1.1, 2, 51)[10];
+    expect(later.value).toBeCloseTo(instantaneousValue(1, 0.4, 1.1 + 4 * Math.PI * later.u), 12);
   });
 });
 
@@ -129,5 +144,31 @@ describe('FourierSynthesisModel: Signal aus Harmonischen', () => {
     expect(curve[0].u).toBe(0);
     expect(curve[curve.length - 1].u).toBe(1);
     expect(Object.keys(SHAPE_LABELS)).toEqual(['rechteck', 'dreieck', 'saegezahn']);
+  });
+});
+
+describe('phasorNames', () => {
+  const gap = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+    Math.hypot(a.x - b.x, a.y - b.y);
+
+  it('setzt die Namen hinter die Spitzen, wenn sie weit auseinander liegen', () => {
+    const names = phasorNames(1, 1, Math.PI / 2, 0);
+    expect(names.u1.x).toBeCloseTo(1.2);
+    expect(names.u1.y).toBeCloseTo(0);
+    expect(names.u2.y).toBeCloseTo(1.2);
+  });
+
+  it('trennt den Namen vom Summenzeiger, wenn eine Amplitude null ist', () => {
+    for (let turn = 0; turn < 2 * Math.PI; turn += 0.1) {
+      const first = phasorNames(0, 0.7, Math.PI / 2, turn);
+      expect(gap(first.u2, first.summe)).toBeGreaterThan(0.4);
+      const second = phasorNames(1, 0, Math.PI / 2, turn);
+      expect(gap(second.u1, second.summe)).toBeGreaterThan(0.4);
+    }
+  });
+
+  it('trennt u₁ und u₂ bei gleicher Phase und Amplitude', () => {
+    const names = phasorNames(1, 1, 0, 0.4);
+    expect(gap(names.u1, names.u2)).toBeGreaterThan(0.5);
   });
 });

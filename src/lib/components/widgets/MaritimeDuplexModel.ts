@@ -15,11 +15,8 @@ import {
   MARITIME_DUPLEX_OFFSET_HZ,
   MARITIME_USAGE_LABELS,
   MARITIME_VHF_CHANNELS,
-  MARITIME_VHF_MAX_HZ,
-  MARITIME_VHF_MIN_HZ,
   type MaritimeChannel
 } from '$lib/data/maritimeChannels';
-import { safeDivide } from '$lib/utils/handlers';
 
 /** Betriebsarten, die das Widget zeigt. */
 export type MaritimeMode = 'simplex' | 'semiduplex' | 'duplex';
@@ -39,13 +36,16 @@ export const MARITIME_MODE_NOTES: Record<MaritimeMode, string> = {
     'Beide Seiten senden gleichzeitig auf getrennten Frequenzen — Telefonieren wie an Land. Das verlangt eine Duplexweiche und ist Küstenfunkstellen vorbehalten.'
 };
 
-/** Frequenzband, in dem Schiffsfunkstellen senden (aus der Kanaltabelle). */
+/**
+ * Unterband, in dem Schiffe auf Zweifrequenzkanälen senden. Einfrequenzkanäle
+ * wie AIS 1 und 2 zählen nicht mit: Sie liegen teils im oberen Unterband.
+ */
 export function shipBandHz(): { minHz: number; maxHz: number } {
-  const values = MARITIME_VHF_CHANNELS.map((channel) => channel.shipTxHz);
+  const values = MARITIME_VHF_CHANNELS.filter((c) => c.duplex).map((c) => c.shipTxHz);
   return { minHz: Math.min(...values), maxHz: Math.max(...values) };
 }
 
-/** Frequenzband, in dem Küstenfunkstellen senden. */
+/** Unterband, in dem Küstenfunkstellen auf Zweifrequenzkanälen senden. */
 export function coastBandHz(): { minHz: number; maxHz: number } {
   const values = MARITIME_VHF_CHANNELS.filter((c) => c.duplex).map((c) => c.coastTxHz);
   return { minHz: Math.min(...values), maxHz: Math.max(...values) };
@@ -59,15 +59,6 @@ export function duplexOffsetHz(channel: MaritimeChannel): number {
 /** Betriebsarten, die ein Kanal zulässt. */
 export function availableModes(channel: MaritimeChannel): MaritimeMode[] {
   return channel.duplex ? ['semiduplex', 'duplex'] : ['simplex'];
-}
-
-/** Lage einer Frequenz auf der Bandachse (0 … 1). */
-export function bandFraction(
-  frequencyHz: number,
-  minHz: number = MARITIME_VHF_MIN_HZ,
-  maxHz: number = MARITIME_VHF_MAX_HZ
-): number {
-  return Math.min(1, Math.max(0, safeDivide(frequencyHz - minHz, maxHz - minHz, 0)));
 }
 
 export interface TalkSlot {

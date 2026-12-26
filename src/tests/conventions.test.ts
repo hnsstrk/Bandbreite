@@ -8,7 +8,7 @@
  */
 
 import { describe, it, expect } from 'vitest';
-import { NAV_GROUPS, NAV_TREE, flattenNav } from '$lib/data/navigation';
+import { NAV_TREE, flattenNav } from '$lib/data/navigation';
 
 const COMPONENTS = import.meta.glob('/src/lib/components/**/*.svelte', {
   query: '?raw',
@@ -30,19 +30,10 @@ const ROUTES = import.meta.glob('/src/routes/**/*.svelte', {
 const GROESSEN_AUSNAHMEN: Record<string, string> = {};
 
 /**
- * Dateien, in denen Hex-Farben zulässig sind: die geschützten
- * Spektrum-Komponenten mit ihren Bandfarben. Die illustrativen Szenenfarben
- * stehen inzwischen als `--color-scene-*`-Tokens in `app.css`.
+ * Dateien, in denen Hex-Farben zulässig sind. Seit dem Umbau des Spektrums gibt es keine;
+ * die illustrativen Szenenfarben stehen als `--color-scene-*`-Tokens in `app.css`.
  */
-const HEX_AUSNAHMEN: Record<string, string> = {
-  '/src/lib/components/SpectrumRows.svelte':
-    'Geschützte Spektrum-Unterkomponente (Bandrahmen, Auswahl).',
-  '/src/lib/components/SpectrumMarker.svelte':
-    'Geschützte Spektrum-Unterkomponente (Frequenzmarker).',
-  '/src/lib/components/SpectrumCursor.svelte': 'Geschützte Spektrum-Unterkomponente.',
-  '/src/lib/components/SpectrumTooltip.svelte': 'Farbverlauf des sichtbaren Lichts.',
-  '/src/lib/components/SpectrumLegend.svelte': 'Farbverlauf des sichtbaren Lichts.'
-};
+const HEX_AUSNAHMEN: Record<string, string> = {};
 
 /** 6- und 8-stellige Hex-Farben; `&#955;` (HTML-Entity) fällt nicht darunter. */
 const HEX = /#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b/g;
@@ -110,11 +101,4 @@ describe('Navigations-Registry', () => {
       expect(href).not.toContain('#');
     }
   );
-
-  it('auch die Gruppenziele des Mega-Menüs enden mit Schrägstrich', () => {
-    for (const group of NAV_GROUPS) {
-      if (!group.href) continue;
-      expect(group.href.endsWith('/'), `${group.id}: ${group.href}`).toBe(true);
-    }
-  });
 });

@@ -66,6 +66,8 @@
 
   .panel__actions {
     margin-inline-start: auto;
+    font-size: var(--font-size-sm);
+    color: var(--color-ink-muted);
   }
 
   .panel__foot {

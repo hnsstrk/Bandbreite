@@ -13,7 +13,6 @@ import type { IconName } from '$lib/components/ui/icons';
 export type WidgetId =
   | 'radar-pulse'
   | 'doppler'
-  | 'rcs-comparison'
   | 'fresnel'
   | 'decibel'
   | 'attenuation-windows'
@@ -24,7 +23,6 @@ export type WidgetId =
   | 'blind-speed'
   | 'ssr-interrogation'
   | 'em-wave'
-  | 'field-strength'
   | 'near-far-field'
   | 'polarization-loss'
   | 'log-linear'
@@ -51,13 +49,12 @@ export type WidgetId =
 
 /**
  * Widgets, die in einer Kapitel**seite** direkt im Markup stehen — die Kapitel
- * „Modulation" und „Antennen" sind (noch) keine Inhaltsdaten. Sie tragen
+ * „Modulation“ und „Antennen“ sind (noch) keine Inhaltsdaten. Sie tragen
  * keinen `widget`-Block, bekommen ihre Anker-ID aber ebenso vergeben, damit
  * Deep-Link (`?w=<id>`) und Suchtreffer funktionieren.
  */
 export type MarkupWidgetId =
   | 'modulation-visualizer'
-  | 'constellation'
   | 'carson'
   | 'antenna-pattern'
   | 'parabolic-gain'
@@ -181,7 +178,7 @@ export interface KnowledgeArticle {
   lead: string;
   icon?: IconName;
   meta?: { label: string; value: string }[];
-  /** Lernziele: „Nach diesem Kapitel kannst du …" */
+  /** Lernziele: „Nach diesem Kapitel können Sie …“ */
   goals: string[];
   sections: ArticleSection[];
   /** Quellenangaben am Kapitelende */

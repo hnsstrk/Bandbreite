@@ -23,7 +23,8 @@
   import {
     DEFAULT_MIN_ELEVATION_DEG,
     elevationFromCentralAngle,
-    maxDopplerShift,
+    horizonDopplerShift,
+    isGeostationaryAltitude,
     summarizeOrbit
   } from '$lib/utils/orbitMath';
   import {
@@ -63,15 +64,17 @@
     { label: 'ISS', value: ISS_ALTITUDE_M, hint: 'Raumstation, 420 km' },
     { label: 'Starlink', value: STARLINK_ALTITUDE_M, hint: '550 km' },
     { label: 'Iridium', value: IRIDIUM_ALTITUDE_M, hint: '780 km' },
-    { label: 'GPS', value: GPS_ALTITUDE_M, hint: 'mittlere Bahn, 20 180 km' },
-    { label: 'GEO', value: GEO_ALTITUDE_M, hint: 'geostationär, 35 786 km' }
+    { label: 'GPS', value: GPS_ALTITUDE_M, hint: 'mittlere Bahn, 20.180 km' },
+    { label: 'GEO', value: GEO_ALTITUDE_M, hint: 'geostationär, 35.786 km' }
   ];
 
   const orbit = $derived(summarizeOrbit(altitudeM, elevationDeg));
   const fsplDb = $derived(calculateFSPL(orbit.slantRangeM, frequencyHz));
   /** Elevation am Rand der Ausleuchtzone — Gegenprobe zum eingestellten Mindestwinkel. */
   const edgeElevationDeg = $derived(elevationFromCentralAngle(altitudeM, orbit.centralAngleDeg));
-  const dopplerHz = $derived(maxDopplerShift(frequencyHz, altitudeM));
+  const geostationary = $derived(isGeostationaryAltitude(altitudeM));
+  const dopplerHz = $derived(horizonDopplerShift(frequencyHz, altitudeM));
+  const dopplerLabel = $derived(geostationary ? 'nahezu 0' : `±${formatFrequency(dopplerHz, 1)}`);
 
   /** Umlaufzeit als „23 h 56 min" bzw. „93 min". */
   const periodLabel = $derived.by(() => {
@@ -85,19 +88,26 @@
 
   /** Sichtbarkeitsdauer; bei geostationärer Höhe ist sie unbegrenzt. */
   const visibilityLabel = $derived(
-    orbit.periodS > 12 * HOUR_S ? 'dauerhaft' : `${formatNumber(orbit.visibilityDurationS / MINUTE_S, 1)} min`
+    geostationary ? 'dauerhaft' : `${formatNumber(orbit.visibilityDurationS / MINUTE_S, 1)} min`
   );
 
   /** Kurzname der Bahnklasse für die Beschriftung der Bühne. */
   const orbitLabel = $derived(
-    altitudeM >= 30_000_000 ? 'geostationär' : altitudeM >= 2_000_000 ? 'mittlere Bahn' : 'niedrige Bahn'
+    geostationary
+      ? 'geostationär'
+      : altitudeM > GEO_ALTITUDE_M
+        ? 'hohe Bahn'
+        : altitudeM >= 2_000_000
+          ? 'mittlere Bahn'
+          : 'niedrige Bahn'
   );
 </script>
 
 <WidgetFrame
   title="Orbit-Rechner"
-  description="Maßstäbliches Schnittbild von Erde und Bahnkreis mit Satellit, Bodenstation am Rand der Ausleuchtzone, Horizont und Elevationswinkel; Erde und Bahnradius stehen im selben Maßstab."
-  footnote="T = 2π·√(r³/µ) mit µ = 3,986·10¹⁴ m³/s²; Schrägentfernung d = √(R² + r² − 2·R·r·cos γ) und Elevation tan ε = (cos γ − R/r)/sin γ nach ITU-R S.1257; Freiraumdämpfung nach ITU-R P.525. Die Sichtbarkeitsdauer gilt für einen zentralen Überflug ohne Erddrehung."
+  interactive
+  description="Maßstäblicher Schnitt durch die Erde mit niedriger, mittlerer und geostationärer Bahn. Die eingestellte Bahn ist kräftig gezeichnet; vom Satelliten führt eine Linie zur Bodenstation am Rand der Ausleuchtzone, mit Schrägentfernung, Laufzeit und Elevationswinkel."
+  footnote="T = 2π·√(r³/µ) mit µ = 3,986·10¹⁴ m³/s²; Schrägentfernung d = √(R² + r² − 2·R·r·cos γ) und Elevation tan ε = (cos γ − R/r)/sin γ nach ITU-R S.1257; Freiraumdämpfung nach ITU-R P.525. Blauer Bogen: Ausleuchtzone. Sichtbarkeitsdauer und Doppler gelten für einen zentralen Überflug ohne Erddrehung."
 >
   <OrbitScene {altitudeM} centralAngleDeg={orbit.centralAngleDeg} labelDE={orbitLabel} />
 
@@ -159,7 +169,11 @@
       value={formatPercentage(orbit.coverageFraction, 1, true)}
       hint="Anteil der Erdoberfläche über dem gewählten Winkel"
     />
-    <ResultCard label="Doppler (obere Schranke)" value={formatFrequency(dopplerHz, 1)} hint="Δf = f · v / c" />
+    <ResultCard
+      label="Doppler am Horizont"
+      value={dopplerLabel}
+      hint={geostationary ? 'Der Satellit steht still.' : 'Δf = f · v · (R/r) / c'}
+    />
   {/snippet}
 
   {#snippet dataTable()}
@@ -179,6 +193,7 @@
         >
         <tr><th scope="row">Sichtbarkeitsdauer</th><td>{visibilityLabel}</td></tr>
         <tr><th scope="row">Freiraumdämpfung</th><td>{formatPowerDb(fsplDb, 1)}</td></tr>
+        <tr><th scope="row">Doppler am Horizont</th><td>{dopplerLabel}</td></tr>
         <tr><th scope="row">Erdabdeckung</th><td>{formatPercentage(orbit.coverageFraction, 1, true)}</td></tr>
       </tbody>
     </table>

@@ -11,6 +11,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { EM_BANDS } from '$lib/data/bands';
+import { SPEED_OF_LIGHT } from '$lib/data/constants';
 import * as spectrumData from '$lib/data/spectrum';
 import { SPECTRUM_MIN_HZ, SPECTRUM_MAX_GAMMA_HZ } from '$lib/data/spectrum';
 import { EXTENDED_EM_BANDS } from '$lib/components/spectrumBands';
@@ -59,6 +60,22 @@ describe('EXTENDED_EM_BANDS (gezeichnete EM-Reihe)', () => {
   it('ist feiner als EM_BANDS und daher keine Teilmenge davon', () => {
     expect(EXTENDED_EM_BANDS.length).toBeGreaterThan(EM_BANDS.length);
     expect(bounds(EXTENDED_EM_BANDS)).not.toEqual(bounds(EM_BANDS));
+  });
+
+  // ISO 21348, 6.3, 6.4 und 6.7; CIE 17-21-004
+  it('setzt die Grenzen bei 3 µm, 1,4 µm, 0,1 nm und 1 pm', () => {
+    const upperNm = (id: string) =>
+      (SPEED_OF_LIGHT / EXTENDED_EM_BANDS.find((b) => b.id === id)!.maxHz) * 1e9;
+    expect(upperNm('em-infrared-far')).toBeCloseTo(3000, 6);
+    expect(upperNm('em-infrared-mid')).toBeCloseTo(1400, 6);
+    expect(upperNm('em-xray-soft')).toBeCloseTo(0.1, 9);
+    expect(upperNm('em-xray-hard')).toBeCloseTo(0.001, 9);
+  });
+
+  it('zeigt in der Gesamtansicht mehr als eine Dekade Gammastrahlung', () => {
+    const gamma = EXTENDED_EM_BANDS.find((b) => b.id === 'em-gamma')!;
+    expect(Math.log10(SPECTRUM_MAX_GAMMA_HZ / gamma.minHz)).toBeGreaterThan(1);
+    expect(EM_BANDS.find((b) => b.id === 'em-gamma')!.minHz).toBe(gamma.minHz);
   });
 
   it('hat eindeutige IDs und echte Umlaute in den deutschen Namen', () => {

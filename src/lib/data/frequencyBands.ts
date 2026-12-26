@@ -11,7 +11,7 @@
  * Quellen:
  * - ITU Radio Regulations, Article 2
  * - IEEE Standard 521-2019
- * - NATO STANAG 4193
+ * - NATO-Bänder A bis M: gebräuchliche Einteilung, keine Norm frei zugänglich
  * - IARU Region 1 Bandpläne
  * - Wikipedia: Frequenzbänder
  */
@@ -626,6 +626,8 @@ export const IEEE_FREQUENCY_BANDS: FrequencyBandDetail[] = [
     propagationMode: 'lineOfSight',
     color: '#f59e0b'
   },
+  // Annahme: 110-300 GHz stammt aus einer Wiedergabe von IEEE Std 521-2002
+  // (Bucknell University); der Text der Norm selbst ist nicht frei zugänglich.
   {
     id: 'ieee-mm',
     name: 'mm-Wave',
@@ -644,7 +646,8 @@ export const IEEE_FREQUENCY_BANDS: FrequencyBandDetail[] = [
 
 // ============================================================================
 // NATO-Bänder (A bis O)
-// Quelle: NATO STANAG 4193
+// Gebräuchliche Einteilung der elektronischen Kampfführung. STANAG 4193 regelt
+// die Freund-Feind-Kennung und ist keine Quelle für Bandgrenzen.
 // ============================================================================
 
 export const NATO_FREQUENCY_BANDS: FrequencyBandDetail[] = [
@@ -874,7 +877,7 @@ export const AMATEUR_FREQUENCY_BANDS: FrequencyBandDetail[] = [
   {
     id: 'amateur-160m',
     name: '160m (Top Band)',
-    nameDE: '160m-Band (Langwelle)',
+    nameDE: '160m-Band (Mittelwelle)',
     category: 'amateur',
     frequencyHz: { min: FREQUENCY_LIMITS.AMATEUR_160M_MIN, max: FREQUENCY_LIMITS.AMATEUR_160M_MAX },
     wavelength: '150 - 166 m',
@@ -1503,7 +1506,7 @@ export function calculateWavelength(frequencyHz: number): number {
 /**
  * Formatiert eine Wellenlänge mit passender Einheit.
  * Weiterleitung an `formatWavelength` aus `$lib/utils/formatting`;
- * ungültige Werte werden hier zu „0 m", weil Bandtabellen keine
+ * ungültige Werte werden hier zu „0 m“, weil Bandtabellen keine
  * Gedankenstriche vertragen.
  *
  * @param wavelengthMeters - Wellenlänge in Metern

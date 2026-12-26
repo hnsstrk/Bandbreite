@@ -1,4 +1,6 @@
-import { pageMeta } from '$lib/data/navigation';
+import { redirect } from '@sveltejs/kit';
 
-/** Titel und Beschreibung stammen aus der Navigations-Registry. */
-export const load = () => pageMeta('/spektrum/anwendungen/');
+/** Die Anwendungen im Spektrum sind in den Funkanwendungen aufgegangen. */
+export function load() {
+  redirect(308, '/datenbanken/funkdienste/');
+}

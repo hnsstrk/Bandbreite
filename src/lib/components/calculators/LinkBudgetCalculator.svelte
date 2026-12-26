@@ -1,290 +1,106 @@
 <script lang="ts">
-  /**
-   * Streckenbilanz (Link Budget) vom Sender bis zur Empfängerreserve.
-   *
-   * Der Zustand steht in der Adresszeile; das Wasserfalldiagramm sitzt direkt
-   * im Rechner und liest dieselben abgeleiteten Werte — es braucht weder
-   * Komponentenreferenz noch Effekt.
-   */
-  import { browser } from '$app/environment';
-  import { page } from '$app/state';
-  import { calculateFSPL } from '$lib/utils/calculations';
+  /** Link-Budget: Reicht das Signal vom Sender bis zum Empfänger? */
+  import ChartFrame from '$lib/components/charts/ChartFrame.svelte';
+  import LevelPlan from '$lib/components/charts/LevelPlan.svelte';
+  import LevelPlanTable from '$lib/components/charts/LevelPlanTable.svelte';
+  import { describeLevels, linkLevelSteps, signedDb } from '$lib/components/charts/levelPlan';
+  import { shortFrequency, shortLength } from '$lib/components/plot';
   import { atmosphericParameters } from '$lib/stores/atmosphericParameters.svelte';
-  import { calculateEarthSpaceAttenuation, calculateExtendedPathAttenuation } from '$lib/utils/atmosphericAttenuation';
-  import { EARTH_SPACE_PATH_THRESHOLD_KM } from '$lib/data/constants';
-  import {
-    UrlStateSync,
-    buildShareLink,
-    defaultValues,
-    hasNonDefaults,
-    readParams,
-    syncParamsOnNavigate
-  } from '$lib/utils/urlState.svelte';
-  import FormulaBlock from '$lib/components/ui/FormulaBlock.svelte';
-  import LinkBudgetWaterfall from '$lib/components/charts/LinkBudgetWaterfall.svelte';
-  import CalculatorActions from './CalculatorActions.svelte';
-  import LinkBudgetPathSection from './LinkBudgetPathSection.svelte';
-  import LinkBudgetResults from './LinkBudgetResults.svelte';
-  import LinkBudgetRxSection from './LinkBudgetRxSection.svelte';
-  import LinkBudgetTxSection from './LinkBudgetTxSection.svelte';
+  import { dbmToWatt } from '$lib/utils/conversions';
+  import { formatFixed, formatPowerDb, formatPowerDbm, formatPowerWatts } from '$lib/utils/formatting';
+  import CalculatorShell from './CalculatorShell.svelte';
+  import LinkBudgetInputs from './LinkBudgetInputs.svelte';
   import PresetChips from './PresetChips.svelte';
-  import {
-    LINK_BUDGET_PARAMS,
-    LINK_PRESETS,
-    presetDistanceM,
-    presetFrequencyHz,
-    type LinkBudgetData,
-    type PathType,
-    type PresetChip
-  } from './linkBudget.svelte';
+  import { CalculatorState } from './calculatorState.svelte';
+  import { LINK_BUDGET_PARAMS, LINK_PRESETS, isFreeSpaceModelValid, presetParams } from './linkBudget.svelte';
+  import { linkBalance, linkNotice, linkVerdict } from './linkBudgetBalance';
 
-  const initial = browser ? readParams(page.url.searchParams, LINK_BUDGET_PARAMS) : defaultValues(LINK_BUDGET_PARAMS);
+  const calc = new CalculatorState(LINK_BUDGET_PARAMS);
+  const presetChips = LINK_PRESETS.map((preset, index) => ({ id: preset.name, label: preset.name, value: index }));
 
-  // Sendeseite
-  let txPowerDbm = $state(initial.pt);
-  let txAntennaGainDbi = $state(initial.gt);
-  let txCableLossDb = $state(initial.lt);
+  const params = $derived(calc.values);
+  const balance = $derived(linkBalance(params, atmosphericParameters.allConditions));
+  const steps = $derived(linkLevelSteps(balance));
+  /** Unterhalb einer Wellenlänge stehen Striche statt falscher Zahlen. */
+  const valid = $derived(isFreeSpaceModelValid(params.d, params.f));
+  const activePreset = $derived(LINK_PRESETS.findIndex((preset) => calc.matches(presetParams(preset))));
 
-  // Strecke
-  let pathLengthM = $state(initial.d);
-  let pathLengthUnit = $state('m');
-  let pathFrequencyHz = $state(initial.f);
-  let pathFrequencyUnit = $state('GHz');
-  let includeAtmosphericLoss = $state(initial.atm);
-  let pathType = $state<PathType>(initial.path as PathType);
-  let elevationAngleDeg = $state(initial.el);
-
-  // Empfangsseite
-  let rxAntennaGainDbi = $state(initial.gr);
-  let rxCableLossDb = $state(initial.lr);
-  let rxSensitivityDbm = $state(initial.s);
-  let fadingMarginDb = $state(initial.fade);
-  let miscLossDb = $state(initial.misc);
-
-  let presetId = $state<string | null>(null);
-
-  const sync = new UrlStateSync(LINK_BUDGET_PARAMS);
-
-  /** Übernimmt einen vollständigen Parametersatz (URL-Sprung oder Reset). */
-  function applyValues(next: typeof initial) {
-    txPowerDbm = next.pt;
-    txAntennaGainDbi = next.gt;
-    txCableLossDb = next.lt;
-    pathLengthM = next.d;
-    pathFrequencyHz = next.f;
-    rxAntennaGainDbi = next.gr;
-    rxCableLossDb = next.lr;
-    rxSensitivityDbm = next.s;
-    fadingMarginDb = next.fade;
-    miscLossDb = next.misc;
-    includeAtmosphericLoss = next.atm;
-    pathType = next.path as PathType;
-    elevationAngleDeg = next.el;
-    presetId = null;
-  }
-
-  // Gleiche Route, andere Parameter: Zustand aus der URL nachziehen.
-  syncParamsOnNavigate(LINK_BUDGET_PARAMS, sync, applyValues);
-
-  let values = $derived({
-    pt: txPowerDbm,
-    gt: txAntennaGainDbi,
-    lt: txCableLossDb,
-    d: pathLengthM,
-    f: pathFrequencyHz,
-    gr: rxAntennaGainDbi,
-    lr: rxCableLossDb,
-    s: rxSensitivityDbm,
-    fade: fadingMarginDb,
-    misc: miscLossDb,
-    atm: includeAtmosphericLoss,
-    path: pathType,
-    el: elevationAngleDeg
-  });
-
-  $effect(() => {
-    sync.push(values);
-    return () => sync.cancel();
-  });
-
-  let shareLink = $derived(buildShareLink(page.url.pathname, values, LINK_BUDGET_PARAMS));
-  let canReset = $derived(hasNonDefaults(values, LINK_BUDGET_PARAMS));
-
-  let eirpDbm = $derived(txPowerDbm + txAntennaGainDbi - txCableLossDb);
-
-  let fsplDb = $derived(pathLengthM > 0 && pathFrequencyHz > 0 ? calculateFSPL(pathLengthM, pathFrequencyHz) : 0);
-
-  let atmosphericLossDb = $derived.by(() => {
-    if (!includeAtmosphericLoss) return 0;
-    if (pathFrequencyHz <= 0 || pathLengthM <= 0) return 0;
-
-    const freqGHz = pathFrequencyHz / 1e9;
-    const distKm = pathLengthM / 1000;
-
-    // Erde–Raum: nur der troposphärische Anteil dämpft (äquivalente Höhen,
-    // Regenhöhe), nicht die volle Distanz zum Satelliten.
-    const result =
-      pathType === 'earth-space'
-        ? calculateEarthSpaceAttenuation(freqGHz, atmosphericParameters.allConditions, elevationAngleDeg)
-        : calculateExtendedPathAttenuation(freqGHz, atmosphericParameters.allConditions, distKm);
-
-    return result.totalAllDb;
-  });
-
-  let totalPathLossDb = $derived(fsplDb + atmosphericLossDb + miscLossDb);
-  let receivedPowerDbm = $derived(eirpDbm - totalPathLossDb + rxAntennaGainDbi - rxCableLossDb);
-  let linkMarginDb = $derived(receivedPowerDbm - rxSensitivityDbm);
-  let systemMarginDb = $derived(linkMarginDb - fadingMarginDb);
-  let linkViable = $derived(systemMarginDb >= 0);
-
-  let linkBudgetData = $derived<LinkBudgetData>({
-    txPowerDbm,
-    txAntennaGainDbi,
-    txCableLossDb,
-    eirpDbm,
-    fsplDb,
-    atmosphericLossDb,
-    miscLossDb,
-    totalPathLossDb,
-    rxAntennaGainDbi,
-    rxCableLossDb,
-    receivedPowerDbm,
-    rxSensitivityDbm,
-    linkMarginDb,
-    fadingMarginDb,
-    systemMarginDb,
-    linkViable
-  });
-
-  /** Szenario-Presets als Chips mit stabiler ID. */
-  const presetChips: PresetChip[] = LINK_PRESETS.map((preset, index) => ({
-    id: `preset-${index}`,
-    label: preset.name,
-    value: index
-  }));
-
-  function handlePresetSelect(chip: PresetChip) {
-    const preset = LINK_PRESETS[chip.value];
-    if (!preset) return;
-    presetId = chip.id;
-    txPowerDbm = preset.txPower;
-    txAntennaGainDbi = preset.txGain;
-    txCableLossDb = preset.txLoss;
-    pathLengthM = presetDistanceM(preset);
-    pathLengthUnit = preset.distUnit;
-    pathFrequencyHz = presetFrequencyHz(preset);
-    pathFrequencyUnit = preset.freqUnit;
-    rxAntennaGainDbi = preset.rxGain;
-    rxCableLossDb = preset.rxLoss;
-    rxSensitivityDbm = preset.rxSens;
-    fadingMarginDb = preset.fade;
-    // Strecken jenseits jeder terrestrischen Sichtverbindung sind Erde–Raum-Pfade
-    pathType = pathLengthM / 1000 >= EARTH_SPACE_PATH_THRESHOLD_KM ? 'earth-space' : 'terrestrial';
-  }
-
-  function handleReset() {
-    applyValues(defaultValues(LINK_BUDGET_PARAMS));
-    pathLengthUnit = 'm';
-    pathFrequencyUnit = 'GHz';
-  }
-
-  /** Kein Chip ist aktiv, solange kein Preset gewählt wurde. */
-  let presetValue = $derived(presetId ? (presetChips.find((chip) => chip.id === presetId)?.value ?? -1) : -1);
+  /** Zahl in einer Formelzeile; negative in Klammern */
+  const term = (value: number) => (value < 0 ? `(${formatFixed(value, 1)})` : formatFixed(value, 1));
 </script>
 
-<div class="calc">
-  <div class="calc__bar">
-    <p class="calc__sub">Link Budget vom Sender bis zur Reserve</p>
-    <CalculatorActions {shareLink} {canReset} onreset={handleReset} />
-  </div>
-  <div class="lb">
+<CalculatorShell
+  href="/rechner/link-budget/"
+  state={calc}
+  result={{ label: 'Systemreserve', value: valid ? `${signedDb(balance.systemMarginDb)} dB` : '—' }}
+  verdict={linkVerdict(params, balance)}
+  readings={[
+    { label: 'EIRP', value: formatPowerDbm(balance.eirpDbm), detail: formatPowerWatts(dbmToWatt(balance.eirpDbm)) },
+    { label: 'Streckendämpfung', value: valid ? formatPowerDb(balance.totalPathLossDb) : '—' },
+    {
+      label: 'Empfangspegel',
+      value: valid ? formatPowerDbm(balance.receivedPowerDbm) : '—',
+      detail: valid ? formatPowerWatts(dbmToWatt(balance.receivedPowerDbm)) : undefined,
+      marker: true
+    }
+  ]}
+  notice={linkNotice(params)}
+  about="Das Link-Budget zählt alle Gewinne und Verluste vom Sender bis zum Empfänger zusammen. Bleibt nach Abzug der Schwundreserve mehr übrig, als der Empfänger braucht, trägt die Strecke."
+  formulas={[
+    {
+      text: 'P_RX = P_TX − L_TX + G_TX − L_Pfad + G_RX − L_RX',
+      numbers: `= ${formatFixed(params.pt, 1)} − ${term(params.lt)} + ${term(params.gt)} − ${term(balance.totalPathLossDb)} + ${term(params.gr)} − ${term(params.lr)} = ${formatPowerDbm(balance.receivedPowerDbm)}`
+    },
+    {
+      text: 'M_Sys = P_RX − S_RX − M_Schwund',
+      numbers: `= ${formatFixed(balance.receivedPowerDbm, 1)} − ${term(params.s)} − ${term(params.fade)} = ${formatPowerDb(balance.systemMarginDb)}`
+    },
+    {
+      text: 'L_Pfad = 20 · lg(4π · d · f / c) + L_Atm + L_Sonst',
+      numbers: `= ${formatFixed(balance.fsplDb, 1)} + ${term(balance.atmosphericLossDb)} + ${term(params.misc)} = ${formatPowerDb(balance.totalPathLossDb)}`
+    }
+  ]}
+  quantities={[
+    { symbol: 'P_TX', meaning: 'Sendeleistung', value: formatPowerDbm(params.pt) },
+    {
+      symbol: 'L_TX, L_RX',
+      meaning: 'Verluste in Kabel und Steckern',
+      value: `${formatPowerDb(params.lt)}, ${formatPowerDb(params.lr)}`
+    },
+    {
+      symbol: 'G_TX, G_RX',
+      meaning: 'Antennengewinne, bezogen auf den Kugelstrahler',
+      value: `${formatPowerDb(params.gt)}i, ${formatPowerDb(params.gr)}i`
+    },
+    { symbol: 'L_Pfad', meaning: 'Streckendämpfung', value: formatPowerDb(balance.totalPathLossDb) },
+    { symbol: 'd', meaning: 'Distanz', value: shortLength(params.d) },
+    { symbol: 'f', meaning: 'Frequenz', value: shortFrequency(params.f) },
+    { symbol: 'S_RX', meaning: 'Empfindlichkeit, der kleinste auswertbare Pegel', value: formatPowerDbm(params.s) },
+    { symbol: 'M_Schwund', meaning: 'Schwundreserve für Mehrwege und Wetter', value: formatPowerDb(params.fade) },
+    { symbol: 'M_Sys', meaning: 'Systemreserve', value: formatPowerDb(balance.systemMarginDb) }
+  ]}
+  source="ITU-R P.525-4 und P.341-7; Atmosphäre nach P.676-13, P.838-3 und P.840"
+>
+  {#snippet presets()}
     <PresetChips
-      label="Szenarien"
+      label="Vorgaben"
+      title="Vorgaben"
       presets={presetChips}
-      value={presetValue}
-      chosenId={presetId}
-      onselect={handlePresetSelect}
+      value={activePreset}
+      onselect={(chip) => calc.apply(presetParams(LINK_PRESETS[chip.value]))}
     />
+  {/snippet}
 
-    <div class="lb__columns">
-      <LinkBudgetTxSection bind:txPowerDbm bind:txAntennaGainDbi bind:txCableLossDb {eirpDbm} />
+  {#snippet inputs()}
+    {#key calc.generation}
+      <LinkBudgetInputs bind:values={calc.values} atmosphericLossDb={balance.atmosphericLossDb} />
+    {/key}
+  {/snippet}
 
-      <LinkBudgetPathSection
-        bind:pathLengthM
-        bind:pathLengthUnit
-        bind:pathFrequencyHz
-        bind:pathFrequencyUnit
-        bind:miscLossDb
-        bind:includeAtmosphericLoss
-        bind:pathType
-        bind:elevationAngleDeg
-        {fsplDb}
-        {atmosphericLossDb}
-        {totalPathLossDb}
-      />
-
-      <LinkBudgetRxSection
-        bind:rxAntennaGainDbi
-        bind:rxCableLossDb
-        bind:rxSensitivityDbm
-        bind:fadingMarginDb
-        {receivedPowerDbm}
-      />
-    </div>
-
-    <LinkBudgetResults {linkMarginDb} {systemMarginDb} {fadingMarginDb} {linkViable} />
-
-    <FormulaBlock
-      formula="P_RX = P_TX + G_TX − L_TX − L_Pfad + G_RX − L_RX,  M = P_RX − S_RX"
-      alt="P RX gleich P TX plus G TX minus L TX minus L Pfad plus G RX minus L RX; die Reserve M ist P RX minus S RX"
-      label="Streckenbilanz"
-      number="(1)"
-      variables={[
-        { symbol: 'P_TX', meaning: 'Sendeleistung', unit: 'dBm' },
-        { symbol: 'G_TX / G_RX', meaning: 'Antennengewinne', unit: 'dBi' },
-        { symbol: 'L_TX / L_RX', meaning: 'Kabel- und Steckerverluste', unit: 'dB' },
-        { symbol: 'L_Pfad', meaning: 'Streckendämpfung inkl. Atmosphäre', unit: 'dB' },
-        { symbol: 'S_RX', meaning: 'Empfängerempfindlichkeit', unit: 'dBm' },
-        { symbol: 'M', meaning: 'Streckenreserve', unit: 'dB' }
-      ]}
-    />
-
-    <LinkBudgetWaterfall data={linkBudgetData} />
-  </div>
-</div>
-
-<style>
-  .lb {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .lb__columns {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-    gap: 0.75rem;
-  }
-
-  .calc {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .calc__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .calc__sub {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-ink-subtle);
-  }
-</style>
+  {#snippet chart()}
+    <ChartFrame description={describeLevels(steps, params.s, params.fade)}>
+      <LevelPlan {steps} sensitivityDbm={params.s} fadeMarginDb={params.fade} />
+      {#snippet dataTable()}<LevelPlanTable {steps} />{/snippet}
+    </ChartFrame>
+  {/snippet}
+</CalculatorShell>

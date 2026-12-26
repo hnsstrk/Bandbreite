@@ -35,7 +35,7 @@ export const SECTIONS: ArticleSection[] = [
         kind: 'callout',
         tone: 'info',
         title: 'Notfunk',
-        text: 'Im Katastrophenfall darf der Amateurfunkdienst Nachrichten für die Gefahrenabwehr übertragen. Die IARU hat dafür Anruffrequenzen („Centre of Activity“) benannt, unter anderem 3760, 7110 und 14 300 kHz.'
+        text: 'Im Katastrophenfall darf der Amateurfunkdienst Nachrichten für die Gefahrenabwehr übertragen. Die IARU hat dafür Anruffrequenzen („Centre of Activity“) benannt, unter anderem 3760, 7110 und 14.300 kHz.'
       }
     ]
   },
@@ -177,7 +177,7 @@ export const SECTIONS: ArticleSection[] = [
       },
       {
         kind: 'p',
-        text: 'Im Maßstab nebeneinandergelegt wird der Unterschied greifbar: Neben einem FM-Kanal ist eine FT8-Aussendung ein Strich — und genau dieser Faktor steht am Ende als Störabstand zur Verfügung.'
+        text: 'Auf einer gemeinsamen Achse wird der Unterschied greifbar: In einen einzigen FM-Kanal passen Hunderte FT8-Aussendungen — und genau dieser Faktor steht am Ende als Störabstand zur Verfügung.'
       },
       { kind: 'widget', id: 'mode-bandwidth' }
     ]

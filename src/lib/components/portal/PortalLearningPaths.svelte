@@ -1,102 +1,129 @@
 <script lang="ts">
   /**
-   * Lernpfade auf der Portalseite als dichte Liste: Titel, Stufe, Schrittzahl
-   * und Dauer in einer Zeile. Der Fortschritt steht auf `/wissen/lernpfade/`.
+   * Lernpfade auf der Startseite: je Zeile Name, Stufe und Dauer, die
+   * Pflichtschritte als Kette und der Fortschritt dieses Geräts.
    */
+  import { learningProgress } from '$lib/components/learning/learningProgress.svelte';
   import { LEARNING_PATHS, LEVEL_LABELS, learningPathHref, resolvePathSteps } from '$lib/data/learningPaths';
 
-  const paths = LEARNING_PATHS.map((path) => ({
-    ...path,
-    href: learningPathHref(path.id),
-    steps: resolvePathSteps(path).length
-  }));
+  // Fortschritt erst nach der Hydration einlesen (siehe learningProgress).
+  $effect(() => learningProgress.ensureLoaded());
+
+  const paths = LEARNING_PATHS.map((path) => {
+    const steps = resolvePathSteps(path);
+    const required = steps.filter((step) => !step.optional);
+    return { ...path, href: learningPathHref(path.id), required, optional: steps.length - required.length };
+  });
 </script>
 
 <section class="paths" aria-labelledby="lernpfade">
-  <h2 id="lernpfade" class="paths__heading">Lernpfade</h2>
-  <p class="paths__lead">Geführte Reihenfolgen über mehrere Kapitel — mit Lernziel je Schritt.</p>
+  <h2 id="lernpfade">Lernpfade</h2>
+  <p>Vier geführte Reihenfolgen durch Kapitel und Rechner. Der Fortschritt bleibt auf diesem Gerät.</p>
 
-  <dl class="paths__list" aria-label="Lernpfade">
+  <ol>
     {#each paths as path (path.id)}
-      <div class="paths__row">
-        <dt class="paths__term"><a href={path.href}>{path.title}</a></dt>
-        <dd class="paths__text">
-          {path.lead}
-          <span class="paths__meta">
-            {LEVEL_LABELS[path.level]} · {path.steps} Schritte · rund {path.durationMin} Minuten
+      {@const done = path.required.filter((step) => learningProgress.isDone(step.href, path.id)).length}
+      <li>
+        <div>
+          <h3><a href={path.href}>{path.title}</a></h3>
+          <p class="small">{LEVEL_LABELS[path.level]}, rund {path.durationMin} Minuten</p>
+        </div>
+        <p class="steps">{path.required.map((step) => step.title).join(' → ')}</p>
+        <div class="small">
+          <span class="bar" aria-hidden="true">
+            {#each path.required as step (step.href)}
+              <span class:done={learningProgress.isDone(step.href, path.id)}></span>
+            {/each}
           </span>
-        </dd>
-      </div>
+          {done} von {path.required.length} Schritten{path.optional ? `, ${path.optional} zusätzlich` : ''}
+        </div>
+      </li>
     {/each}
-  </dl>
+  </ol>
 </section>
 
 <style>
-  .paths {
-    display: flex;
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .paths__heading {
-    margin: 0;
-    font-size: var(--font-size-lg);
+  h2 {
+    margin: 2.5rem 0 0.75rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--color-line-head);
+    font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-semibold);
-    color: var(--color-ink);
+    line-height: 1.3;
   }
 
-  .paths__lead {
-    margin: 0 0 0.25rem;
-    font-size: var(--font-size-sm);
+  p {
+    margin: 0;
     color: var(--color-ink-muted);
   }
 
-  .paths__list {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    margin: 0;
+  ol {
+    list-style: none;
+    margin: 0.75rem 0 0;
     padding: 0;
+  }
+
+  li {
+    display: grid;
+    gap: 0.25rem 2rem;
+    padding: 0.75rem 0;
     border-top: 1px solid var(--color-line-subtle);
   }
 
-  .paths__row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.125rem 1rem;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid var(--color-line-subtle);
-  }
-
-  @media (min-width: 40rem) {
-    .paths__row {
-      grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
-      align-items: baseline;
-    }
-  }
-
-  .paths__term {
+  h3 {
+    margin: 0;
+    font-size: 1rem;
     font-weight: var(--font-weight-semibold);
+    line-height: 1.4;
   }
 
-  .paths__term a {
+  h3 a {
     color: var(--color-ink);
     text-decoration: none;
   }
 
-  .paths__term a:hover {
+  h3 a:hover {
     color: var(--color-brand);
     text-decoration: underline;
   }
 
-  .paths__text {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    line-height: var(--line-height-normal);
+  .small {
+    font-size: 0.8125rem;
     color: var(--color-ink-muted);
   }
 
-  .paths__meta {
-    color: var(--color-ink-subtle);
+  .steps {
+    font-size: var(--font-size-sm);
+  }
+
+  .bar {
+    display: flex;
+    gap: 2px;
+    margin: 0.375rem 0 0.25rem;
+  }
+
+  .bar span {
+    flex: 1;
+    height: 0.375rem;
+    border: 1px solid var(--color-line-strong);
+  }
+
+  .bar .done {
+    border-color: var(--color-brand);
+    background-color: var(--color-brand);
+  }
+
+  @media (min-width: 64rem) {
+    li {
+      grid-template-columns: 4fr 7fr 2fr;
+      align-items: start;
+    }
+  }
+
+  @media (max-width: 43.74rem) {
+    h3 a {
+      display: block;
+      padding: 0.25rem 0;
+    }
   }
 </style>

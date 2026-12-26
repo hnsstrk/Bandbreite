@@ -2,12 +2,12 @@
  * Rechenmodell der OFDM-Unterträger (Widget `OfdmWidget`).
  *
  * Ein OFDM-Symbol besteht aus vielen Unterträgern, die alle über dieselbe
- * Symboldauer T_s gesendet werden. Weil jeder Träger im Zeitbereich ein
- * Rechteckfenster der Länge T_s durchläuft, ist sein Spektrum ein
+ * nutzbare Symboldauer T_u gesendet werden. Weil jeder Träger im Zeitbereich ein
+ * Rechteckfenster der Länge T_u durchläuft, ist sein Spektrum ein
  * si-Verlauf: |sin(π·x)/(π·x)| mit x = (f − f_k)/Δf. Der Trick von OFDM ist
  * der Trägerabstand
  *
- *     Δf = 1 / T_s,
+ *     Δf = 1 / T_u,
  *
  * denn dann liegt jede Nullstelle eines Trägers genau auf den Maxima aller
  * anderen: Die Träger überlappen sich, stören sich aber nicht — sie sind
@@ -16,12 +16,13 @@
  * Reine Funktionen ohne DOM-Bezug.
  *
  * Quellen:
- * - 3GPP TS 36.211 — LTE: Δf = 15 kHz, also T_s ≈ 66,7 µs
+ * - 3GPP TS 36.211 — LTE: Δf = 15 kHz, also T_u ≈ 66,7 µs. Das Zeichen T_s steht
+ *   dort für die Grundzeiteinheit 1/(15000·2048) s, nicht für die Symboldauer.
  * - ETSI EN 300 744 — DVB-T, 8k-Modus: Δf ≈ 1116 Hz
  * - Proakis/Salehi, *Digital Communications* — Orthogonalität der Träger
  */
 
-import { safeDivide } from '$lib/utils/handlers';
+import { safeDivide, safeLog } from '$lib/utils/handlers';
 
 /** Trägerabstand in LTE und 5G-NR (Numerologie µ = 0): 15 kHz. */
 export const LTE_SUBCARRIER_SPACING_HZ = 15_000;
@@ -32,8 +33,16 @@ export const DVBT_8K_SPACING_HZ = 1116;
 /** Grenzen und Vorgabewerte des Widgets. */
 export const OFDM_LIMITS = {
   subcarriers: { min: 2, max: 16, default: 6 },
-  spacingHz: { min: 1000, max: 60_000, default: LTE_SUBCARRIER_SPACING_HZ }
+  spacingHz: { min: 1000, max: 60_000, default: LTE_SUBCARRIER_SPACING_HZ },
+  /** Frequenzfehler des Empfängers in Anteilen von Δf */
+  errorShare: { min: -0.5, max: 0.5, default: 0 }
 } as const;
+
+/**
+ * Schutzintervall als Anteil der nutzbaren Symboldauer: LTE mit normalem
+ * Cyclic Prefix, 144 von 2048 Abtastwerten (3GPP TS 36.211, Tab. 6.12-1).
+ */
+export const LTE_GUARD_SHARE = 144 / 2048;
 
 /** Bit je Symbol der üblichen Unterträger-Modulationen. */
 export const BITS_PER_SYMBOL_OPTIONS = [
@@ -50,12 +59,12 @@ export function sinc(x: number): number {
   return Math.sin(argument) / argument;
 }
 
-/** Symboldauer aus dem Trägerabstand: T_s = 1/Δf in Sekunden. */
+/** Symboldauer aus dem Trägerabstand: T_u = 1/Δf in Sekunden. */
 export function symbolDurationS(spacingHz: number): number {
   return safeDivide(1, spacingHz, 0);
 }
 
-/** Trägerabstand aus der Symboldauer: Δf = 1/T_s in Hz. */
+/** Trägerabstand aus der Symboldauer: Δf = 1/T_u in Hz. */
 export function spacingFromDurationHz(durationS: number): number {
   return safeDivide(1, durationS, 0);
 }
@@ -95,7 +104,7 @@ export function nominalBandwidthHz(count: number, spacingHz: number): number {
 
 /**
  * Bruttodatenrate ohne Schutzintervall: N · Bit/Symbol · Δf, denn je Träger
- * wird alle T_s = 1/Δf ein Symbol übertragen.
+ * wird alle T_u = 1/Δf ein Symbol übertragen.
  */
 export function grossBitRateBps(count: number, bitsPerSymbol: number, spacingHz: number): number {
   return Math.max(0, Math.round(count)) * bitsPerSymbol * spacingHz;
@@ -133,7 +142,7 @@ export function spectrumSamples(
 
 /**
  * Übersprechen auf die Nachbarn im Abtastzeitpunkt: Summe der Beträge aller
- * anderen Träger an der Mittenfrequenz eines Trägers. Bei Δf = 1/T_s ist das
+ * anderen Träger an der Mittenfrequenz eines Trägers. Bei Δf = 1/T_u ist das
  * exakt null — das ist die Orthogonalitätsbedingung.
  */
 export function crosstalkAtCenter(count: number, spacingHz: number): number {
@@ -143,4 +152,31 @@ export function crosstalkAtCenter(count: number, spacingHz: number): number {
   return centers
     .filter((center) => center !== target)
     .reduce((sum, center) => sum + Math.abs(subcarrierAmplitude(target, center, spacingHz)), 0);
+}
+
+/** Nummer des Trägers, den der Empfänger auswertet: der mittlere. */
+export const targetCarrier = (count: number): number => Math.floor(Math.max(1, count) / 2);
+
+/**
+ * Was der Empfänger auf dem gewählten Träger misst, wenn seine Frequenz um
+ * `errorShare`·Δf danebenliegt: Betrag des Beitrags jedes Trägers.
+ */
+export function sampledAmplitudes(count: number, errorShare: number): number[] {
+  const target = targetCarrier(count);
+  return Array.from({ length: count }, (_, index) => Math.abs(sinc(target + errorShare - index)));
+}
+
+/** Leistung, unter der ein Beitrag nur Rundungsrest an einer Nullstelle ist */
+const POWER_EPSILON = 1e-20;
+
+/**
+ * Übersprechen in dB gegen den eigenen Träger: Leistungssumme aller anderen
+ * Träger bei unabhängigen Daten. Ohne Frequenzfehler −∞.
+ */
+export function crosstalkDb(count: number, errorShare: number): number {
+  const target = targetCarrier(count);
+  const powers = sampledAmplitudes(count, errorShare).map((amplitude) => amplitude ** 2);
+  const others = powers.reduce((sum, power, index) => (index === target ? sum : sum + power), 0);
+  if (others < POWER_EPSILON) return -Infinity;
+  return 10 * safeLog(safeDivide(others, powers[target], 0), 10, -Infinity);
 }

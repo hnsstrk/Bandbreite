@@ -18,6 +18,7 @@
  */
 
 import {
+  FIELD_STRENGTH_LIMITS,
   SPHERE_SOLID_ANGLE,
   eirpWatt,
   fieldStrengthFromDensity,
@@ -28,12 +29,29 @@ import { safeDivide, safeLog } from '$lib/utils/handlers';
 /** Verlust bei Verdopplung des Abstands: 20·log₁₀(2) ≈ 6,02 dB. */
 export const DOUBLING_LOSS_DB = 20 * Math.log10(2);
 
-/** Grenzen und Vorgabewerte des Widgets. */
+/**
+ * Grenzen und Vorgabewerte des Widgets: vom Funkmodul mit 1 mW bis zum
+ * Rundfunksender mit 100 kW und zur Richtfunkantenne mit 50 dBi.
+ */
 export const SPREADING_LIMITS = {
-  txPowerW: { min: 0.01, max: 1000, default: 1 },
-  gainDbi: { min: 0, max: 30, default: 0 },
-  distanceM: { min: 1, max: 10_000, default: 10 }
+  txPowerW: { ...FIELD_STRENGTH_LIMITS.txPowerW, default: 1 },
+  gainDbi: { ...FIELD_STRENGTH_LIMITS.gainDbi, default: 0 },
+  distanceM: { ...FIELD_STRENGTH_LIMITS.distanceM, default: 10 }
 } as const;
+
+/** Schritt, in dem die Dichteachse mitwandert, und ihre Länge in Dekaden */
+const AXIS_STEP_DECADES = 3;
+const AXIS_DECADES = 13;
+
+/**
+ * Dichteachse in W/m². Sie springt in Schritten von drei Dekaden: Kleine
+ * Änderungen von Leistung oder Gewinn verschieben die Gerade, nicht die Achse.
+ */
+export function densityRange(eirpW: number): [number, number] {
+  const nearest = safeLog(powerDensityWattPerM2(eirpW, SPREADING_LIMITS.distanceM.min), 10, 0);
+  const top = AXIS_STEP_DECADES * Math.ceil(nearest / AXIS_STEP_DECADES + 1e-9);
+  return [10 ** (top - AXIS_DECADES), 10 ** top];
+}
 
 /** Kugelfläche im Abstand d: A = 4π·d². */
 export function sphereAreaM2(distanceM: number): number {

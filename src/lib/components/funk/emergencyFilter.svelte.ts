@@ -12,8 +12,7 @@ import {
   type EmergencyFrequency,
   type EmergencyPurpose
 } from '$lib/data/emergencyFrequencies';
-import { formatFrequency } from '$lib/utils/formatting';
-import { formatFrequencyRange } from '$lib/data/bands';
+import { shortFrequency, shortFrequencyRange, shortNumber } from '$lib/components/plot/format';
 
 /** Anzeigetexte der Fachbereiche. */
 export const DOMAIN_LABELS: Record<EmergencyDomain, string> = {
@@ -49,15 +48,19 @@ export const EMPTY_EMERGENCY_FILTER: EmergencyFilter = {
   query: ''
 };
 
+/** Stellen, mit denen auch 2187,5 kHz und 446,00625 MHz ungerundet erscheinen. */
+const EXACT_DIGITS = 8;
+
 /** Lesbare Frequenzangabe: Einzelfrequenz, Kanalliste oder Bereich. */
 export function frequencyLabel(entry: EmergencyFrequency): string {
   if (entry.channelsHz && entry.channelsHz.length > 0) {
-    return entry.channelsHz.map((hz) => formatFrequency(hz, hz < 1e6 ? 1 : 3)).join(' · ');
+    // Alle Kanallisten liegen im MHz-Bereich; die Einheit steht einmal am Ende.
+    return `${entry.channelsHz.map((hz) => shortNumber(hz / 1e6, EXACT_DIGITS)).join(' · ')} MHz`;
   }
   if (entry.frequencyMaxHz && entry.frequencyMaxHz > entry.frequencyHz) {
-    return formatFrequencyRange(entry.frequencyHz, entry.frequencyMaxHz);
+    return shortFrequencyRange(entry.frequencyHz, entry.frequencyMaxHz, EXACT_DIGITS);
   }
-  return formatFrequency(entry.frequencyHz, entry.frequencyHz < 1e6 ? 1 : 3);
+  return shortFrequency(entry.frequencyHz, EXACT_DIGITS);
 }
 
 /** Sortierschlüssel: die niedrigste beteiligte Frequenz. */

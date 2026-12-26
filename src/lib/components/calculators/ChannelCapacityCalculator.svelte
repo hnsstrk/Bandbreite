@@ -1,28 +1,16 @@
 <script lang="ts">
-  /**
-   * Kanalkapazität nach Shannon-Hartley: C = B · log₂(1 + SNR).
-   *
-   * Bereiche, Presets und die Kennlinie liegen in `channelCapacity.svelte.ts`,
-   * Ergebnisse und Modulationstabelle in `ChannelCapacityResults.svelte`,
-   * das Diagramm in `charts/ShannonLimitChart.svelte`.
-   */
-  import { browser } from '$app/environment';
-  import { page } from '$app/state';
-  import { calculateShannonCapacity, calculateSpectralEfficiency, snrDbToLinear } from '$lib/utils/calculations';
-  import {
-    UrlStateSync,
-    buildShareLink,
-    defaultValues,
-    hasNonDefaults,
-    readParams,
-    syncParamsOnNavigate
-  } from '$lib/utils/urlState.svelte';
-  import Callout from '$lib/components/ui/Callout.svelte';
-  import FormulaBlock from '$lib/components/ui/FormulaBlock.svelte';
-  import NumberInput from '$lib/components/ui/NumberInput.svelte';
+  /** Kanalkapazität nach Shannon-Hartley, daneben was übliche Modulationen davon nutzen. */
   import ShannonLimitChart from '$lib/components/charts/ShannonLimitChart.svelte';
-  import CalculatorActions from './CalculatorActions.svelte';
-  import ChannelCapacityResults from './ChannelCapacityResults.svelte';
+  import { shortFrequency } from '$lib/components/plot';
+  import { MODULATION_SCHEMES } from '$lib/data/constants';
+  import { calculateShannonCapacity, calculateSpectralEfficiency, snrDbToLinear } from '$lib/utils/calculations';
+  import { formatDataRate, formatFixed, formatPowerDb } from '$lib/utils/formatting';
+  import CalculatorField from './CalculatorField.svelte';
+  import CalculatorGroup from './CalculatorGroup.svelte';
+  import CalculatorSection from './CalculatorSection.svelte';
+  import CalculatorShell from './CalculatorShell.svelte';
+  import PresetChips from './PresetChips.svelte';
+  import { CalculatorState } from './calculatorState.svelte';
   import {
     BANDWIDTH_MAX_HZ,
     BANDWIDTH_MIN_HZ,
@@ -31,140 +19,118 @@
     CAPACITY_PARAMS,
     SNR_MAX_DB,
     SNR_MIN_DB,
-    achievableModulation
+    achievableModulation,
+    practicalDataRate
   } from './channelCapacity.svelte';
+  import { pickFrequencyUnit } from './fspl.svelte';
 
-  interface Props {
-    /** Höhe des Diagramms in Pixeln */
-    height?: number;
-  }
+  const calc = new CalculatorState(CAPACITY_PARAMS);
 
-  let { height = 400 }: Props = $props();
-
-  const initial = browser ? readParams(page.url.searchParams, CAPACITY_PARAMS) : defaultValues(CAPACITY_PARAMS);
-
-  let bandwidthHz = $state(initial.b);
-  let bandwidthUnit = $state('MHz');
-  let snrDb = $state(initial.snr);
-
-  const sync = new UrlStateSync(CAPACITY_PARAMS);
-
-  // Gleiche Route, andere Parameter: Zustand aus der URL nachziehen.
-  syncParamsOnNavigate(CAPACITY_PARAMS, sync, (next) => {
-    bandwidthHz = next.b;
-    snrDb = next.snr;
-  });
-
-  let values = $derived({ b: bandwidthHz, snr: snrDb });
-
-  $effect(() => {
-    sync.push(values);
-    return () => sync.cancel();
-  });
-
-  let shareLink = $derived(buildShareLink(page.url.pathname, values, CAPACITY_PARAMS));
-  let canReset = $derived(hasNonDefaults(values, CAPACITY_PARAMS));
-
-  let snrLinear = $derived(snrDbToLinear(snrDb));
-  let capacityBps = $derived(calculateShannonCapacity(bandwidthHz, snrDb));
-  let spectralEfficiency = $derived(calculateSpectralEfficiency(snrDb));
-  let modulation = $derived(achievableModulation(snrDb));
-
-  function handleReset() {
-    bandwidthHz = CAPACITY_PARAMS.b.default;
-    snrDb = CAPACITY_PARAMS.snr.default;
-    bandwidthUnit = 'MHz';
-  }
+  const snrLinear = $derived(snrDbToLinear(calc.values.snr));
+  const capacity = $derived(formatDataRate(calculateShannonCapacity(calc.values.b, calc.values.snr)));
+  const efficiency = $derived(calculateSpectralEfficiency(calc.values.snr));
+  const modulation = $derived(achievableModulation(calc.values.snr));
 </script>
 
-<div class="calc">
-  <div class="calc__bar">
-    <p class="calc__sub">Shannon-Hartley-Theorem</p>
-    <CalculatorActions {shareLink} {canReset} onreset={handleReset} />
-  </div>
-  <div class="capacity">
-    <div class="capacity__inputs">
-      <NumberInput
-        label="Bandbreite B"
-        bind:value={bandwidthHz}
-        bind:unit={bandwidthUnit}
-        units={BANDWIDTH_UNIT_OPTIONS}
-        min={BANDWIDTH_MIN_HZ}
-        max={BANDWIDTH_MAX_HZ}
-        slider
-        sliderScale="log"
-        presets={BANDWIDTH_PRESETS}
-        hint="100 kHz bis 1 GHz"
-      />
-
-      <NumberInput
-        label="Störabstand SNR"
-        bind:value={snrDb}
-        units={[{ id: 'db', symbol: 'dB', factor: 1 }]}
-        min={SNR_MIN_DB}
-        max={SNR_MAX_DB}
-        step={0.5}
-        slider
-        hint="Verhältnis von Signal- zu Rauschleistung"
-      />
-    </div>
-
-    <ChannelCapacityResults {bandwidthHz} {snrDb} {snrLinear} {capacityBps} {spectralEfficiency} {modulation} />
-
-    <FormulaBlock
-      formula="C = B · log₂(1 + SNR),  SNR = 10^(SNR_dB / 10)"
-      alt="C gleich B mal Logarithmus zur Basis 2 von 1 plus SNR; SNR gleich 10 hoch SNR in Dezibel durch 10"
-      label="Shannon-Hartley-Theorem"
-      number="(1)"
-      variables={[
-        { symbol: 'C', meaning: 'Kanalkapazität', unit: 'bit/s' },
-        { symbol: 'B', meaning: 'Bandbreite', unit: 'Hz' },
-        { symbol: 'SNR', meaning: 'Störabstand (linear)', unit: '—' }
-      ]}
+<CalculatorShell
+  href="/rechner/kanalkapazitaet/"
+  state={calc}
+  result={{
+    label: 'Kapazität, höchstens',
+    value: capacity,
+    detail: `${shortFrequency(calc.values.b)} bei ${formatPowerDb(calc.values.snr)} Störabstand`
+  }}
+  readings={[
+    { label: 'Spektrale Effizienz', value: `${formatFixed(efficiency, 2)} bit/s/Hz` },
+    { label: 'Beste Modulation', value: modulation?.name ?? 'keine' },
+    {
+      label: 'Damit praktisch',
+      value: modulation ? `rund ${formatDataRate(practicalDataRate(calc.values.b, modulation))}` : '—'
+    }
+  ]}
+  notice={modulation ? undefined : 'Der Störabstand reicht ohne Fehlerschutz oder Spreizung nicht einmal für BPSK.'}
+  about="Die Kapazität ist eine Obergrenze. Sie gilt für unbegrenzten Aufwand beim Fehlerschutz und beliebig lange Blöcke. Reale Systeme erreichen davon 60 bis 80 %. Bei hohem Störabstand bringen je 3 dB mehr rund 1 bit/s/Hz."
+  formulas={[
+    {
+      text: 'C = B · log₂(1 + S/N)',
+      numbers: `= ${shortFrequency(calc.values.b)} · log₂(1 + ${formatFixed(snrLinear, 1)}) = ${capacity}`
+    }
+  ]}
+  quantities={[
+    { symbol: 'C', meaning: 'Kanalkapazität', value: capacity },
+    { symbol: 'B', meaning: 'Bandbreite', value: shortFrequency(calc.values.b) },
+    { symbol: 'S/N', meaning: 'Störabstand als Verhältnis', value: formatFixed(snrLinear, 1) }
+  ]}
+  source="Shannon 1948"
+>
+  {#snippet presets()}
+    <PresetChips
+      label="Vorgaben Bandbreite"
+      title="Bandbreite"
+      presets={BANDWIDTH_PRESETS}
+      value={calc.values.b}
+      onselect={(chip) => calc.apply({ b: chip.value })}
     />
+  {/snippet}
 
-    <Callout tone="info" title="Theorie und Praxis" source="Shannon 1948">
-      Die Shannon-Kapazität ist eine Obergrenze, keine Verheißung: Sie gilt für unbegrenzten Codierungsaufwand und
-      beliebig lange Blöcke. Reale Systeme erreichen davon 60 bis 80 %. Jede zusätzliche 3 dB Störabstand bringen im
-      hohen SNR-Bereich rund 1 bit/s/Hz.
-    </Callout>
+  {#snippet inputs()}
+    {#key calc.generation}
+      <CalculatorGroup title="Kanal">
+        <CalculatorField
+          label="Bandbreite"
+          bind:value={calc.values.b}
+          min={BANDWIDTH_MIN_HZ}
+          max={BANDWIDTH_MAX_HZ}
+          unit={BANDWIDTH_UNIT_OPTIONS}
+          pickUnit={pickFrequencyUnit}
+          log
+        />
+        <CalculatorField
+          label="Störabstand"
+          bind:value={calc.values.snr}
+          min={SNR_MIN_DB}
+          max={SNR_MAX_DB}
+          step={0.5}
+          unit="dB"
+        />
+      </CalculatorGroup>
+    {/key}
+  {/snippet}
 
-    <ShannonLimitChart {snrDb} {spectralEfficiency} {height} />
-  </div>
-</div>
+  {#snippet chart()}
+    <ShannonLimitChart
+      snrDb={calc.values.snr}
+      spectralEfficiency={efficiency}
+      onsnrchange={(db) => (calc.values.snr = db)}
+    />
+  {/snippet}
 
-<style>
-  .capacity {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .capacity__inputs {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: 0.75rem;
-  }
-
-  .calc {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .calc__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .calc__sub {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-ink-subtle);
-  }
-</style>
+  <CalculatorSection
+    title="Modulationen im Vergleich"
+    intro="Datenrate bei {shortFrequency(
+      calc.values.b
+    )} Bandbreite, mit Roll-off 0,25 und 80 % Protokolleffizienz, ohne Gewinn durch Fehlerschutz."
+  >
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th scope="col">Modulation</th><th scope="col">Bit je Symbol</th>
+            <th scope="col">Störabstand ab</th><th scope="col">Datenrate</th><th scope="col">Erreichbar</th>
+          </tr>
+        </thead>
+        <tbody>
+          {#each MODULATION_SCHEMES as scheme (scheme.name)}
+            <tr class:is-current={scheme === modulation}>
+              <th scope="row">{scheme.name}</th>
+              <td>{scheme.bitsPerSymbol}</td>
+              <td>{formatPowerDb(scheme.requiredSnrDb)}</td>
+              <td>{formatDataRate(practicalDataRate(calc.values.b, scheme))}</td>
+              <td>{calc.values.snr >= scheme.requiredSnrDb ? 'ja' : 'nein'}</td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    </div>
+  </CalculatorSection>
+</CalculatorShell>

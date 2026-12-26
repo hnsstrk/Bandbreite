@@ -37,15 +37,10 @@ import {
   estimateGroundWaveRangeKm,
   losDistanceKm,
   maxSingleHopDistanceKm,
-  FOF2_PRESETS,
   SKIP_ZONE_PARAMS
 } from '$lib/data/propagation';
-import {
-  distanceTicks,
-  distanceToX,
-  sceneDistances,
-  SPORADIC_E_ALTITUDE_KM
-} from '$lib/components/charts/wavePropagationData';
+import { E_LAYER_HEIGHT_KM } from '$lib/components/charts/ionosphericData';
+import { computePropagationScene } from '$lib/components/widgets/PropagationModel';
 
 const KM = 1000;
 
@@ -174,12 +169,12 @@ describe('Tote Zone: Sprungdistanz statt sinnbildlicher Fläche', () => {
 
   it('f ≤ foF2 ergibt 0 km, f über der MUF ergibt keine Reflexion', () => {
     expect(calculateSkipDistanceForFrequency(5, 7, 300)).toBe(0);
-    expect(calculateSkipDistanceForFrequency(14, FOF2_PRESETS.night, 350)).toBeNull();
+    expect(calculateSkipDistanceForFrequency(14, 3.85, 350)).toBeNull();
   });
 
   it('größter Einfachsprung: 3836 km an der F2-Schicht, 2351 km an der Es-Schicht', () => {
     expect(maxSingleHopDistanceKm(300)).toBeCloseTo(3835.8, 1);
-    expect(maxSingleHopDistanceKm(SPORADIC_E_ALTITUDE_KM)).toBeCloseTo(2351.0, 1);
+    expect(maxSingleHopDistanceKm(E_LAYER_HEIGHT_KM)).toBeCloseTo(2351.0, 1);
     expect(maxSingleHopDistanceKm(0)).toBe(0);
   });
 
@@ -190,32 +185,21 @@ describe('Tote Zone: Sprungdistanz statt sinnbildlicher Fläche', () => {
     expect(estimateGroundWaveRangeKm(14e6)).toBeCloseTo(13.9, 1);
   });
 
-  it('Szene bei 14 MHz am Tag: tote Zone von 14 km bis 692 km', () => {
-    const scene = sceneDistances('sky-wave', 14, false);
-    expect(scene.foF2MHz).toBeCloseTo(FOF2_PRESETS.day, 6);
+  it('Szene bei 14 MHz am Tag: tote Zone von 14 km bis 943 km', () => {
+    const scene = computePropagationScene(30, 10, 14e6, true);
+    expect(scene.foF2MHz).toBeCloseTo(6.9, 1);
     expect(scene.reflectionHeightKm).toBe(SKIP_ZONE_PARAMS.reflectionHeightKm.day);
-    expect(scene.groundWaveKm).toBeCloseTo(13.9, 1);
-    expect(scene.skipKm).toBeCloseTo(692.1, 1);
-    expect(scene.rxKm).toBeCloseTo(692.1, 1);
-    expect(scene.spanKm).toBeGreaterThan(scene.rxKm);
+    expect(scene.groundWaveRangeKm).toBeCloseTo(13.9, 1);
+    expect(scene.skipDistanceKm).toBeCloseTo(943.3, 1);
+    expect(scene.skipZone?.toKm).toBeCloseTo(943.3, 1);
   });
 
   it('Szene der übrigen Modi kommt aus demselben Modell', () => {
-    expect(sceneDistances('line-of-sight', 145, false).rxKm).toBeCloseTo(losDistanceKm(30, 10), 9);
-    expect(sceneDistances('line-of-sight', 145, false).rxKm).toBeCloseTo(35.61, 2);
-    expect(sceneDistances('ground-wave', 0.5, false).rxKm).toBeCloseTo(73.5, 1);
-    expect(sceneDistances('sporadic-e', 50, false).rxKm).toBeCloseTo(2351.0, 1);
-  });
-
-  it('die Entfernungsachse bildet 0 km auf den Sender und die Spannweite auf die Breite ab', () => {
-    const scene = sceneDistances('sky-wave', 14, false);
-    expect(distanceToX(0, scene.spanKm, 800)).toBe(0);
-    expect(distanceToX(scene.spanKm, scene.spanKm, 800)).toBeCloseTo(800, 9);
-    expect(distanceToX(scene.rxKm, scene.spanKm, 800)).toBeCloseTo(640, 6);
-
-    const ticks = distanceTicks(scene.spanKm);
-    expect(ticks[0]).toBe(0);
-    expect(ticks.length).toBeGreaterThanOrEqual(4);
-    expect(ticks[ticks.length - 1]).toBeLessThanOrEqual(scene.spanKm);
+    expect(computePropagationScene(30, 10, 145e6, true).losMaxKm).toBeCloseTo(
+      losDistanceKm(30, 10),
+      9
+    );
+    expect(computePropagationScene(30, 10, 145e6, true).losMaxKm).toBeCloseTo(35.61, 2);
+    expect(computePropagationScene(30, 10, 500e3, true).groundWaveRangeKm).toBeCloseTo(73.5, 1);
   });
 });

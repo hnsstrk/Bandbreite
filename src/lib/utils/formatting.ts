@@ -4,11 +4,13 @@
  * **Alle angezeigten Zahlen stehen im deutschen Format** (Dezimalkomma,
  * Tausenderpunkt): „220,352 MHz", „12,49 cm", „80,05 dB", „1.000 km".
  * Grundlage ist ausschließlich {@link formatLocaleNumber} mit
- * `Intl.NumberFormat('de-DE')` — keine Zeichenersetzung von Hand.
+ * `Intl.NumberFormat('de-DE')`. Einzige Ersetzung ist das Vorzeichen: Intl
+ * setzt den Bindestrich „-", angezeigt wird das Minuszeichen „−" (U+2212).
  *
  * Rechenwerte bleiben unberührt: Diese Funktionen erzeugen nur Anzeigetexte.
  * Maschinenlesbare Werte (URL-Parameter, `<time>`, Datenattribute) behalten
- * den Punkt als Dezimaltrenner.
+ * den Punkt als Dezimaltrenner und „-" als Vorzeichen. Text für ein
+ * Eingabefeld oder die Zwischenablage geht durch {@link toInputText}.
  */
 
 // ============================================================================
@@ -43,6 +45,17 @@ function localeFormatter(minFrac: number, maxFrac: number, grouping: boolean): I
   return created;
 }
 
+/** Minuszeichen U+2212: so breit wie das Plus, und der Browser trennt nicht dahinter. */
+export const MINUS_SIGN = '\u2212';
+
+/**
+ * Macht aus einem Anzeigetext einen eintippbaren: „−12,5" → „-12,5".
+ * Für Eingabefelder und die Zwischenablage; Tabellenprogramme lesen nur „-".
+ */
+export function toInputText(display: string): string {
+  return display.replaceAll(MINUS_SIGN, '-');
+}
+
 /** Obergrenze von `Intl.NumberFormat` bzw. `toFixed` für Nachkommastellen. */
 const MAX_FRACTION_DIGITS = 20;
 
@@ -51,9 +64,10 @@ const MAX_FRACTION_DIGITS = 20;
  *
  * Ungültige Werte (null, NaN, ±Infinity) liefern einen leeren String; die
  * aufrufenden Formatter setzen dort ihren eigenen Platzhalter („—").
- * Ein auf null gerundetes Ergebnis erscheint nie als „-0".
+ * Ein auf null gerundetes Ergebnis erscheint nie als „−0".
  *
  * @example formatLocaleNumber(1234.5, { minFrac: 2 }) // „1.234,50"
+ * @example formatLocaleNumber(-110, { minFrac: 1 }) // „−110,0"
  */
 export function formatLocaleNumber(
   value: number | null | undefined,
@@ -65,9 +79,11 @@ export function formatLocaleNumber(
   const maxFrac = Math.min(Math.max(options.maxFrac ?? minFrac, minFrac), MAX_FRACTION_DIGITS);
   const grouping = options.grouping ?? true;
 
-  // „-0,00" ist kein sinnvoller Anzeigewert.
+  // „−0,00" ist kein sinnvoller Anzeigewert.
   const rounded = Number(value.toFixed(maxFrac));
-  return localeFormatter(minFrac, maxFrac, grouping).format(rounded === 0 ? 0 : value);
+  return localeFormatter(minFrac, maxFrac, grouping)
+    .format(rounded === 0 ? 0 : value)
+    .replace('-', MINUS_SIGN);
 }
 
 /**
@@ -82,7 +98,7 @@ export function formatFixed(value: number, decimals: number = 2, grouping: boole
 /**
  * Exponentialschreibweise mit deutschem Dezimalkomma, z. B. „1,23e-4".
  * Der Exponent bleibt maschinennah (`e-4`, `e+7`), nur die Mantisse wird
- * lokalisiert.
+ * lokalisiert und trägt das Minuszeichen.
  */
 export function formatExponential(value: number, digits: number = 2): string {
   if (!Number.isFinite(value)) return '';
@@ -148,16 +164,8 @@ export function formatNumberAuto(value: number | null | undefined, fallback: str
  * for very small or large values. Strips trailing zeros.
  * Useful for converter input fields where precision matters.
  *
- * **Einzige Ausnahme vom deutschen Zahlenformat.** Das Ergebnis steht als
- * `value` in den `<input type="number">`-Feldern der geschützten Konverter
- * (`FrequencyConverter`, `PowerConverter`). Ein `type="number"`-Feld nimmt
- * laut HTML-Spezifikation nur den Punkt an und leert sich bei einem Komma —
- * die Zahl ist dort also maschinenlesbarer Feldwert, kein Anzeigetext (wie
- * die Query-Parameter in `utils/urlState.svelte.ts`).
- * Sobald diese Felder auf `type="text"` mit `inputmode="decimal"` umgestellt
- * sind, wird hier auf {@link formatLocaleNumber} bzw.
- * {@link formatExponential} umgestellt — genau wie in `formatFieldValue`
- * von `ui/numberInput.svelte.ts`, das bereits deutsch formatiert.
+ * Das Ergebnis steht als Text in den Feldern der Umrechner: Dezimalkomma, keine
+ * Tausenderpunkte, eintippbares Minus. `parseLocaleNumber` liest es zurück.
  *
  * @param value - The number to format
  * @param precision - Number of significant digits (default: 6)
@@ -178,13 +186,14 @@ export function formatPrecisionNumber(
   }
   if (value === 0) return '0';
   if (Math.abs(value) < 0.001 || Math.abs(value) >= expThreshold) {
-    return value.toExponential(expDigits);
+    return toInputText(formatExponential(value, expDigits));
   }
   // Number(...) entfernt nachgestellte Nullen der Mantisse, ohne signifikante
   // Nullen ganzer Zahlen zu verstümmeln (100000 → "100000", nicht "1").
   const rounded = Number(value.toPrecision(precision));
-  if (Math.abs(rounded) >= 1e21) return rounded.toExponential(expDigits);
-  return rounded.toString();
+  return toInputText(
+    formatLocaleNumber(rounded, { maxFrac: MAX_FRACTION_DIGITS, grouping: false })
+  );
 }
 
 /**
@@ -364,6 +373,20 @@ export function formatPowerDb(
   return `${sign}${formatFixed(db, decimals)} dB`;
 }
 
+/** Einheiten der Leistung, absteigend. Empfangspegel reichen bis unter 1 fW (−120 dBm). */
+const POWER_UNITS: readonly (readonly [factor: number, unit: string])[] = [
+  [1e9, 'GW'],
+  [1e6, 'MW'],
+  [1e3, 'kW'],
+  [1, 'W'],
+  [1e-3, 'mW'],
+  [1e-6, 'μW'],
+  [1e-9, 'nW'],
+  [1e-12, 'pW'],
+  [1e-15, 'fW'],
+  [1e-18, 'aW']
+];
+
 /**
  * Format power in Watts with automatic unit selection.
  *
@@ -377,12 +400,10 @@ export function formatPowerWatts(watts: number | null | undefined, decimals: num
   }
 
   if (watts === 0) return '0 W';
-  if (watts >= 1e9) return `${formatFixed(watts / 1e9, decimals)} GW`;
-  if (watts >= 1e6) return `${formatFixed(watts / 1e6, decimals)} MW`;
-  if (watts >= 1000) return `${formatFixed(watts / 1000, decimals)} kW`;
-  if (watts >= 1) return `${formatFixed(watts, decimals)} W`;
-  if (watts >= 0.001) return `${formatFixed(watts * 1000, decimals)} mW`;
-  return `${formatFixed(watts * 1e6, decimals)} μW`;
+  const match = POWER_UNITS.find(([size]) => watts >= size);
+  if (!match) return `${formatExponential(watts)} W`;
+  const [factor, unit] = match;
+  return `${formatFixed(watts / factor, decimals)} ${unit}`;
 }
 
 // ============================================================================
@@ -485,7 +506,7 @@ export function formatPercentage(
     return '—';
   }
   const pct = isDecimal ? value * 100 : value;
-  return `${formatFixed(pct, decimals)}%`;
+  return `${formatFixed(pct, decimals)}\u00a0%`;
 }
 
 // ============================================================================

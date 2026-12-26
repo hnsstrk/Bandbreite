@@ -4,7 +4,7 @@
   import OrbitCalculator from '$lib/components/funk/OrbitCalculator.svelte';
   import SatelliteBandTable from '$lib/components/funk/SatelliteBandTable.svelte';
   import SatelliteSystemTable from '$lib/components/funk/SatelliteSystemTable.svelte';
-  import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
+  import ArticleHeading from '$lib/components/knowledge/ArticleHeading.svelte';
   import { LEARNING_GOALS, SECTIONS } from '$lib/content/funktechnik/satellitenfunk';
   import { tocItems } from '$lib/content/funktechnik/types';
   import { articleSection } from '$lib/content/funktechnik/adapt';
@@ -34,7 +34,7 @@
   <ArticleSection section={section('strecke')} />
 
   <section aria-labelledby="orbit-rechner">
-    <SectionHeader
+    <ArticleHeading
       title="Orbit-Rechner"
       id="orbit-rechner"
       description="Bahnhöhe einstellen und ablesen, was daraus folgt: Umlaufzeit, Laufzeit, Sichtbarkeit, Ausleuchtzone, Freiraumdämpfung und Doppler."
@@ -45,7 +45,7 @@
   <ArticleSection section={section('baender')} />
 
   <section aria-labelledby="bandtabelle">
-    <SectionHeader
+    <ArticleHeading
       title="Bändertabelle"
       id="bandtabelle"
       description="Auf- und Abwärtsstrecke je Bandbuchstabe mit typischer Nutzung und Regenverhalten."
@@ -57,7 +57,7 @@
   <ArticleSection section={section('systeme')} />
 
   <section aria-labelledby="systemtabelle">
-    <SectionHeader
+    <ArticleHeading
       title="Systemtabelle"
       id="systemtabelle"
       description="Systeme nach Einsatzgebiet, mit den aus der Bahnhöhe gerechneten Kennwerten."

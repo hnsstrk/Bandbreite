@@ -7,7 +7,7 @@
  *   und Artikel 22 (Betriebsbestimmungen für Raumfunkstellen)
  * - IEEE Std 521-2019 (Bandbuchstaben L bis W)
  * - ITU-R P.618-13 (Ausbreitung auf der Erde-Weltraum-Strecke),
- *   ITU-R P.838-3 (Regendämpfung), ITU-R P.840-8 (Wolken und Nebel)
+ *   ITU-R P.838-3 (Regendämpfung), ITU-R P.840-9 (Wolken und Nebel)
  * - ETSI EN 300 421 / EN 302 307 (DVB-S und DVB-S2)
  * - Inmarsat, Iridium und SpaceX: öffentliche Systembeschreibungen und
  *   FCC-/ITU-Anmeldungen
@@ -247,7 +247,7 @@ export interface SatelliteSystem {
   altitudeM: number;
   /** Zahl der Satelliten im Regelbetrieb; `null`, wenn stark veränderlich. */
   satelliteCount: number | null;
-  /** Genutzte Bänder als Buchstaben, z. B. „Ku, Ka". */
+  /** Genutzte Bänder als Buchstaben, z. B. „Ku, Ka“. */
   bandsDE: string;
   descriptionDE: string;
 }
@@ -337,7 +337,7 @@ export const SATELLITE_SYSTEMS: SatelliteSystem[] = [
     orbit: 'geo',
     altitudeM: GEO_ALTITUDE_M,
     satelliteCount: 1,
-    bandsDE: 'Aufwärts 2400 MHz (13 cm), abwärts 10 489 MHz (3 cm)',
+    bandsDE: 'Aufwärts 2400 MHz (13 cm), abwärts 10.489 MHz (3 cm)',
     descriptionDE:
       'Der erste geostationäre Amateurfunk-Transponder. Weil der Satellit stillsteht, ist die Verbindung rund um die Uhr verfügbar — von Brasilien bis Thailand, ohne Nachführung und ohne Doppler.'
   },

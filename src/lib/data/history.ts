@@ -49,10 +49,10 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     titleDE: 'Maxwellsche Gleichungen',
     description: 'James Clerk Maxwell publishes his theory predicting electromagnetic waves',
     descriptionDE:
-      'James Clerk Maxwell veröffentlicht seine Theorie der elektromagnetischen Wellen',
+      'James Clerk Maxwell veröffentlicht seine Theorie der elektromagnetischen Wellen.',
     category: 'theory',
     person: 'James Clerk Maxwell',
-    location: 'United Kingdom',
+    location: 'Großbritannien',
     significance: 'major'
   },
   {
@@ -64,12 +64,12 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'Hertz Experiments',
     titleDE: 'Hertzsche Versuche',
     description: 'Heinrich Hertz demonstrates existence of electromagnetic waves',
-    descriptionDE: 'Heinrich Hertz weist elektromagnetische Wellen experimentell nach',
+    descriptionDE: 'Heinrich Hertz weist elektromagnetische Wellen experimentell nach.',
     category: 'theory',
     frequencyHz: 50e6,
     frequencyHzMax: 500e6,
     person: 'Heinrich Hertz',
-    location: 'Karlsruhe, Germany',
+    location: 'Karlsruhe',
     significance: 'major'
   },
 
@@ -82,10 +82,10 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     description:
       'Marconi files the provisional patent application on 2 June 1896; British patent 12039 is granted in July 1897',
     descriptionDE:
-      'Guglielmo Marconi meldet am 2. Juni 1896 vorläufig zum Patent an; das britische Patent 12039 wird im Juli 1897 erteilt',
+      'Guglielmo Marconi meldet am 2. Juni 1896 vorläufig zum Patent an; das britische Patent 12039 wird im Juli 1897 erteilt.',
     category: 'invention',
     person: 'Guglielmo Marconi',
-    location: 'United Kingdom',
+    location: 'Großbritannien',
     significance: 'major'
   },
   {
@@ -94,11 +94,11 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'First Transatlantic Transmission',
     titleDE: 'Erste transatlantische Übertragung',
     description: 'Marconi transmits letter "S" across the Atlantic Ocean',
-    descriptionDE: 'Marconi überträgt den Buchstaben "S" über den Atlantik',
+    descriptionDE: 'Marconi überträgt den Buchstaben „S“ über den Atlantik.',
     category: 'invention',
     frequencyHz: 850e3,
     person: 'Guglielmo Marconi',
-    location: 'Poldhu, UK to Newfoundland',
+    location: 'Poldhu (Cornwall) bis Neufundland',
     significance: 'major'
   },
   {
@@ -120,7 +120,7 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'Audion Tube',
     titleDE: 'Audionröhre',
     description: 'Lee de Forest invents the Audion, first amplifying vacuum tube',
-    descriptionDE: 'Lee de Forest erfindet die Audionröhre, erste Verstärkerröhre',
+    descriptionDE: 'Lee de Forest erfindet die Audionröhre, erste Verstärkerröhre.',
     category: 'invention',
     person: 'Lee de Forest',
     location: 'USA',
@@ -147,7 +147,7 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'FM Radio Invented',
     titleDE: 'UKW-Rundfunk erfunden',
     description: 'Edwin Armstrong develops frequency modulation',
-    descriptionDE: 'Edwin Armstrong entwickelt Frequenzmodulation',
+    descriptionDE: 'Edwin Armstrong entwickelt Frequenzmodulation.',
     category: 'broadcast',
     frequencyHz: 42e6,
     frequencyHzMax: 50e6,
@@ -161,10 +161,10 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'Regular Television Broadcasts',
     titleDE: 'Regelmäßiges Fernsehen',
     description: 'BBC begins first regular television service',
-    descriptionDE: 'BBC startet ersten regelmäßigen Fernsehbetrieb',
+    descriptionDE: 'BBC startet ersten regelmäßigen Fernsehbetrieb.',
     category: 'broadcast',
     frequencyHz: 45e6,
-    location: 'London, UK',
+    location: 'London',
     significance: 'moderate'
   },
   {
@@ -173,12 +173,12 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'DAB Radio Launch',
     titleDE: 'DAB-Start',
     description: 'First DAB digital radio broadcasts in Europe',
-    descriptionDE: 'Erste DAB Digitalradio-Sendungen in Europa',
+    descriptionDE: 'Erste DAB Digitalradio-Sendungen in Europa.',
     category: 'broadcast',
     frequencyHz: 174e6,
     // In Europa genutztes VHF-Band III: 174-230 MHz (Blöcke 5A bis 12D)
     frequencyHzMax: 230e6,
-    location: 'Europe',
+    location: 'Europa',
     significance: 'moderate'
   },
 
@@ -189,7 +189,7 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'First Mobile Phone Call',
     titleDE: 'Erster Mobilfunkanruf',
     description: 'Martin Cooper makes first handheld mobile phone call',
-    descriptionDE: 'Martin Cooper führt erstes Gespräch mit Handy',
+    descriptionDE: 'Martin Cooper führt erstes Gespräch mit Handy.',
     category: 'mobile',
     frequencyHz: 850e6,
     person: 'Martin Cooper (Motorola)',
@@ -202,10 +202,10 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'GSM Network Launch',
     titleDE: 'GSM-Start',
     description: 'First GSM network goes live in Finland',
-    descriptionDE: 'Erstes GSM-Netz geht in Finnland in Betrieb',
+    descriptionDE: 'Erstes GSM-Netz geht in Finnland in Betrieb.',
     category: 'mobile',
     frequencyHz: 900e6,
-    location: 'Finland',
+    location: 'Finnland',
     significance: 'major'
   },
   {
@@ -214,7 +214,7 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: '3G UMTS Launch',
     titleDE: '3G UMTS Start',
     description: 'First 3G UMTS networks launch in Japan',
-    descriptionDE: 'Erste 3G UMTS-Netze starten in Japan',
+    descriptionDE: 'Erste 3G UMTS-Netze starten in Japan.',
     category: 'mobile',
     frequencyHz: 2.1e9,
     location: 'Japan',
@@ -226,10 +226,10 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: '4G LTE Launch',
     titleDE: '4G LTE Start',
     description: 'First commercial LTE networks',
-    descriptionDE: 'Erste kommerzielle LTE-Netze',
+    descriptionDE: 'Erste kommerzielle LTE-Netze.',
     category: 'mobile',
     frequencyHz: 2.6e9,
-    location: 'Scandinavia',
+    location: 'Skandinavien',
     significance: 'moderate'
   },
   {
@@ -238,11 +238,11 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: '5G Network Launch',
     titleDE: '5G-Netzstart',
     description: 'First commercial 5G networks go live',
-    descriptionDE: 'Erste kommerzielle 5G-Netze gehen in Betrieb',
+    descriptionDE: 'Erste kommerzielle 5G-Netze gehen in Betrieb.',
     category: 'mobile',
     frequencyHz: 3.5e9,
     frequencyHzMax: 28e9,
-    location: 'South Korea, USA',
+    location: 'Südkorea und USA',
     significance: 'major'
   },
 
@@ -253,11 +253,11 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'Sputnik 1',
     titleDE: 'Sputnik 1',
     description: 'First artificial satellite transmits radio beacon',
-    descriptionDE: 'Erster künstlicher Satellit sendet Funksignal',
+    descriptionDE: 'Erster künstlicher Satellit sendet Funksignal.',
     category: 'satellite',
     frequencyHz: 20.005e6,
     frequencyHzMax: 40.002e6,
-    location: 'USSR',
+    location: 'Sowjetunion',
     significance: 'major'
   },
   {
@@ -266,11 +266,11 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'Telstar 1',
     titleDE: 'Telstar 1',
     description: 'First active communications satellite',
-    descriptionDE: 'Erster aktiver Kommunikationssatellit',
+    descriptionDE: 'Erster aktiver Kommunikationssatellit.',
     category: 'satellite',
     frequencyHz: 4e9,
     frequencyHzMax: 6e9,
-    location: 'USA/Europe',
+    location: 'USA und Europa',
     significance: 'major'
   },
   {
@@ -279,10 +279,10 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'GPS Fully Operational',
     titleDE: 'GPS voll betriebsbereit',
     description: 'Global Positioning System declared fully operational',
-    descriptionDE: 'GPS-System wird für voll betriebsbereit erklärt',
+    descriptionDE: 'GPS-System wird für voll betriebsbereit erklärt.',
     category: 'satellite',
     frequencyHz: 1.57542e9,
-    location: 'Worldwide',
+    location: 'weltweit',
     significance: 'major'
   },
   {
@@ -291,11 +291,11 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'Starlink Constellation',
     titleDE: 'Starlink-Konstellation',
     description: 'SpaceX begins deploying Starlink satellite internet',
-    descriptionDE: 'SpaceX beginnt Starlink Satelliten-Internet Aufbau',
+    descriptionDE: 'SpaceX beginnt Starlink Satelliten-Internet Aufbau.',
     category: 'satellite',
     frequencyHz: 12e9,
     frequencyHzMax: 40e9,
-    location: 'Worldwide',
+    location: 'weltweit',
     significance: 'moderate'
   },
 
@@ -306,7 +306,7 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'WiFi Standard (802.11)',
     titleDE: 'WLAN-Standard (802.11)',
     description: 'IEEE 802.11 wireless LAN standard published',
-    descriptionDE: 'IEEE 802.11 WLAN-Standard veröffentlicht',
+    descriptionDE: 'IEEE 802.11 WLAN-Standard veröffentlicht.',
     category: 'digital',
     frequencyHz: 2.4e9,
     significance: 'major'
@@ -320,7 +320,7 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     titleDE: 'Bluetooth-Spezifikation 1.0',
     description: 'Bluetooth 1.0 specification released; the Bluetooth SIG had been founded in 1998',
     descriptionDE:
-      'Die Bluetooth-Spezifikation 1.0 erscheint; die Bluetooth SIG war 1998 gegründet worden',
+      'Die Bluetooth-Spezifikation 1.0 erscheint; die Bluetooth SIG war 1998 gegründet worden.',
     category: 'digital',
     frequencyHz: 2.4e9,
     significance: 'moderate'
@@ -331,7 +331,7 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     title: 'LoRa/LoRaWAN',
     titleDE: 'LoRa/LoRaWAN',
     description: 'LoRaWAN for IoT standardized',
-    descriptionDE: 'LoRaWAN für IoT standardisiert',
+    descriptionDE: 'LoRaWAN für IoT standardisiert.',
     category: 'digital',
     frequencyHz: 868e6,
     significance: 'moderate'
@@ -538,7 +538,7 @@ export const HISTORICAL_EVENTS: HistoricalEvent[] = [
     id: 'intelsat-early-bird',
     year: 1965,
     title: 'Intelsat I "Early Bird"',
-    titleDE: 'Intelsat I „Early Bird"',
+    titleDE: 'Intelsat I „Early Bird“',
     description: 'First commercial geostationary communications satellite enters service',
     descriptionDE:
       'Der erste kommerzielle geostationäre Nachrichtensatellit nimmt den Betrieb auf ' +

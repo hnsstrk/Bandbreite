@@ -83,59 +83,23 @@ import {
   lufMHz,
   owfMHz,
   peakMufMHz,
-  LUF_DAY_MHZ,
-  LUF_NIGHT_MHZ,
   OPENING_BANDS,
   OPENING_BAND_IDS,
   OWF_FACTOR
 } from '$lib/components/widgets/AmateurBandOpeningsModel';
 import { mufMHz } from '$lib/components/widgets/IonosphereDayNightModel';
-import { wrapLines } from '$lib/components/widgets/textWrap';
 import { SPEED_OF_LIGHT } from '$lib/data/constants';
-
-// ============================================================================
-// 0 — Zeilenumbruch der Bühnentexte
-// ============================================================================
-
-describe('wrapLines', () => {
-  it('bricht an Leerzeichen und hält die Zeilenbreite ein', () => {
-    const lines = wrapLines('Der Weg von der Zuweisung bis zur Zuteilung', 20, 5);
-    expect(lines.join(' ')).toBe('Der Weg von der Zuweisung bis zur Zuteilung');
-    for (const line of lines) expect(line.length).toBeLessThanOrEqual(20);
-  });
-
-  it('kürzt mit Auslassungszeichen, wenn der Text nicht passt', () => {
-    const lines = wrapLines('eins zwei drei vier fuenf sechs sieben', 10, 2);
-    expect(lines).toHaveLength(2);
-    expect(lines[1].endsWith('…')).toBe(true);
-  });
-
-  it('lässt überlange Einzelwörter stehen und liefert für Leertext nichts', () => {
-    expect(wrapLines('Frequenzbereichszuweisungsplanverordnung', 10, 2)).toEqual([
-      'Frequenzbereichszuweisungsplanverordnung'
-    ]);
-    expect(wrapLines('   ', 10)).toEqual([]);
-  });
-
-  it('alle Beispieltexte des Flussdiagramms passen in drei Zeilen zu 62 Zeichen', () => {
-    for (const example of FLOW_EXAMPLES) {
-      for (const stage of FLOW_STAGES) {
-        const lines = wrapLines(example.steps[stage.id], 62, 3);
-        expect(lines.join('').includes('…'), `${example.id}/${stage.id}`).toBe(false);
-      }
-    }
-  });
-});
 
 // ============================================================================
 // 1 — radio-service-flow
 // ============================================================================
 
 describe('Vom Funkdienst zur Zuteilung', () => {
-  it('vier Ebenen in fester Reihenfolge', () => {
+  it('fünf Ebenen in fester Reihenfolge', () => {
     expect(FLOW_STAGES.map((stage) => stage.id)).toEqual([
       'zuweisung',
       'harmonisierung',
+      'verordnung',
       'frequenzplan',
       'zuteilung'
     ]);
@@ -287,7 +251,9 @@ describe('Satellitensegmente', () => {
   it('nur LEOSAR liefert eine brauchbare Dopplerverschiebung auf 406 MHz', () => {
     const leo = segmentDopplerHz('leosar');
     const geo = segmentDopplerHz('geosar');
-    expect(leo / 1e3).toBeCloseTo(10.1, 1);
+    // f·v/c = 10,1 kHz, am Horizont davon der Anteil R/r
+    expect(leo / 1e3).toBeCloseTo(8.9, 1);
+    expect(geo).toBe(0);
     expect(leo).toBeGreaterThan(segmentDopplerHz('meosar'));
     expect(segmentDopplerHz('meosar')).toBeGreaterThan(geo);
   });
@@ -409,29 +375,27 @@ describe('Bandöffnungen im Tagesgang', () => {
     expect(bandCenterMHz(OPENING_BANDS[3])).toBeCloseTo(14.175, 10);
   });
 
-  it('MUF folgt dem Sekantengesetz aus data/propagation (foF2 = 9 MHz um 12 Uhr)', () => {
+  it('MUF folgt dem Sekantengesetz aus data/propagation (foF2 = 6,9 MHz um 12 Uhr)', () => {
     // Kontrollwerte des Projektmodells: Faktor 2,816 bei 2000 km, 3,28 bei 3000 km.
-    expect(mufMHz(12, 0)).toBeCloseTo(9.0, 2);
-    expect(mufMHz(12, 2000)).toBeCloseTo(25.34, 2);
+    expect(mufMHz(12, 0)).toBeCloseTo(6.9, 1);
+    expect(mufMHz(12, 2000)).toBeCloseTo(19.5, 1);
     expect(mufMHz(12, 2000) / mufMHz(12, 0)).toBeCloseTo(2.816, 3);
-    expect(mufMHz(12, 3000)).toBeCloseTo(29.52, 2);
-    // Nachts halbiert sich foF2 — die MUF sinkt im gleichen Verhältnis.
-    expect(mufMHz(3, 2000)).toBeCloseTo(mufMHz(12, 2000) / 2, 1);
+    expect(mufMHz(12, 3000) / mufMHz(12, 0)).toBeCloseTo(3.28, 2);
+    // Nachts sinkt foF2 auf rund die Hälfte — die MUF im gleichen Verhältnis.
+    expect(mufMHz(4, 2000) / mufMHz(12, 2000)).toBeCloseTo(0.5, 1);
   });
 
   it('FOT sind 85 % der MUF', () => {
     expect(owfMHz(12, 2000)).toBeCloseTo(OWF_FACTOR * mufMHz(12, 2000), 10);
-    expect(owfMHz(12, 2000)).toBeCloseTo(21.54, 2);
   });
 
-  it('LUF steigt am Tag auf 5 MHz und fällt nachts auf den Nachtwert 1,8 MHz', () => {
-    expect(lufMHz(12)).toBeCloseTo(LUF_DAY_MHZ, 6);
-    // Nachts bleibt ein Prozent Restdichte der D-Schicht (LAYER_DENSITY):
-    // 1,8 + 0,01 · (5 − 1,8) = 1,832 MHz.
-    expect(lufMHz(3)).toBeCloseTo(1.832, 6);
-    expect(lufMHz(3) - LUF_NIGHT_MHZ).toBeLessThan(0.05);
-    expect(lufMHz(9)).toBeGreaterThan(LUF_NIGHT_MHZ);
-    expect(lufMHz(9)).toBeLessThan(LUF_DAY_MHZ);
+  it('LUF nach P.533: mittags am höchsten, nachts √(D/3000)', () => {
+    // R12 = 47,2 statt 75: (5,894 + 1,3)·√(1,425/1,675) − 1,3
+    expect(lufMHz(12, 3000)).toBeCloseTo(5.334, 2);
+    expect(lufMHz(3, 3000)).toBeCloseTo(1, 10);
+    expect(lufMHz(3, 2000)).toBeCloseTo(Math.sqrt(2 / 3), 10);
+    expect(lufMHz(9, 2000)).toBeGreaterThan(lufMHz(3, 2000));
+    expect(lufMHz(9, 2000)).toBeLessThan(lufMHz(12, 2000));
   });
 
   it('Status: 80 m mittags gedämpft, nachts offen; 10 m über der MUF geschlossen', () => {
@@ -458,8 +422,8 @@ describe('Bandöffnungen im Tagesgang', () => {
     expect(curve[0].hourOfDay).toBe(0);
     expect(curve[curve.length - 1].hourOfDay).toBe(24);
     const peak = curve.reduce((best, point) => (point.mufMHz > best.mufMHz ? point : best));
-    expect(peak.hourOfDay).toBeCloseTo(12, 1);
-    expect(peakMufMHz(2000)).toBeCloseTo(mufMHz(12, 2000), 1);
+    expect(Math.abs(peak.hourOfDay - 12)).toBeLessThan(0.5);
+    expect(peakMufMHz(2000)).toBeCloseTo(peak.mufMHz, 1);
     // Größere Sprungdistanz hebt die MUF (flacherer Einfallswinkel).
     expect(peakMufMHz(4000)).toBeGreaterThan(peakMufMHz(1000));
   });

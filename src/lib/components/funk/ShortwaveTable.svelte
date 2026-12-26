@@ -7,7 +7,6 @@
    * keine Ausbreitungsvorhersage.
    */
   import Panel from './Panel.svelte';
-  import Badge from '$lib/components/ui/Badge.svelte';
   import { SHORTWAVE_BANDS } from '$lib/data/broadcast';
   import { formatFrequencyRange } from '$lib/data/bands';
 
@@ -22,7 +21,7 @@
 
 <Panel title="Kurzwellen-Rundfunkbänder" subtitle="Bänder nach VO Funk Artikel 5 mit Faustregel zur Tageszeit">
   <div class="table-scroll">
-    <table>
+    <table class="data-table">
       <caption>
         Rundfunkbänder zwischen 2,3 und 26,1 MHz. Die Tropenbänder sind nur in tropischen Zonen für Rundfunk vorgesehen.
       </caption>
@@ -39,13 +38,7 @@
           <tr>
             <th scope="row">{band.nameDE}</th>
             <td>{formatFrequencyRange(band.minHz, band.maxHz)}</td>
-            <td>
-              {#if band.tropical}
-                <Badge tone="warning">Tropenband</Badge>
-              {:else}
-                <Badge tone="neutral">weltweit</Badge>
-              {/if}
-            </td>
+            <td>{band.tropical ? 'Tropenband' : 'weltweit'}</td>
             <td>{timeHint((band.minHz + band.maxHz) / 2)}</td>
           </tr>
         {/each}
@@ -60,36 +53,11 @@
 </Panel>
 
 <style>
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
-  }
-
   caption {
     text-align: left;
     padding-bottom: 0.5rem;
     font-size: var(--font-size-xs);
     color: var(--color-ink-subtle);
-  }
-
-  th,
-  td {
-    padding: 0.25rem 0.75rem 0.25rem 0;
-    text-align: left;
-    border-bottom: 1px solid var(--color-line-subtle);
-    color: var(--color-ink-muted);
-  }
-
-  thead th {
-    color: var(--color-ink);
-    white-space: nowrap;
-  }
-
-  tbody th {
-    color: var(--color-ink);
-    font-weight: var(--font-weight-semibold);
-    white-space: nowrap;
   }
 
   .note {

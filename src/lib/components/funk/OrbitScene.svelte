@@ -1,20 +1,24 @@
 <script lang="ts">
   /**
-   * Bühne des Orbit-Rechners: Erde, Bahnkreis, Satellit, Bodenstation und
-   * Ausleuchtzone — maßstäblich.
+   * Bühne des Orbit-Rechners: Erde, die drei üblichen Bahnhöhen und die
+   * eingestellte Bahn im selben Maßstab. Satellit, Bodenstation am Rand der
+   * Ausleuchtzone, Schrägentfernung, Laufzeit und Elevation stehen im Bild.
    *
-   * Erde und Bahnradius stehen im selben linearen Maßstab (Bildpunkte je
-   * Kilometer), deshalb sind Sichtlinie, Horizont und Elevationswinkel
-   * geometrisch richtig. Weil zwischen der Raumstation (420 km) und der
-   * geostationären Bahn (35 786 km) fast zwei Zehnerpotenzen liegen, gibt es
-   * drei Maßstäbe; der kleinste passende wird selbst gewählt.
-   *
-   * Alle Winkel und Entfernungen kommen aus `utils/orbitMath.ts`.
+   * Niedrige Bahnen liegen in der Gesamtansicht dicht an der Erde; für sie gibt
+   * es die Nahansicht. Winkel und Entfernungen kommen aus `utils/orbitMath.ts`.
    */
+  import { INITIAL_WIDTH, Plot, measureText, plotFrame } from '$lib/components/plot';
   import Button from '$lib/components/ui/Button.svelte';
   import { EARTH_RADIUS_EQUATORIAL } from '$lib/data/constants';
+  import { GEO_ALTITUDE_M, GPS_ALTITUDE_M, STARLINK_ALTITUDE_M } from '$lib/data/satelliteSystems';
   import { formatNumber } from '$lib/utils/formatting';
-  import { elevationFromCentralAngle, orbitRadius, slantRangeFromCentralAngle } from '$lib/utils/orbitMath';
+  import { clamp } from '$lib/utils/handlers';
+  import {
+    elevationFromCentralAngle,
+    orbitRadius,
+    propagationDelay,
+    slantRangeFromCentralAngle
+  } from '$lib/utils/orbitMath';
 
   interface Props {
     altitudeM: number;
@@ -26,236 +30,230 @@
 
   let { altitudeM, centralAngleDeg, labelDE }: Props = $props();
 
-  const W = 460;
-  const H = 420;
-  const CX = W / 2;
-  /** Der Erdmittelpunkt liegt tief im Bild, der Satellit steht oben. */
-  const CY = 350;
-  /** Abstand des Satelliten vom oberen Bildrand in px. */
-  const TOP_MARGIN = 52;
-  /** Größter zeichenbarer Bahnradius in px. */
-  const MAX_PX = CY - TOP_MARGIN;
-
-  const M_PER_KM = 1000;
-  const EARTH_RADIUS_KM = EARTH_RADIUS_EQUATORIAL / M_PER_KM;
+  const REFERENCES = [
+    { name: 'LEO', altitudeM: STARLINK_ALTITUDE_M },
+    { name: 'MEO', altitudeM: GPS_ALTITUDE_M },
+    { name: 'GEO', altitudeM: GEO_ALTITUDE_M }
+  ];
+  /** Bis zu dieser Bahnhöhe startet die Nahansicht. */
+  const CLOSE_BELOW_M = 5_000_000;
   const DEG = Math.PI / 180;
+  const EARTH = EARTH_RADIUS_EQUATORIAL;
 
-  /** Maßstäbe: größte Bahnhöhe und Länge des Maßstabbalkens in km. */
-  const SCALES = [
-    { id: 'leo', label: 'LEO', maxAltitudeKm: 2000, barKm: 2000 },
-    { id: 'meo', label: 'MEO', maxAltitudeKm: 25_000, barKm: 10_000 },
-    { id: 'geo', label: 'GEO', maxAltitudeKm: 40_000, barKm: 10_000 }
-  ] as const;
-  type ScaleId = (typeof SCALES)[number]['id'];
+  let chosenView = $state<'alle' | 'nah' | null>(null);
+  const view = $derived(chosenView ?? (altitudeM < CLOSE_BELOW_M ? 'nah' : 'alle'));
 
-  let chosenScaleId = $state<ScaleId | null>(null);
-
-  const altitudeKm = $derived(altitudeM / M_PER_KM);
-  /** Kleinster Maßstab, der die eingestellte Bahnhöhe noch fasst. */
-  const autoScale = $derived(SCALES.find((entry) => altitudeKm <= entry.maxAltitudeKm) ?? SCALES[2]);
-  const scale = $derived(
-    SCALES.find((entry) => entry.id === chosenScaleId && altitudeKm <= entry.maxAltitudeKm) ?? autoScale
-  );
-
-  /** Bildpunkte je Kilometer — derselbe Wert für Erde, Bahn und Sichtlinien. */
-  const pxPerKm = $derived(MAX_PX / (EARTH_RADIUS_KM + scale.maxAltitudeKm));
-  const earthPx = $derived(EARTH_RADIUS_KM * pxPerKm);
-  const orbitPx = $derived((orbitRadius(altitudeM) / M_PER_KM) * pxPerKm);
-
-  /** Halber Zentriwinkel, auf zeichenbare Werte begrenzt. */
-  const gammaDeg = $derived(Math.min(Math.max(centralAngleDeg || 0, 0), 89.9));
-  const gamma = $derived(gammaDeg * DEG);
-
+  const gammaDeg = $derived(clamp(centralAngleDeg || 0, 0, 89.9));
   const elevationDeg = $derived(elevationFromCentralAngle(altitudeM, gammaDeg));
-  const slantKm = $derived(slantRangeFromCentralAngle(altitudeM, gammaDeg) / M_PER_KM);
+  const slantM = $derived(slantRangeFromCentralAngle(altitudeM, gammaDeg));
 
-  const sat = $derived({ x: CX, y: CY - orbitPx });
-  /** Bodenstation am Rand der Ausleuchtzone: dort gilt der Mindestelevationswinkel. */
-  const station = $derived({
-    x: CX + earthPx * Math.sin(gamma),
-    y: CY - earthPx * Math.cos(gamma)
+  let width = $state(INITIAL_WIDTH);
+  const compact = $derived(plotFrame(width, { height: 1 }).compact);
+  /** Halbe Breite und Tiefe der Nahansicht in m: Ausleuchtzone und Bahnhöhe */
+  const near = $derived({
+    halfWidth: Math.max(EARTH * Math.sin(gammaDeg * DEG), altitudeM * 0.5),
+    depth: orbitRadius(altitudeM) - EARTH * Math.cos(gammaDeg * DEG)
   });
-  /** Gegenüberliegender Rand der Ausleuchtzone. */
-  const opposite = $derived({ x: CX - earthPx * Math.sin(gamma), y: station.y });
-
-  /** Einheitsvektor entlang der Erdoberfläche, vom Satelliten weg. */
-  const tangent = $derived({ x: Math.cos(gamma), y: Math.sin(gamma) });
-  /** Einheitsvektor der Sichtlinie Bodenstation → Satellit. */
-  const sight = $derived.by(() => {
-    const dx = sat.x - station.x;
-    const dy = sat.y - station.y;
-    const length = Math.hypot(dx, dy) || 1;
-    return { x: dx / length, y: dy / length, length };
+  const height = $derived.by(() => {
+    const full = compact ? 320 : 420;
+    if (view === 'alle') return full;
+    return clamp((near.depth * (width / 2 - 30)) / near.halfWidth + 100, 200, full);
   });
+  const frame = $derived(plotFrame(width, { height, left: 0, right: 0, top: 0, bottom: 0 }));
 
-  const HORIZON_BACK_PX = 22;
-  const HORIZON_FORWARD_PX = 104;
-  const horizon = $derived({
-    x1: station.x + HORIZON_BACK_PX * tangent.x,
-    y1: station.y + HORIZON_BACK_PX * tangent.y,
-    x2: station.x - HORIZON_FORWARD_PX * tangent.x,
-    y2: station.y - HORIZON_FORWARD_PX * tangent.y
+  /**
+   * Maßstab (px je m) und Erdmittelpunkt. In der Gesamtansicht steht der
+   * Satellit rechts, in der Nahansicht oben: So füllt die flache Ausleuchtzone
+   * einer niedrigen Bahn die Breite.
+   */
+  const scene = $derived.by(() => {
+    const orbit = orbitRadius(altitudeM);
+    if (view === 'alle') {
+      const from = -EARTH * 1.15;
+      const scale = (width - 24) / (Math.max(orbit, orbitRadius(GEO_ALTITUDE_M)) - from);
+      return { near: false, scale, cx: -from * scale, cy: height / 2 };
+    }
+    const scale = Math.min((width / 2 - 30) / near.halfWidth, (height - 90) / near.depth);
+    return { near: true, scale, cx: width / 2, cy: 40 + orbit * scale };
   });
+  const cx = $derived(scene.cx);
+  const cy = $derived(scene.cy);
+  const earthPx = $derived(EARTH * scene.scale);
+  const orbitPx = $derived(orbitRadius(altitudeM) * scene.scale);
 
-  /** Bogen des Elevationswinkels zwischen Horizont und Sichtlinie (SVG-Pfad). */
-  const elevationArc = $derived.by(() => {
-    const radius = Math.min(30, sight.length * 0.5);
-    const from = Math.atan2(-tangent.y, -tangent.x);
-    const to = Math.atan2(sight.y, sight.x);
-    // Kürzester Weg zwischen beiden Richtungen — sonst wird der Gegenwinkel gezeichnet.
-    const span = Math.atan2(Math.sin(to - from), Math.cos(to - from));
-    const steps = 16;
-    const points = Array.from({ length: steps + 1 }, (_, index) => {
-      const angle = from + (span * index) / steps;
-      const x = station.x + radius * Math.cos(angle);
-      const y = station.y + radius * Math.sin(angle);
-      return `${index === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
-    });
-    return points.join(' ');
-  });
+  /** Punkt im Abstand `radius` (px) vom Erdmittelpunkt; `angle` von der Achse Erde–Satellit aus */
+  function place(radius: number, angle: number): { x: number; y: number } {
+    const turned = angle + (scene.near ? Math.PI / 2 : 0);
+    return { x: cx + radius * Math.cos(turned), y: cy - radius * Math.sin(turned) };
+  }
+  const sat = $derived(place(orbitPx, 0));
+  /** Bodenstation am Rand der Ausleuchtzone, `opposite` am anderen Rand */
+  const station = $derived(place(earthPx, gammaDeg * DEG));
+  const opposite = $derived(place(earthPx, -gammaDeg * DEG));
 
-  /** Ausleuchtzone als Bogen auf der Erdoberfläche. */
-  const footprintPath = $derived(
-    `M${opposite.x.toFixed(1)},${opposite.y.toFixed(1)} A${earthPx.toFixed(1)},${earthPx.toFixed(1)} 0 0 1 ` +
-      `${station.x.toFixed(1)},${station.y.toFixed(1)}`
+  /** Richtung des Horizonts zum Satelliten hin und die der Sichtlinie */
+  const horizonAngle = $derived(Math.PI / 2 - gammaDeg * DEG - (scene.near ? Math.PI / 2 : 0));
+  const sightAngle = $derived(Math.atan2(sat.y - station.y, sat.x - station.x));
+  const ARC = 46;
+  const onRay = (angle: number, length: number) =>
+    `${station.x + length * Math.cos(angle)} ${station.y + length * Math.sin(angle)}`;
+
+  /** Bezugsbahnen mit Namen dort, wo der Kreis den unteren Rand trifft */
+  const rings = $derived(
+    REFERENCES.map((ring) => {
+      const r = orbitRadius(ring.altitudeM) * scene.scale;
+      const nameY = Math.min(height - 10, cy + r + 16);
+      const dy = nameY - cy;
+      const text = `${ring.name} ${formatNumber(ring.altitudeM / 1000, 0)} km`;
+      const x = cx + (r > dy ? Math.sqrt(r * r - dy * dy) : 0);
+      return { ...ring, r, text, x, y: nameY, half: measureText(text, 12, 400) / 2 };
+    })
   );
 
-  const barPx = $derived(scale.barKm * pxPerKm);
-
-  function handleScaleClick(id: ScaleId) {
-    chosenScaleId = id;
-  }
+  const stationText = $derived(`Station, ${formatNumber(elevationDeg, 0)}° Elevation`);
+  const satText = $derived(`${labelDE}, ${formatNumber(altitudeM / 1000, 0)} km`);
+  const slantText = $derived(
+    `${formatNumber(slantM / 1000, 0)} km, ${formatNumber(propagationDelay(slantM) * 1000, 1)} ms`
+  );
+  /** Maß an der Mitte der Sichtlinie: darüber, in der Nahansicht links daneben */
+  const slantAt = $derived.by(() => {
+    const half = measureText(slantText, 13, 600) / 2 + 4;
+    const x = (station.x + sat.x) / 2 - (scene.near ? half : 0);
+    return { x: clamp(x, half, width - half), y: Math.max(16, (station.y + sat.y) / 2 - 14) };
+  });
 </script>
 
-<div class="orbit-scene">
-  <div class="orbit-scene__scales" role="group" aria-label="Maßstab wählen">
-    <span class="orbit-scene__hint">Maßstab</span>
-    {#each SCALES as entry (entry.id)}
-      <Button
-        size="sm"
-        variant={scale.id === entry.id ? 'primary' : 'ghost'}
-        pressed={scale.id === entry.id}
-        title={`bis ${formatNumber(entry.maxAltitudeKm, 0)} km Bahnhöhe`}
-        onclick={() => handleScaleClick(entry.id)}
-      >
-        {entry.label}
-      </Button>
-    {/each}
-  </div>
-
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <!-- Bahnkreis -->
-    <circle
-      cx={CX}
-      cy={CY}
-      r={orbitPx}
-      fill="none"
-      stroke="var(--color-line-strong)"
-      stroke-width="1.5"
-      stroke-dasharray="5,5"
-    />
-
-    <!-- Erde -->
-    <circle cx={CX} cy={CY} r={earthPx} fill="var(--color-series-1)" opacity="0.35" />
-    <circle cx={CX} cy={CY} r={earthPx} fill="none" stroke="var(--color-series-1-solid)" stroke-width="2" />
-
-    <!-- Ausleuchtzone -->
-    <path d={footprintPath} fill="none" stroke="var(--color-series-3-solid)" stroke-width="4" stroke-linecap="round" />
-
-    <!-- Sichtlinien zu beiden Rändern der Ausleuchtzone -->
-    {#each [station, opposite] as edge, index (index)}
-      <line
-        x1={sat.x}
-        y1={sat.y}
-        x2={edge.x}
-        y2={edge.y}
-        stroke="var(--color-series-3-solid)"
-        stroke-width="1.2"
-        opacity="0.75"
-      />
-    {/each}
-
-    <!-- Horizont der Bodenstation und Elevationswinkel -->
-    <line
-      x1={horizon.x1}
-      y1={horizon.y1}
-      x2={horizon.x2}
-      y2={horizon.y2}
-      stroke="var(--color-ink-subtle)"
-      stroke-width="1"
-      stroke-dasharray="4,3"
-    />
-    <path d={elevationArc} fill="none" stroke="var(--color-series-2-solid)" stroke-width="1.2" />
-
-    <!-- Bodenstation -->
-    <circle cx={station.x} cy={station.y} r="3.5" fill="var(--color-series-2-solid)" />
-    <text x={station.x + 8} y={station.y + 14} class="label">Bodenstation</text>
-
-    <!-- Satellit -->
-    <g transform="translate({sat.x},{sat.y})">
-      <rect x="-9" y="-6" width="18" height="12" rx="2" fill="var(--color-series-3-solid)" />
-      <rect x="-20" y="-3" width="9" height="6" fill="var(--color-series-3-solid)" opacity="0.7" />
-      <rect x="11" y="-3" width="9" height="6" fill="var(--color-series-3-solid)" opacity="0.7" />
-    </g>
-    <text x={sat.x} y={sat.y - 16} text-anchor="middle" class="label">
-      {labelDE} · {formatNumber(altitudeKm, 0)} km
-    </text>
-
-    <!-- Maßstabbalken -->
-    <g transform="translate(24,30)">
-      <line x1="0" y1="0" x2={barPx} y2="0" stroke="var(--color-ink-muted)" stroke-width="1.5" />
-      <line x1="0" y1="-4" x2="0" y2="4" stroke="var(--color-ink-muted)" stroke-width="1.5" />
-      <line x1={barPx} y1="-4" x2={barPx} y2="4" stroke="var(--color-ink-muted)" stroke-width="1.5" />
-      <text x={barPx / 2} y="-8" text-anchor="middle" class="value">{formatNumber(scale.barKm, 0)} km</text>
-    </g>
-  </svg>
-
-  <p class="orbit-scene__readout">
-    Sichtlinie zur Bodenstation: Elevation ε = {formatNumber(elevationDeg, 0)}°, Schrägentfernung
-    {formatNumber(slantKm, 0)} km · Erde R = {formatNumber(EARTH_RADIUS_KM, 0)} km, Bahnradius
-    {formatNumber(EARTH_RADIUS_KM + altitudeKm, 0)} km
-  </p>
+<div class="views" role="group" aria-label="Ausschnitt">
+  <Button size="sm" pressed={view === 'alle'} onclick={() => (chosenView = 'alle')}>Alle Bahnen</Button>
+  <Button size="sm" pressed={view === 'nah'} onclick={() => (chosenView = 'nah')}>Nahansicht</Button>
 </div>
 
+<Plot {frame} bind:width>
+  <circle {cx} {cy} r={earthPx} class="earth" />
+  {#if view === 'alle'}
+    <text x={cx} y={cy + 4} text-anchor="middle">Erde</text>
+    {#each rings as ring (ring.name)}
+      <circle {cx} {cy} r={ring.r} class="ring" />
+    {/each}
+  {:else}
+    <text x={cx} y={height - 12} text-anchor="middle">Erde</text>
+  {/if}
+  <circle {cx} {cy} r={orbitPx} class="orbit" />
+  {#if view === 'alle'}
+    {#each rings as ring (ring.name)}
+      <text x={clamp(ring.x, ring.half + 4, width - ring.half - 4)} y={ring.y} text-anchor="middle" class="halo">
+        {ring.text}
+      </text>
+    {/each}
+  {/if}
+
+  <path d="M{station.x} {station.y}A{earthPx} {earthPx} 0 0 1 {opposite.x} {opposite.y}" class="footprint" />
+  <path d="M{station.x} {station.y}L{sat.x} {sat.y}" class="sight" />
+  <path d="M{opposite.x} {opposite.y}L{sat.x} {sat.y}" class="edge" />
+
+  <!-- Horizont der Bodenstation und Elevationswinkel -->
+  <path d="M{station.x} {station.y}L{onRay(horizonAngle, ARC + 34)}" class="horizon" />
+  <path d="M{onRay(horizonAngle, ARC)}A{ARC} {ARC} 0 0 0 {onRay(sightAngle, ARC)}" class="angle" />
+
+  <circle cx={station.x} cy={station.y} r="5" class="station" />
+  <text
+    x={scene.near ? Math.max(4, station.x - 4) : Math.max(measureText(stationText, 12, 400) + 4, station.x - 8)}
+    y={scene.near ? Math.min(height - 8, station.y + 24) : station.y - 12}
+    text-anchor={scene.near ? 'start' : 'end'}
+    class="halo"
+  >
+    {stationText}
+  </text>
+  <text x={slantAt.x} y={slantAt.y} text-anchor="middle" class="halo measure">{slantText}</text>
+
+  <g transform="translate({sat.x} {sat.y}) rotate({scene.near ? 90 : 0})" class="satellite">
+    <rect x="-5" y="-6" width="10" height="12" />
+    <rect x="-3" y="-18" width="6" height="9" />
+    <rect x="-3" y="9" width="6" height="9" />
+  </g>
+  <text
+    x={scene.near ? sat.x : sat.x - 12}
+    y={scene.near ? sat.y - 18 : sat.y + 36}
+    text-anchor={scene.near ? 'middle' : 'end'}
+    class="halo measure"
+  >
+    {satText}
+  </text>
+</Plot>
+
 <style>
-  .orbit-scene {
+  .views {
     display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .orbit-scene__scales {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
     gap: 0.375rem;
+    margin-bottom: 0.5rem;
   }
 
-  .orbit-scene__readout {
-    margin: 0;
-    font-size: var(--text-2xs);
-    color: var(--color-ink-muted);
+  .earth {
+    fill: var(--color-band);
+    stroke: var(--color-ink);
   }
 
-  .orbit-scene__hint {
-    font-size: var(--text-2xs);
-    color: var(--color-ink-subtle);
+  .ring,
+  .orbit,
+  .sight,
+  .edge,
+  .horizon,
+  .angle,
+  .footprint {
+    fill: none;
   }
 
-  svg {
-    display: block;
-    width: 100%;
-    height: auto;
+  .ring {
+    stroke: var(--color-line-strong);
   }
 
-  .label {
-    font-size: 0.8125rem;
-    font-weight: var(--font-weight-medium);
+  .orbit {
+    stroke: var(--color-ink);
+    stroke-width: 2;
+  }
+
+  .footprint {
+    stroke: var(--color-series-1);
+    stroke-width: 5;
+  }
+
+  .sight {
+    stroke: var(--color-series-1);
+    stroke-width: 2;
+  }
+
+  .edge {
+    stroke: var(--color-series-1);
+  }
+
+  .horizon,
+  .angle {
+    stroke: var(--color-ink-muted);
+  }
+
+  .horizon {
+    stroke-dasharray: 4 3;
+  }
+
+  .station {
+    fill: var(--color-surface);
+    stroke: var(--color-ink);
+    stroke-width: 2;
+  }
+
+  .satellite rect {
     fill: var(--color-ink);
   }
 
-  .value {
-    font-size: 0.75rem;
-    fill: var(--color-ink-muted);
+  .halo {
+    stroke: var(--color-surface);
+    stroke-width: 4;
+    paint-order: stroke;
+  }
+
+  .measure {
+    font-size: 13px;
+    font-weight: 600;
+    fill: var(--color-ink);
   }
 </style>

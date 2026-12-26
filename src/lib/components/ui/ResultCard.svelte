@@ -4,7 +4,10 @@
    * optionaler Hinweis. Der Wert wird als `aria-live="polite"` gemeldet,
    * damit Änderungen auch ohne Blick auf den Bildschirm ankommen.
    */
+  import { toInputText } from '$lib/utils/formatting';
+  import { spokenSubscripts } from '$lib/utils/subscript';
   import Icon from './Icon.svelte';
+  import MathText from './MathText.svelte';
 
   interface Props {
     label: string;
@@ -37,7 +40,8 @@
   let copyFailed = $state(false);
   let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
-  const plainValue = $derived(`${value}${unit ? ` ${unit}` : ''}`);
+  // Kopiert wird „-“ statt „−“: So lesen es Tabellenprogramme und Eingabefelder.
+  const plainValue = $derived(toInputText(`${value}${unit ? ` ${unit}` : ''}`));
 
   async function copyValue() {
     copyFailed = false;
@@ -57,9 +61,9 @@
 
 <div class="ui-result ui-result--{tone} ui-result--{emphasis} {klass}">
   <div class="ui-result__head">
-    <span class="ui-result__label">{label}</span>
+    <span class="ui-result__label"><MathText text={label} /></span>
     {#if copyable}
-      <button type="button" class="ui-result__copy" aria-label="{label} kopieren" onclick={copyValue}>
+      <button type="button" class="ui-result__copy" aria-label="{spokenSubscripts(label)} kopieren" onclick={copyValue}>
         <Icon name={copied ? 'check' : 'copy'} size={15} />
       </button>
     {/if}
@@ -70,10 +74,10 @@
   </p>
 
   {#if secondary}
-    <p class="ui-result__secondary">{secondary}</p>
+    <p class="ui-result__secondary"><MathText text={secondary} /></p>
   {/if}
   {#if hint}
-    <p class="ui-result__hint">{hint}</p>
+    <p class="ui-result__hint"><MathText text={hint} /></p>
   {/if}
 
   <span class="sr-only" role="status">
@@ -83,16 +87,17 @@
 </div>
 
 <style>
-  /* 1-px-Rahmen, keine Fläche; der Ton färbt nur die linke Kante. */
+  /* Ablesung ohne Kasten. Nur ein Ton außer `neutral` setzt eine linke Kante;
+     was er bedeutet, sagt `hint`. */
   .ui-result {
     display: flex;
     flex-direction: column;
-    gap: 0.0625rem;
-    padding: 0.375rem 0.5rem;
-    border: 1px solid var(--color-line);
-    border-left: 2px solid var(--result-accent, var(--color-line-strong));
-    border-radius: var(--radius-sm);
-    background-color: transparent;
+    min-width: 0;
+  }
+
+  .ui-result:not(.ui-result--neutral) {
+    padding-left: 0.625rem;
+    border-left: 2px solid var(--result-accent);
   }
 
   .ui-result--success {
@@ -108,13 +113,12 @@
   .ui-result__head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 0.5rem;
+    gap: 0.25rem;
   }
 
   .ui-result__label {
     font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-normal);
+    line-height: 1rem;
     color: var(--color-ink-subtle);
   }
 
@@ -127,7 +131,7 @@
     border: none;
     border-radius: var(--radius-sm);
     background: none;
-    color: var(--color-ink-faint);
+    color: var(--color-ink-subtle);
     cursor: pointer;
     transition: color var(--transition-fast);
   }
@@ -139,17 +143,20 @@
   .ui-result__value {
     margin: 0;
     font-variant-numeric: tabular-nums;
-    line-height: var(--line-height-tight);
+    line-height: 1.5rem;
     color: var(--color-ink);
   }
 
   .ui-result__number {
-    font-size: var(--font-size-2xl);
+    font-size: var(--font-size-lg);
     font-weight: var(--font-weight-semibold);
   }
 
   .ui-result--hero .ui-result__number {
-    font-size: var(--font-size-2xl);
+    font-size: 1.75rem;
+    font-weight: var(--font-weight-heading);
+    line-height: 2rem;
+    letter-spacing: -0.01em;
   }
 
   .ui-result__unit {
@@ -167,8 +174,9 @@
   }
 
   .ui-result__hint {
-    margin: 0.125rem 0 0;
+    margin: 0;
     font-size: var(--font-size-xs);
+    line-height: 1rem;
     color: var(--color-ink-subtle);
   }
 </style>

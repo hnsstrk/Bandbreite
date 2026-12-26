@@ -1,5 +1,6 @@
 <script lang="ts">
   import { browser } from '$app/environment';
+  import { afterNavigate } from '$app/navigation';
   import { page } from '$app/state';
   import Callout from '$lib/components/ui/Callout.svelte';
   import FormulaBlock from '$lib/components/ui/FormulaBlock.svelte';
@@ -7,45 +8,28 @@
   import RelatedTopics from '$lib/components/ui/RelatedTopics.svelte';
   import BandInfo from '$lib/components/converters/BandInfo.svelte';
   import FrequencyConverter from '$lib/components/converters/FrequencyConverter.svelte';
-  import { SPECTRUM_MIN_HZ, SPECTRUM_MAX_GAMMA_HZ } from '$lib/data/spectrum';
+  import SpectrumPlace from '$lib/components/spectrum/SpectrumPlace.svelte';
+  import { SPECTRUM_DEFAULT_FREQUENCY_HZ, SPECTRUM_MAX_GAMMA_HZ, SPECTRUM_MIN_HZ } from '$lib/data/spectrum';
+
+  const inRange = (hz: number): boolean => hz >= SPECTRUM_MIN_HZ && hz <= SPECTRUM_MAX_GAMMA_HZ;
 
   /**
-   * Startfrequenz aus `?f=<Hertz>` — darauf zeigt „Wellenlänge berechnen" in
-   * der Befehlspalette. Der Konverter selbst ist eine geschützte
-   * Kernkomponente; gesetzt wird deshalb nur sein Startwert hier im Wrapper.
-   * Beim Prerendern sind Suchparameter gesperrt, daher der `browser`-Zweig.
+   * Startfrequenz aus `?f=<Hertz>` — darauf zeigt „Wellenlänge berechnen“ in der
+   * Befehlspalette. Beim Prerendern sind Suchparameter gesperrt, daher der `browser`-Zweig.
    */
-  const DEFAULT_FREQUENCY_HZ = 100e6;
-
-  function frequencyFromSearch(search: string): number {
-    const raw = new URLSearchParams(search).get('f');
-    if (!raw) return DEFAULT_FREQUENCY_HZ;
-    const value = Number(raw);
-    if (!Number.isFinite(value) || value < SPECTRUM_MIN_HZ || value > SPECTRUM_MAX_GAMMA_HZ) {
-      return DEFAULT_FREQUENCY_HZ;
-    }
-    return value;
+  function frequencyFromUrl(): number | null {
+    if (!browser) return null;
+    const value = Number(page.url.searchParams.get('f') || NaN);
+    return Number.isFinite(value) && inRange(value) ? value : null;
   }
 
-  function startFrequency(): number {
-    return browser ? frequencyFromSearch(page.url.search) : DEFAULT_FREQUENCY_HZ;
-  }
+  /** Gemeinsamer Wert von Konverter, Streifen und Bandzuordnung */
+  let frequencyHz = $state<number | null>(frequencyFromUrl() ?? SPECTRUM_DEFAULT_FREQUENCY_HZ);
 
-  // Der Schlüssel baut den Konverter neu auf, wenn dieselbe Route mit einer
-  // anderen Frequenz angesteuert wird; er ändert sich sonst nie.
-  let startFrequencyHz = $derived(startFrequency());
-
-  /**
-   * Gemeinsamer Wert von Konverter und Bandzuordnung: `BandInfo` zeigt die
-   * ITU-, IEEE- und NATO-Bänder zu genau der Frequenz, die im Konverter steht.
-   * Der Anfangswert entsteht schon beim Aufbau der Seite, damit der Konverter
-   * bei der Hydratation direkt mit der Frequenz aus der URL startet.
-   */
-  let frequencyHz = $state<number | null>(startFrequency());
-
-  // Vor dem Neuaufbau des Konverters (neue `?f=`) den Startwert übernehmen.
-  $effect.pre(() => {
-    frequencyHz = startFrequencyHz;
+  // Ein Link auf dieselbe Seite mit anderer Frequenz baut sie nicht neu auf.
+  afterNavigate(({ type }) => {
+    const hz = frequencyFromUrl();
+    if (type !== 'enter' && hz !== null) frequencyHz = hz;
   });
 </script>
 
@@ -59,9 +43,7 @@
 
   <div class="converter-grid">
     <div class="converter-grid__cell">
-      {#key startFrequencyHz}
-        <FrequencyConverter bind:frequencyHz />
-      {/key}
+      <FrequencyConverter bind:frequencyHz />
     </div>
 
     <section class="converter-grid__cell" aria-labelledby="bandzuordnung">
@@ -69,6 +51,8 @@
       <BandInfo {frequencyHz} />
     </section>
   </div>
+
+  {#if frequencyHz !== null && inRange(frequencyHz)}<SpectrumPlace {frequencyHz} />{/if}
 
   <FormulaBlock
     formula="λ = c / f"
@@ -88,7 +72,8 @@
   </Callout>
 
   <Callout tone="info" title="Im Medium wird es kürzer">
-    Die Formel gilt für das Vakuum; in einem Medium verkürzt sich die Wellenlänge um 1/√εᵣ. Hintergrund im Kapitel
+    Die Formel gilt für das Vakuum; in einem Medium verkürzt sich die Wellenlänge auf das 1/√εᵣ-Fache. Hintergrund im
+    Kapitel
     <a href="/wissen/grundlagen/em-wellen/">Elektromagnetische Wellen</a>.
   </Callout>
 
@@ -106,13 +91,13 @@
   .converter-grid {
     display: grid;
     grid-template-columns: 1fr;
-    gap: 1rem;
+    gap: 1rem 2rem;
     align-items: start;
   }
 
   @media (min-width: 64rem) {
     .converter-grid {
-      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
 

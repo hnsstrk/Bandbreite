@@ -1,5 +1,5 @@
 /**
- * Inhalt des Kapitels „Elektromagnetische Wellen"
+ * Inhalt des Kapitels „Elektromagnetische Wellen“
  * (/wissen/grundlagen/em-wellen/).
  *
  * Die Zahlenwerte werden in `em-wellen.data.ts` aus den Utilities berechnet.
@@ -58,7 +58,7 @@ export const emWellenArticle: KnowledgeArticle = {
           type: 'callout',
           tone: 'info',
           title: 'Warum sich das nicht abschalten lässt',
-          html: 'Die vier Maxwell-Gleichungen verlangen es: Ein zeitlich veränderliches E-Feld ist von einem H-Feld umgeben und umgekehrt. Eine Welle ohne magnetischen Anteil kann es deshalb ebenso wenig geben wie eine Antenne, die nur „ein bisschen" strahlt.',
+          html: 'Die vier Maxwell-Gleichungen verlangen es: Ein zeitlich veränderliches E-Feld ist von einem H-Feld umgeben und umgekehrt. Eine Welle ohne magnetischen Anteil kann es deshalb ebenso wenig geben wie eine Antenne, die nur „ein bisschen“ strahlt.',
           source: 'Meinke/Gundlach, Taschenbuch der Hochfrequenztechnik'
         }
       ]
@@ -79,7 +79,7 @@ export const emWellenArticle: KnowledgeArticle = {
             { symbol: 'λ', meaning: 'Wellenlänge', unit: 'm' },
             {
               symbol: 'c',
-              meaning: 'Lichtgeschwindigkeit im Vakuum (exakt 299 792 458 m/s)',
+              meaning: 'Lichtgeschwindigkeit im Vakuum (exakt 299.792.458 m/s)',
               unit: 'm/s'
             },
             { symbol: 'f', meaning: 'Frequenz', unit: 'Hz' }
@@ -137,15 +137,15 @@ export const emWellenArticle: KnowledgeArticle = {
             {
               term: 'Fernfeld (Fraunhofer-Zone)',
               description:
-                'ab 2·D²/λ, wobei D die größte Abmessung der Antenne ist. Erst hier fällt die Leistungsdichte sauber mit 1/d² und das Richtdiagramm ist unabhängig vom Abstand.'
+                'ab dem größten der drei Werte 2·D²/λ, 2·λ und 2·D, wobei D die größte Abmessung der Antenne ist. Erst hier fällt die Leistungsdichte sauber mit 1/d² und das Richtdiagramm ist unabhängig vom Abstand.'
             }
           ]
         },
         {
           type: 'formula',
-          formula: 'd_ff = 2 · D² / λ',
-          alt: 'd Fernfeld gleich zwei mal D Quadrat geteilt durch Lambda',
-          label: 'Fernfeldgrenze einer Apertur',
+          formula: 'd_ff = max(2 · D² / λ;  2 · λ;  2 · D)',
+          alt: 'd Fernfeld gleich der größte Wert aus zwei mal D Quadrat geteilt durch Lambda, zwei mal Lambda und zwei mal D',
+          label: 'Beginn des Fernfelds',
           number: '(3)',
           variables: [
             { symbol: 'd_ff', meaning: 'Beginn des Fernfelds', unit: 'm' },
@@ -154,8 +154,16 @@ export const emWellenArticle: KnowledgeArticle = {
           ]
         },
         {
+          type: 'list',
+          items: [
+            '<strong>2·D²/λ:</strong> Die Wege von den einzelnen Teilen der Antenne unterscheiden sich um höchstens λ/16. Das entscheidet bei Antennen, die größer als eine Wellenlänge sind.',
+            '<strong>2·λ:</strong> Die reaktiven Feldanteile sind abgeklungen. Das entscheidet bei Antennen, die kleiner als eine Wellenlänge sind.',
+            '<strong>2·D:</strong> Alle Teile der Antenne sind etwa gleich weit entfernt. Mit diesen Faktoren ist die Bedingung immer schon erfüllt.'
+          ]
+        },
+        {
           type: 'paragraph',
-          html: 'Wo die Grenzen im Einzelfall liegen, hängt allein von Frequenz und Antennengröße ab. Das folgende Diagramm trägt die drei Zonen auf einer logarithmischen Abstandsachse auf — der Marker sagt, in welcher Zone ein Beobachtungspunkt liegt.'
+          html: 'Die Faktoren 2 vor λ und D sind Richtwerte, keine scharfen Grenzen. Wo die Grenzen im Einzelfall liegen, hängt allein von Frequenz und Antennengröße ab. Das folgende Diagramm trägt die drei Zonen auf einer logarithmischen Abstandsachse auf — der Marker sagt, in welcher Zone ein Beobachtungspunkt liegt.'
         },
         { type: 'widget', id: 'near-far-field' },
         {
@@ -171,7 +179,8 @@ export const emWellenArticle: KnowledgeArticle = {
   sources: [
     'Meinke, H.; Gundlach, F. W.: <em>Taschenbuch der Hochfrequenztechnik</em> — ebene Welle, Feldwellenwiderstand, Nah- und Fernfeld.',
     'Pozar, D. M.: <em>Microwave Engineering</em> — Wellengleichung, Polarisation, Polarisationsverlustfaktor.',
-    'IEEE Std 145 / IEEE Std 100 — Definitionen zu Polarisation, RHCP/LHCP und Kreuzpolarisation.',
+    'IEEE Std 145 / IEEE Std 100 — Definitionen zu Polarisation, RHCP und LHCP.',
+    'Nikolova, N. K.: <em>Antenna Engineering</em>, McMaster University, Lecture 3 — Feldzonen und Bedingungen für das Fernfeld (Gl. 3.34, 3.53 bis 3.55).',
     'CODATA 2018 (NIST) — c, h, ε₀, µ₀ und Z₀ = 376,730 313 668 Ω.',
     'ICNIRP-Leitlinien — Abgrenzung der nichtionisierenden Strahlung bei 100 nm.'
   ]

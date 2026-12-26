@@ -7,12 +7,12 @@
 
 <div class="page-content">
   <PageHero
-    title="Geschichte der Funktechnik"
+    title="Fernmeldegeschichte"
     icon="clock"
-    lead="Von Maxwells Gleichungen über Hertz' Funkenstrecke bis zu 5G und Satelliteninternet — die Meilensteine, geordnet nach Jahr und Kategorie."
+    lead="Von Maxwells Gleichungen über die Funkenstrecke von Heinrich Hertz bis zu 5G und Satelliteninternet — die Meilensteine, geordnet nach Jahr und Kategorie."
     meta={[
       { label: 'Ereignisse', value: String(HISTORICAL_EVENTS.length) },
-      { label: 'Zeitraum', value: '1860 bis heute' }
+      { label: 'Zeitraum', value: '1837 bis heute' }
     ]}
   />
 

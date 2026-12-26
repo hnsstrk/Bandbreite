@@ -5,11 +5,13 @@ import { describe, it, expect } from 'vitest';
 import {
   computeRadarPulse,
   pulsePositionAt,
-  timelineFraction,
+  shownPeriods,
   RADAR_PULSE_LIMITS
 } from '$lib/components/widgets/RadarPulseModel';
 import {
   computeDoppler,
+  echoPhaseTurns,
+  oneWayVisualFactor,
   visualWavelengthFactor,
   msToKmh,
   DOPPLER_CARRIERS,
@@ -17,7 +19,7 @@ import {
 } from '$lib/components/widgets/DopplerModel';
 import {
   RCS_OBJECTS,
-  rcsScaleFraction,
+  formatSquareMeters,
   relativeRadarRange,
   rcsToDbsm,
   findRcsObject,
@@ -52,6 +54,21 @@ describe('computeRadarPulse (W1)', () => {
     expect(computeRadarPulse(100_000, 1e-6, 1000, C).ambiguous).toBe(false);
   });
 
+  it('ordnet ein mehrdeutiges Echo der scheinbaren Entfernung zu', () => {
+    // 200 km bei PRF 1 kHz: R_u = 149,896 km, abgelesen werden 50,104 km.
+    const once = computeRadarPulse(200_000, 1e-6, 1000, C);
+    expect(once.skippedPeriods).toBe(1);
+    expect(once.apparentRangeM).toBeCloseTo(200_000 - C / 2000, 6);
+    // 300 km bei 5 kHz: 2001,4 µs Laufzeit, also zehn ganze Perioden zu 200 µs.
+    const often = computeRadarPulse(300_000, 1e-6, 5000, C);
+    expect(often.skippedPeriods).toBe(10);
+    expect(often.apparentDelayS * 1e6).toBeCloseTo(1.38, 2);
+    // Abgelesene Zeit und abgelesene Entfernung gehören zusammen.
+    expect((often.apparentDelayS * C) / 2).toBeCloseTo(often.apparentRangeM, 6);
+    // Eindeutiger Fall: scheinbare und wahre Entfernung sind gleich.
+    expect(computeRadarPulse(30_000, 1e-6, 1000, C).apparentRangeM).toBe(30_000);
+  });
+
   it('markiert den Blindbereich, wenn R < c·τ/2', () => {
     expect(computeRadarPulse(100, 10e-6, 1000, C).blind).toBe(true);
     expect(computeRadarPulse(RADAR_PULSE_LIMITS.rangeM.default, 1e-6, 1000, C).blind).toBe(false);
@@ -82,10 +99,10 @@ describe('pulsePositionAt', () => {
     expect(pulsePositionAt(3 * oneWay, rangeM, C).phase).toBe('pause');
   });
 
-  it('timelineFraction deckt zwei PRI ab und ist begrenzt', () => {
-    expect(timelineFraction(1e-3, 1e-3)).toBeCloseTo(0.5, 6);
-    expect(timelineFraction(5e-3, 1e-3)).toBe(1);
-    expect(timelineFraction(1, 0)).toBe(0);
+  it('shownPeriods zeigt das Echo des ersten Impulses auch nach übersprungenen Perioden', () => {
+    expect(shownPeriods(0)).toBeGreaterThanOrEqual(2);
+    // Laufzeit 5,5 PRI: Das Echo liegt in der sechsten Periode und muss auf der Achse sein.
+    expect(shownPeriods(5)).toBeGreaterThan(5.5);
   });
 });
 
@@ -120,6 +137,17 @@ describe('computeDoppler (W2)', () => {
     expect(visualWavelengthFactor(1000, 300, 0.5)).toBeCloseTo(0.5, 6);
   });
 
+  it('der Hinweg bringt die Hälfte der gezeichneten Stauchung', () => {
+    expect(oneWayVisualFactor(1)).toBe(1);
+    expect(oneWayVisualFactor(0.6)).toBeCloseTo(0.8, 12);
+  });
+
+  it('je λ/2 Annäherung dreht sich die Echophase einmal, f_d-mal je Sekunde', () => {
+    expect(echoPhaseTurns(0.015, 0.03)).toBeCloseTo(1, 12);
+    const { wavelengthM, dopplerHz } = computeDoppler(30, 10e9, C);
+    expect(echoPhaseTurns(30, wavelengthM)).toBeCloseTo(dopplerHz, 6);
+  });
+
   it('Standardträger existiert in der Auswahl', () => {
     expect(DOPPLER_CARRIERS.some((carrier) => carrier.id === DEFAULT_DOPPLER_CARRIER_ID)).toBe(
       true
@@ -139,11 +167,20 @@ describe('RCS-Vergleich (W12)', () => {
     }
   });
 
-  it('rcsScaleFraction liegt zwischen 0 und 1 und ist logarithmisch', () => {
-    expect(rcsScaleFraction(RCS_SCALE_MIN_M2)).toBe(0);
-    expect(rcsScaleFraction(RCS_SCALE_MAX_M2)).toBe(1);
-    const geometricMiddle = Math.sqrt(RCS_SCALE_MIN_M2 * RCS_SCALE_MAX_M2);
-    expect(rcsScaleFraction(geometricMiddle)).toBeCloseTo(0.5, 6);
+  it('die Skala umfasst jedes Ziel samt seiner Spanne', () => {
+    for (const { id, rcsM2, rcsRangeM2 } of RCS_OBJECTS) {
+      for (const value of [rcsM2, ...(rcsRangeM2 ?? [])]) {
+        expect(value, id).toBeGreaterThanOrEqual(RCS_SCALE_MIN_M2);
+        expect(value, id).toBeLessThanOrEqual(RCS_SCALE_MAX_M2);
+      }
+    }
+  });
+
+  it('formatSquareMeters bleibt bei m²: 0,01 m², 10.000 m², 10⁻⁵ m²', () => {
+    expect(formatSquareMeters(0.01)).toBe('0,01 m²');
+    expect(formatSquareMeters(1e4)).toBe('10.000 m²');
+    expect(formatSquareMeters(1e-5)).toBe('10⁻⁵ m²');
+    expect(formatSquareMeters(0)).toBe('—');
   });
 
   it('relativeRadarRange: 16-facher RCS → doppelte Reichweite', () => {

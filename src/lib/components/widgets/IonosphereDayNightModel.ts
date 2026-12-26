@@ -4,13 +4,14 @@
  * Die vier Schichten entstehen durch Ionisation der Hochatmosphäre und
  * verschwinden nach Sonnenuntergang unterschiedlich schnell wieder: Die
  * D-Schicht ist nachts weg, E schwächt sich stark ab, F1 verschmilzt mit F2,
- * und nur F2 bleibt — mit etwa halber Elektronendichte.
+ * und nur F2 bleibt — mit einem Viertel bis einem Drittel der Elektronendichte.
  *
- * Modell: Die Beleuchtung folgt einem einfachen Sonnenstand
- * (Sonnenaufgang 6 Uhr, Höchststand 12 Uhr, Untergang 18 Uhr), die
- * Elektronendichte jeder Schicht wird zwischen Nacht- und Tageswert
- * interpoliert. Das Höhenprofil ist eine Summe glockenförmiger Schichten um
- * die typische Höhe — **schematisch**, kein Chapman-Profil.
+ * Modell: Die F2-Schicht folgt den Karten der ITU
+ * (`$lib/utils/criticalFrequencyF2.ts`) für F10,7 = 100. Für D, E und F1 folgt
+ * die Beleuchtung einem einfachen Sonnenstand (Sonnenaufgang 6 Uhr, Höchststand
+ * 12 Uhr, Untergang 18 Uhr), die Elektronendichte wird zwischen Nacht- und
+ * Tageswert interpoliert. Das Höhenprofil läuft durch die Dichtemaxima der Schichten und
+ * verbindet sie auf der logarithmischen Skala — **schematisch**.
  *
  * Kritische Frequenz und MUF kommen aus `$lib/data/propagation.ts`
  * (`calculateCriticalFrequency`, `estimateMUF`), die Schichthöhen aus
@@ -20,14 +21,22 @@
  * Sonnenaktivität):
  * - Davies, K.: *Ionospheric Radio*, Kap. 3 — Tages- und Nachtwerte von
  *   N_max je Schicht
- * - ITU-R P.1239 — foE, foF1, foF2 im Tagesgang
- * Annahme: Der Tagesgang wird sinusförmig genähert; reale Profile hängen von
- * Jahreszeit, Breite und Sonnenaktivität ab.
+ * - ITU-R P.1239 — foF2 im Tagesgang
+ * - Air Force Geophysics Laboratory: *Handbook of Geophysics and the Space
+ *   Environment* (1985), Kap. 9, Bild 9-1 und Tabelle 9-1 — D-Schicht am Tag
+ *   10⁹ bis 10¹⁰ e⁻/m³ bei 70 bis 80 km, nachts keine F1-Schicht
+ * Annahme: Der Tagesgang von D, E und F1 wird sinusförmig genähert; reale
+ * Profile hängen von Jahreszeit, Breite und Sonnenaktivität ab.
  */
 
 import { IONOSPHERIC_LAYERS } from '$lib/data/constants';
-import { calculateCriticalFrequency, estimateMUF } from '$lib/data/propagation';
-import { clamp, safeDivide } from '$lib/utils/handlers';
+import {
+  calculateCriticalFrequency,
+  calculatePlasmaFrequency,
+  estimateMUF
+} from '$lib/data/propagation';
+import { f2CriticalFrequencyMHz, REFERENCE_SOLAR_FLUX } from '$lib/utils/criticalFrequencyF2';
+import { clamp, safeDivide, safeLog } from '$lib/utils/handlers';
 
 /** Grenzen und Vorgabewerte des Widgets. */
 export const DAY_NIGHT_LIMITS = {
@@ -38,13 +47,13 @@ export const DAY_NIGHT_LIMITS = {
 /** Sonnenaufgang und -untergang des vereinfachten Tagesgangs (Ortszeit). */
 export const SUNRISE_HOUR = 6;
 export const SUNSET_HOUR = 18;
+const NOON_HOUR = 12;
 
-/** Maximale Elektronendichte je Schicht in e⁻/m³ (Richtwerte, siehe Modulkopf). */
+/** Maximale Elektronendichte der Schichten D, E und F1 in e⁻/m³ (Richtwerte, siehe Modulkopf). */
 export const LAYER_DENSITY: Record<string, { day: number; night: number }> = {
   'd-layer': { day: 1e9, night: 1e7 },
   'e-layer': { day: 1.1e11, night: 5e9 },
-  'f1-layer': { day: 2.5e11, night: 1e9 },
-  'f2-layer': { day: 1e12, night: 2.5e11 }
+  'f1-layer': { day: 2.5e11, night: 1e9 }
 };
 
 /**
@@ -62,8 +71,17 @@ export function isDaylight(hourOfDay: number): boolean {
   return illumination(hourOfDay) > 0;
 }
 
+const F2_ID = 'f2-layer';
+
+/** Dichte der F2-Schicht: foF2 = 9·√N_max nach N_max aufgelöst. */
+function f2Density(hourOfDay: number): number {
+  const criticalHz = f2CriticalFrequencyMHz(REFERENCE_SOLAR_FLUX, hourOfDay) * 1e6;
+  return (criticalHz / calculatePlasmaFrequency(1)) ** 2;
+}
+
 /** Elektronendichte einer Schicht zur gegebenen Stunde in e⁻/m³. */
 export function layerDensity(layerId: string, hourOfDay: number): number {
+  if (layerId === F2_ID) return f2Density(hourOfDay);
   const range = LAYER_DENSITY[layerId];
   if (!range) return 0;
   const t = clamp(illumination(hourOfDay), 0, 1);
@@ -84,7 +102,7 @@ export interface LayerState {
   peakKm: number;
   densityPerM3: number;
   criticalFrequencyMHz: number;
-  /** Dichte bezogen auf den Tageshöchstwert der Schicht, 0 … 1 */
+  /** Dichte bezogen auf den Mittagswert der Schicht, 0 … 1 */
   relative: number;
 }
 
@@ -92,7 +110,7 @@ export interface LayerState {
 export function layerStates(hourOfDay: number): LayerState[] {
   return IONOSPHERIC_LAYERS.map((layer) => {
     const densityPerM3 = layerDensity(layer.id, hourOfDay);
-    const peak = LAYER_DENSITY[layer.id]?.day ?? densityPerM3;
+    const peak = layerDensity(layer.id, NOON_HOUR);
     return {
       id: layer.id,
       nameDE: layer.nameDE,
@@ -107,8 +125,54 @@ export function layerStates(hourOfDay: number): LayerState[] {
 }
 
 /**
- * Schematisches Höhenprofil der Elektronendichte: Summe glockenförmiger
- * Beiträge um die typische Höhe jeder Schicht.
+ * Zehnerlogarithmischer Abfall unter dem Maximum der D-Schicht in km je Dekade
+ * und Skalenhöhe über dem F2-Maximum in km.
+ * Annahme: Form nach Bild 9-1 des Handbuchs, Zahlen gerundet.
+ */
+const LOWER_DECADE_KM = 6;
+const TOPSIDE_SCALE_KM = 60;
+
+/** Weicher Übergang 0 … 1 mit waagerechter Tangente an beiden Enden. */
+function smoothStep(t: number): number {
+  return t * t * (3 - 2 * t);
+}
+
+/** Stützpunkte des Höhenprofils: Schichtmaxima als (Höhe, lg Dichte). */
+function profileAnchors(hourOfDay: number): { km: number; log: number }[] {
+  const anchors = layerStates(hourOfDay).map((layer) => ({
+    km: layer.peakKm,
+    log: safeLog(layer.densityPerM3, 10, 0)
+  }));
+  const [, e, f1, f2] = anchors;
+  // Nachts gibt es keine F1-Schicht: Ihr Stützpunkt rückt auf die Verbindung E–F2
+  const merged = e.log + (f2.log - e.log) * safeDivide(f1.km - e.km, f2.km - e.km, 0);
+  f1.log = merged + (f1.log - merged) * illumination(hourOfDay);
+  return anchors;
+}
+
+/** Elektronendichte in einer Höhe, interpoliert zwischen den Schichtmaxima. */
+function densityAt(altitudeKm: number, anchors: { km: number; log: number }[]): number {
+  const first = anchors[0];
+  const last = anchors[anchors.length - 1];
+  if (altitudeKm <= first.km) {
+    return Math.pow(10, first.log - (first.km - altitudeKm) / LOWER_DECADE_KM);
+  }
+  if (altitudeKm >= last.km) {
+    // Chapman-Form über dem Maximum: fällt flacher ab als darunter
+    const z = (altitudeKm - last.km) / TOPSIDE_SCALE_KM;
+    return Math.pow(10, last.log) * Math.exp(0.5 * (1 - z - Math.exp(-z)));
+  }
+  const upper = anchors.findIndex((anchor) => anchor.km >= altitudeKm);
+  const from = anchors[upper - 1];
+  const to = anchors[upper];
+  const t = smoothStep(safeDivide(altitudeKm - from.km, to.km - from.km, 0));
+  return Math.pow(10, from.log + (to.log - from.log) * t);
+}
+
+/**
+ * Schematisches Höhenprofil der Elektronendichte. Es trifft in der Höhe jedes
+ * Schichtmaximums genau dessen Dichte. Das Tal zwischen E- und F-Schicht in der
+ * Nacht ist nicht enthalten.
  *
  * @param maxAltitudeKm oberer Rand des Profils
  * @param samples Zahl der Stützstellen
@@ -118,16 +182,11 @@ export function densityProfile(
   maxAltitudeKm: number = 450,
   samples: number = 120
 ): { altitudeKm: number; densityPerM3: number }[] {
-  const states = layerStates(hourOfDay);
+  const anchors = profileAnchors(hourOfDay);
   const count = Math.max(2, Math.round(samples));
   return Array.from({ length: count }, (_, index) => {
     const altitudeKm = (index / (count - 1)) * maxAltitudeKm;
-    const densityPerM3 = states.reduce((sum, layer) => {
-      const width = Math.max(10, (layer.altitudeMaxKm - layer.altitudeMinKm) / 2);
-      const z = (altitudeKm - layer.peakKm) / width;
-      return sum + layer.densityPerM3 * Math.exp(-z * z);
-    }, 0);
-    return { altitudeKm, densityPerM3 };
+    return { altitudeKm, densityPerM3: densityAt(altitudeKm, anchors) };
   });
 }
 

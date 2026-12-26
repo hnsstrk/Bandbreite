@@ -29,7 +29,7 @@
  */
 
 import { SPEED_OF_LIGHT } from '$lib/data/constants';
-import { maxDopplerShift, orbitalPeriod, propagationDelay } from '$lib/utils/orbitMath';
+import { horizonDopplerShift, orbitalPeriod, propagationDelay } from '$lib/utils/orbitMath';
 import { safeDivide } from '$lib/utils/handlers';
 
 // ============================================================================
@@ -158,11 +158,11 @@ export function segmentUplinkDelayS(segment: SarSegment): number {
 }
 
 /**
- * Obere Schranke der Dopplerverschiebung auf 406 MHz: f · v / c mit der
- * Bahngeschwindigkeit des Segments. Nur LEOSAR nutzt sie zur Ortung.
+ * Größte Dopplerverschiebung auf 406 MHz, beim Auf- oder Untergang des
+ * Satelliten. Geostationär ist sie 0. Nur LEOSAR nutzt sie zur Ortung.
  */
 export function segmentDopplerHz(segment: SarSegment, frequencyHz: number = BEACON_MIN_HZ): number {
-  return maxDopplerShift(frequencyHz, SAR_SEGMENTS[segment].altitudeM);
+  return horizonDopplerShift(frequencyHz, SAR_SEGMENTS[segment].altitudeM);
 }
 
 /** Weglänge Bake → Satellit im Zenit in m (Kontrollgröße zur Laufzeit). */

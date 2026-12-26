@@ -11,8 +11,6 @@ import {
   FSPL_CHART_FREQUENCIES,
   DISTANCE_PRESETS_METERS,
   LINK_BUDGET_PRESETS,
-  POWER_CHART_CATEGORY_COLORS,
-  POWER_CHART_CATEGORY_LABELS,
   frequencyPresets,
   distancePresets,
   linkBudgetPresets
@@ -47,7 +45,7 @@ describe('FREQUENCY_CONVERTER_PRESETS', () => {
   it('should contain a 2.4 GHz WiFi preset', () => {
     const wifi = FREQUENCY_CONVERTER_PRESETS.find((p) => p.hz === 2.4e9);
     expect(wifi).toBeDefined();
-    expect(wifi!.label).toBe('2.4 GHz');
+    expect(wifi!.label).toBe('2,4 GHz');
   });
 });
 
@@ -271,45 +269,6 @@ describe('LINK_BUDGET_PRESETS', () => {
     const names = LINK_BUDGET_PRESETS.map((p) => p.name);
     const uniqueNames = new Set(names);
     expect(uniqueNames.size).toBe(names.length);
-  });
-});
-
-// ============================================================================
-// POWER_CHART_CATEGORY_COLORS
-// ============================================================================
-
-describe('POWER_CHART_CATEGORY_COLORS', () => {
-  it('should have valid hex color values', () => {
-    for (const [, color] of Object.entries(POWER_CHART_CATEGORY_COLORS)) {
-      expect(color).toMatch(/^#[0-9a-fA-F]{6}$/);
-    }
-  });
-
-  it('should have entries for known categories', () => {
-    expect(POWER_CHART_CATEGORY_COLORS.communication).toBeDefined();
-    expect(POWER_CHART_CATEGORY_COLORS.radar).toBeDefined();
-    expect(POWER_CHART_CATEGORY_COLORS.satellite).toBeDefined();
-    expect(POWER_CHART_CATEGORY_COLORS.iot).toBeDefined();
-    expect(POWER_CHART_CATEGORY_COLORS.industrial).toBeDefined();
-  });
-});
-
-// ============================================================================
-// POWER_CHART_CATEGORY_LABELS
-// ============================================================================
-
-describe('POWER_CHART_CATEGORY_LABELS', () => {
-  it('should have non-empty string labels', () => {
-    for (const [, label] of Object.entries(POWER_CHART_CATEGORY_LABELS)) {
-      expect(label).toBeTruthy();
-      expect(label.length).toBeGreaterThan(0);
-    }
-  });
-
-  it('should have matching keys with POWER_CHART_CATEGORY_COLORS', () => {
-    const colorKeys = Object.keys(POWER_CHART_CATEGORY_COLORS).sort();
-    const labelKeys = Object.keys(POWER_CHART_CATEGORY_LABELS).sort();
-    expect(labelKeys).toEqual(colorKeys);
   });
 });
 

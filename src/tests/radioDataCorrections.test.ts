@@ -16,9 +16,18 @@ import {
   formatFrequencyRange
 } from '$lib/data/bands';
 import { FREQUENCY_LIMITS } from '$lib/data/frequencyBands';
-import { ALL_APPLICATIONS, getApplicationsForFrequency } from '$lib/data/applications';
+import {
+  ALL_APPLICATIONS,
+  applicationPowerWatt,
+  getApplicationsForFrequency,
+  type ApplicationPowerValue
+} from '$lib/data/applications';
 import { HISTORICAL_EVENTS, CATEGORY_CONFIG, getEventsByCategory } from '$lib/data/history';
-import { ALL_TRANSMITTERS, getTransmittersBySubtype } from '$lib/data/transmitters';
+import {
+  ALL_TRANSMITTERS,
+  TIME_SIGNAL_TRANSMITTERS,
+  getTransmittersBySubtype
+} from '$lib/data/transmitters';
 
 function band(id: string) {
   const found = CIVILIAN_BANDS.find((b) => b.id === id);
@@ -401,12 +410,46 @@ describe('transmitters — Korrekturen und Ergänzungen', () => {
   it('gibt bei jeder Leistungsangabe die Leistungsart an', () => {
     for (const t of ALL_TRANSMITTERS) {
       if (t.powerWatts !== undefined) {
-        expect(['tx', 'erp', 'eirp'], `powerType fehlt bei ${t.id}`).toContain(t.powerType);
+        expect(['tx', 'erp', 'eirp', 'radiated'], `powerType fehlt bei ${t.id}`).toContain(
+          t.powerType
+        );
       }
     }
   });
 
   // Befund 47: Europe 1 wurde am 31.12.2019 abgeschaltet
+  // US Navy, Technical Report 1761 (1998), Tabelle ES-1
+  it('führt NAA Cutler mit der gemessenen Strahlungsleistung', () => {
+    const naa = transmitter('naa-cutler');
+    expect(naa.powerWatts).toBe(679e3);
+    expect(naa.powerType).toBe('radiated');
+  });
+
+  // Werte aus der jeweils im Feld `quelle` genannten Primärquelle
+  it.each([
+    ['msf', 15e3, 'radiated'],
+    ['rwm', 10e3, 'tx'],
+    ['rbu', 50e3, 'tx'],
+    ['haarp', 3.6e6, 'tx'],
+    ['gps-l1ca', 27, 'tx'],
+    ['galileo-e1', 560, 'eirp'],
+    ['galileo-e5a', 470, 'eirp'],
+    ['glonass-l1-k0', 400, 'eirp'],
+    ['dwd-radar-c', 500e3, 'tx']
+  ])('führt %s mit belegter Leistung und Leistungsart', (id, watts, type) => {
+    const t = transmitter(id);
+    expect(t.powerWatts).toBe(watts);
+    expect(t.powerType).toBe(type);
+    expect(t.quelle).toBeTruthy();
+    expect(t.notes ?? '').not.toContain('Annahme');
+  });
+
+  it('gibt bei jedem Zeitzeichensender Quelle oder Prüfgrund an, nie beides', () => {
+    for (const t of TIME_SIGNAL_TRANSMITTERS) {
+      expect(Boolean(t.quelle) !== Boolean(t.pruefung), t.id).toBe(true);
+    }
+  });
+
   it('markiert Europe 1 (183 kHz) als abgeschaltet', () => {
     const e1 = transmitter('europe1-183');
     expect(e1.status).toBe('inactive');
@@ -450,5 +493,127 @@ describe('transmitters — Korrekturen und Ergänzungen', () => {
   it('führt DHO38 mit 23,4 kHz und die Wasserstofflinie mit 1420,4 MHz', () => {
     expect(transmitter('dho38').frequencyHz).toBe(23_400);
     expect(transmitter('effelsberg').frequencyHz).toBe(1_420_400_000);
+  });
+});
+
+// ============================================================================
+// applications.json — Abgleich mit Primärquellen (Messort, Bezug, Werte)
+// ============================================================================
+
+describe('applications — Messort und Bezug der Leistung', () => {
+  const values: { id: string; value: ApplicationPowerValue }[] = ALL_APPLICATIONS.flatMap((a) =>
+    [a.power?.typical, a.power?.max]
+      .filter((v) => v !== undefined)
+      .map((value) => ({ id: a.id, value }))
+  );
+
+  it('nennt den Bezug genau dann, wenn die Leistung abgestrahlt ist', () => {
+    expect(values.length).toBeGreaterThan(150);
+    for (const { id, value } of values) {
+      expect(['radiated', 'transmitter', 'input'], id).toContain(value.stage);
+      if (value.stage !== 'radiated') expect(value.reference, id).toBeUndefined();
+      // Clam Lake: gesamte Strahlungsleistung ohne Bezugsantenne
+      else if (id !== 'mil-elf-sub') {
+        expect(['EIRP', 'ERP', 'EMRP'], id).toContain(value.reference);
+      }
+    }
+  });
+
+  it('gibt die Höchstleistung nie kleiner an als die übliche, wenn der Messort gleich ist', () => {
+    for (const { id, power } of ALL_APPLICATIONS) {
+      if (!power?.typical || !power.max || power.typical.stage !== power.max.stage) continue;
+      expect(applicationPowerWatt(power.max), id).toBeGreaterThanOrEqual(
+        applicationPowerWatt(power.typical)
+      );
+    }
+  });
+
+  it('rechnet alle Einheiten der Datenbank in Watt um', () => {
+    expect(applicationPowerWatt({ value: 250, unit: 'mW' })).toBeCloseTo(0.25, 12);
+    expect(applicationPowerWatt({ value: 5, unit: 'MW' })).toBe(5e6);
+    expect(applicationPowerWatt({ value: 43, unit: 'dBm' })).toBeCloseTo(19.95, 2);
+  });
+
+  // ITU-R BS.561-2: EMRP ist die Bezugsgröße auf Lang- und Mittelwelle
+  it('verwendet für Lang- und Mittelwelle EMRP', () => {
+    for (const id of ['lw-broadcast', 'mw-broadcast']) {
+      expect(app(id).power!.typical!.reference).toBe('EMRP');
+      expect(app(id).power!.max!.reference).toBe('EMRP');
+    }
+  });
+
+  // ETSI TS 145 005, 136 101, 138 101-1: Leistungsklassen gelten am Antennenanschluss
+  it('führt Mobilgeräte unter 6 GHz am Sender, Millimeterwellen als EIRP', () => {
+    for (const id of ['gsm-900', 'gsm-1800', 'umts-2100', 'lte-700', 'lte-2600', '5g-n78']) {
+      expect(app(id).power!.typical!.stage, id).toBe('transmitter');
+    }
+    expect(app('5g-n258').power!.typical).toMatchObject({ value: 22.4, reference: 'EIRP' });
+    expect(app('5g-n260').power!.typical).toMatchObject({ value: 20.6, reference: 'EIRP' });
+  });
+
+  // AFuV, Anlage 1
+  it('folgt beim Amateurfunk der AFuV', () => {
+    for (const id of ['ham-40m', 'ham-20m', 'ham-6m']) {
+      expect(app(id).power!.typical, id).toBeUndefined();
+    }
+    for (const id of ['ham-2200m', 'ham-630m']) {
+      expect(app(id).power!.max, id).toMatchObject({ value: 1, unit: 'W', reference: 'ERP' });
+    }
+  });
+
+  it('begrenzt WLAN 6E auf das EU-Band und ELF auf 40 bis 80 Hz', () => {
+    expect([app('wifi-6e').minHz, app('wifi-6e').maxHz]).toEqual([5.945e9, 6.425e9]);
+    expect(app('mil-elf-sub').minHz).toBeLessThan(76);
+    expect(app('mil-elf-sub').maxHz).toBeGreaterThan(76);
+  });
+
+  it('trägt an jedem Eintrag genau eines von `quelle` und `pruefung`', () => {
+    expect(ALL_APPLICATIONS).toHaveLength(110);
+    for (const a of ALL_APPLICATIONS) {
+      const fields = [a.quelle, a.pruefung].filter((text) => text !== undefined);
+      expect(fields, a.id).toHaveLength(1);
+      expect(fields[0]!.trim(), a.id).not.toBe('');
+    }
+  });
+
+  // ITU-R M.2013-0, Tabelle 1: 39 dBW am Boden
+  it('führt TACAN nur einmal, mit dem Höchstwert der Empfehlung', () => {
+    const tacan = ALL_APPLICATIONS.filter((a) => /tacan/i.test(a.id));
+    expect(tacan.map((a) => a.id)).toEqual(['nav-tacan']);
+    expect(applicationPowerWatt(tacan[0].power!.max!)).toBeCloseTo(7900, 0);
+  });
+
+  // ERC/REC 70-03, BNetzA Vfg. 45/2025, ITU-R M.2059-0, 47 CFR 15.247
+  it('hält die berichtigten Höchstwerte fest', () => {
+    expect(app('ism-433').power!.max).toMatchObject({ value: 10, unit: 'mW', reference: 'ERP' });
+    expect(app('ism-40m').power!.max).toMatchObject({ value: 100, unit: 'mW', reference: 'ERP' });
+    expect(app('ism-915').power!.max).toMatchObject({ value: 1, unit: 'W', stage: 'transmitter' });
+    expect(app('freenet').power!.max).toMatchObject({ value: 1, unit: 'W', reference: 'ERP' });
+    expect(app('radar-altimeter').power!.max).toMatchObject({ value: 100, unit: 'W' });
+  });
+
+  // ETSI EN 300 392-2, 47 CFR 80.215 und 87.131: Grenzen gelten am Sender
+  it('führt TETRA, See- und Flugfunk am Sender', () => {
+    for (const id of ['tetra-380', 'tetra-410', 'marine-vhf', 'airband-vhf', 'acars']) {
+      expect(app(id).power!.max!.stage, id).toBe('transmitter');
+    }
+  });
+
+  // Report M.2292-0, M.1462-1, ERC/REC 70-03, BfS
+  it('führt Basisstation, UHF-Radar, RFID und Mikrowellenherd mit belegtem Höchstwert', () => {
+    expect(app('lte-2600-bs').power!.max).toMatchObject({ value: 40, stage: 'transmitter' });
+    expect(app('mil-radar-uhf').power!.max).toMatchObject({ value: 5, unit: 'MW' });
+    expect(app('ism-rfid-uhf').power!.max).toMatchObject({ value: 2, reference: 'ERP' });
+    expect(app('ism-microwave-oven').power!.max).toMatchObject({ value: 1300, stage: 'input' });
+  });
+
+  it('kennzeichnet genau die Nahfeldanwendung 13,56 MHz', () => {
+    expect(ALL_APPLICATIONS.filter((a) => a.nearField).map((a) => a.id)).toEqual(['ism-13m']);
+  });
+
+  it('begründet jeden offenen Wert', () => {
+    const open = ALL_APPLICATIONS.filter((a) => a.pruefung !== undefined);
+    expect(open.length).toBeGreaterThan(0);
+    for (const a of open) expect(a.pruefung!.length, a.id).toBeGreaterThan(20);
   });
 });

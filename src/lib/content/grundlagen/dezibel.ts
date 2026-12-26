@@ -1,5 +1,5 @@
 /**
- * Inhalt des Kapitels „Dezibel und Pegel" (/wissen/grundlagen/dezibel/).
+ * Inhalt des Kapitels „Dezibel und Pegel“ (/wissen/grundlagen/dezibel/).
  *
  * Die Merkregel- und Pegeltabellen entstehen aus `utils/decibel.ts`
  * (`buildDecibelTable`, `accumulateChain`, `levelsFromDbm`) — kein Wert im
@@ -99,7 +99,7 @@ export const dezibelArticle: KnowledgeArticle = {
         },
         {
           type: 'paragraph',
-          html: 'Was das in der Darstellung ausmacht, zeigen die beiden Achsen im folgenden Widget: Derselbe Marker macht zweimal denselben Schritt — auf der linearen Achse einmal unsichtbar klein und einmal über die ganze Breite, auf der Dezibel-Achse zweimal als gerade Strecke.'
+          html: 'Was das ausmacht, zeigen zwei Achsen mit denselben zwei Schritten, mal 100 und mal 1000. Auf der linearen Achse verschwindet der erste Schritt am linken Rand. Auf der Dezibel-Achse stehen beide als gut lesbare Strecken hintereinander: 20 dB und 30 dB. Die Knöpfe stellen die gängigen Merkregeln ein.'
         },
         { type: 'widget', id: 'log-linear' }
       ]
@@ -197,7 +197,7 @@ export const dezibelArticle: KnowledgeArticle = {
           type: 'callout',
           tone: 'tip',
           title: 'Die Einheit verrät den Bezug',
-          html: `Wer „Gewinn 12 dB" schreibt, sagt nicht, worauf. In Antennendatenblättern sind 12 dBd und 12 dBi um ${dipoleOffset} dB verschieden — bei einer Reichweitenrechnung ein spürbarer Unterschied. Umrechnen lässt sich das im <a href="/rechner/dezibel/">Pegelrechner</a> und im <a href="/rechner/antennengewinn/">Antennengewinn-Rechner</a>.`
+          html: `Wer „Gewinn 12 dB“ schreibt, sagt nicht, worauf. In Antennendatenblättern sind 12 dBd und 12 dBi um ${dipoleOffset} dB verschieden — bei einer Reichweitenrechnung ein spürbarer Unterschied. Umrechnen lässt sich das im <a href="/rechner/dezibel/">Pegelrechner</a> und im <a href="/rechner/antennengewinn/">Antennengewinn-Rechner</a>.`
         }
       ]
     },
@@ -252,7 +252,7 @@ export const dezibelArticle: KnowledgeArticle = {
           type: 'list',
           items: [
             '<strong>Falscher Faktor:</strong> 20·log auf eine Leistung angewandt verdoppelt den Pegel. Faustregel: Watt → 10·log, Volt und V/m → 20·log.',
-            '<strong>Bezug vergessen:</strong> „−100 dB Empfindlichkeit" ist keine Angabe; gemeint sind fast immer −100 dBm.',
+            '<strong>Bezug vergessen:</strong> „−100 dB Empfindlichkeit“ ist keine Angabe; gemeint sind fast immer −100 dBm.',
             '<strong>dBi und dBd verwechselt:</strong> kostet oder schenkt pauschal ' +
               dipoleOffset +
               ' dB.',
@@ -279,7 +279,7 @@ export const dezibelArticle: KnowledgeArticle = {
             '<a href="/rechner/dezibel/">Dezibel-Rechner</a>: Faktor ↔ dB, dBm ↔ W ↔ dBµV und Kettenrechnung.',
             '<a href="/spektrum/">Spektrum-Dashboard</a>: Leistungskonverter W ↔ dBm direkt an der Frequenzskala.',
             '<a href="/wissen/grundlagen/leistung-und-pegel/">Leistung, EIRP und Feldstärke</a>: Pegel auf eine reale Sendeanlage angewandt.',
-            '<a href="/wissen/mathematik/">HF-Mathematik</a>: Herleitungen und die übrigen Formeln der Funkplanung.'
+            '<a href="/wissen/mathematik/">Formelsammlung</a>: Herleitungen und die übrigen Formeln der Funkplanung.'
           ]
         }
       ]

@@ -4,6 +4,7 @@
  */
 
 import { formatLocaleNumber } from '$lib/utils/formatting';
+import { EM_BOUNDARY_HZ, VISIBLE_LIGHT } from './spectrum';
 
 /**
  * Propagation mode for radio waves
@@ -483,7 +484,7 @@ export const IEEE_BANDS: FrequencyBand[] = [
 ];
 
 /**
- * Ansicht „IEEE" im Spektrum: Frequenzbereich der IEEE-Radarbänder nach
+ * Ansicht „IEEE“ im Spektrum: Frequenzbereich der IEEE-Radarbänder nach
  * IEEE Std 521 (HF 3 MHz bis W-Band 110 GHz), aus den Banddaten abgeleitet.
  */
 export const IEEE_VIEW_MIN_HZ = Math.min(...IEEE_BANDS.map((band) => band.minHz));
@@ -1187,7 +1188,7 @@ export const ITU_BANDS: ITUBand[] = [
       'DAB+',
       'Flugfunk',
       'BOS-Funk',
-      'Amateurfunk (2m/70cm)',
+      'Amateurfunk (6 m, 4 m, 2 m)',
       'Marine VHF'
     ],
     notes: 'Primär Sichtlinienausbreitung. Troposphärische Überreichweiten möglich.'
@@ -1205,7 +1206,7 @@ export const ITU_BANDS: ITUBand[] = [
       'DVB-T/T2',
       'Mobilfunk (GSM, UMTS, LTE)',
       'GPS',
-      'WLAN 2.4 GHz',
+      'WLAN 2,4 GHz',
       'Bluetooth',
       'LoRa',
       'PMR446'
@@ -1295,7 +1296,7 @@ export const EM_BANDS: FrequencyBand[] = [
     name: 'Infrared',
     nameDE: 'Infrarot',
     minHz: 300e9,
-    maxHz: 400e12,
+    maxHz: VISIBLE_LIGHT.minHz,
     color: '#ef4444',
     category: 'em'
   },
@@ -1303,8 +1304,8 @@ export const EM_BANDS: FrequencyBand[] = [
     id: 'em-visible',
     name: 'Visible',
     nameDE: 'Sichtbares Licht',
-    minHz: 400e12,
-    maxHz: 800e12,
+    minHz: VISIBLE_LIGHT.minHz,
+    maxHz: VISIBLE_LIGHT.maxHz,
     color: '#22c55e',
     category: 'em'
   },
@@ -1312,7 +1313,7 @@ export const EM_BANDS: FrequencyBand[] = [
     id: 'em-ultraviolet',
     name: 'Ultraviolet',
     nameDE: 'Ultraviolett',
-    minHz: 800e12,
+    minHz: VISIBLE_LIGHT.maxHz,
     maxHz: 30e15,
     color: '#8b5cf6',
     category: 'em'
@@ -1322,7 +1323,7 @@ export const EM_BANDS: FrequencyBand[] = [
     name: 'X-Ray',
     nameDE: 'Röntgenstrahlung',
     minHz: 30e15,
-    maxHz: 30e18,
+    maxHz: EM_BOUNDARY_HZ.xrayGamma,
     color: '#06b6d4',
     category: 'em'
   },
@@ -1330,7 +1331,7 @@ export const EM_BANDS: FrequencyBand[] = [
     id: 'em-gamma',
     name: 'Gamma',
     nameDE: 'Gammastrahlung',
-    minHz: 30e18,
+    minHz: EM_BOUNDARY_HZ.xrayGamma,
     maxHz: Infinity,
     color: '#ec4899',
     category: 'em'
@@ -1414,7 +1415,7 @@ function trimFloat(value: number): number {
   return Number(value.toPrecision(PRECISION_DIGITS));
 }
 
-/** Bindestrich zwischen zwei Werten derselben Einheit: „3,3–3,8 GHz" (Gedankenstrich). */
+/** Bindestrich zwischen zwei Werten derselben Einheit: „3,3–3,8 GHz“ (Gedankenstrich). */
 const RANGE_DASH = '\u2013';
 
 /** Zahl im deutschen Format ohne feste Stellenzahl (bis zu 6 signifikante Stellen). */

@@ -86,7 +86,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     id: 'wellenlaenge',
     term: 'Wellenlänge',
     short: WAVELENGTH.short,
-    long: 'Die Wellenlänge ist der räumliche Abstand zweier gleicher Phasenlagen. Antennen werden in Bruchteilen davon gebaut — λ/2 für den Dipol, λ/4 für den Monopol —, deshalb schrumpfen Antennen mit steigender Frequenz. Im Vakuum gilt λ = c/f mit c = 299 792 458 m/s.',
+    long: 'Die Wellenlänge ist der räumliche Abstand zweier gleicher Phasenlagen. Antennen werden in Bruchteilen davon gebaut — λ/2 für den Dipol, λ/4 für den Monopol —, deshalb schrumpfen Antennen mit steigender Frequenz. Im Vakuum gilt λ = c/f mit c = 299.792.458 m/s.',
     unit: 'm',
     formula: 'λ = c / f',
     related: ['/konverter/frequenz/', '#frequenz', '/wissen/antennen/'],
@@ -345,7 +345,7 @@ export const GLOSSARY: GlossaryEntry[] = [
     term: 'SNR (Signal-Rausch-Verhältnis)',
     short:
       'Abstand des Nutzsignals vom Rauschen. Er entscheidet, welche Modulation und welche Datenrate möglich sind.',
-    long: 'Shannon verknüpft SNR und Bandbreite mit der Kanalkapazität. Praktisch braucht BPSK rund 7 dB, 64-QAM rund 22 dB für eine Bitfehlerrate von 10⁻⁵ — jede Verdopplung der Symbolstufen kostet etwa 6 dB.',
+    long: 'Shannon verknüpft SNR und Bandbreite mit der Kanalkapazität. Ohne Fehlerkorrektur braucht BPSK rund 7 dB und 64-QAM rund 22 dB für eine Bitfehlerrate von 10⁻³. Zwei Bit mehr je Symbol kosten bei QAM etwa 6 dB.',
     unit: 'dB',
     formula: 'C = B · log₂(1 + SNR)',
     related: ['/rechner/kanalkapazitaet/', '#kanalkapazitaet', '#qam'],
@@ -446,10 +446,10 @@ export const GLOSSARY: GlossaryEntry[] = [
     id: 'fernfeld',
     term: 'Fernfeld',
     short:
-      'Bereich ab r = 2D²/λ, in dem sich die Wellenfront als eben beschreiben lässt und die Gewinnangabe gilt.',
+      'Bereich, in dem sich die Wellenfront als eben beschreiben lässt und die Gewinnangabe gilt. Er beginnt beim größten Wert aus 2·D²/λ, 2·λ und 2·D.',
     long: 'Davor liegen Nahfeld und Übergangszone; dort ist das Richtdiagramm noch nicht ausgebildet. Für eine 3-m-Antenne bei 10 GHz beginnt das Fernfeld erst in 600 m Entfernung — ein praktisches Problem bei der Vermessung großer Antennen.',
     unit: 'm',
-    formula: 'r = 2 · D² / λ',
+    formula: 'r = max(2 · D² / λ; 2 · λ; 2 · D)',
     related: ['/rechner/antennengewinn/', '#parabolantenne'],
     category: 'antennen',
     source: 'IEEE Std 145'
@@ -818,11 +818,12 @@ export const GLOSSARY: GlossaryEntry[] = [
     term: 'RCS (Radarquerschnitt)',
     short:
       'Fläche, die ein Ziel dem Radar scheinbar entgegenstellt. Sie hängt von Form, Material, Frequenz und Blickwinkel ab, nicht nur von der Größe.',
-    long: 'Die Spanne ist enorm: ein Vogel liegt bei etwa 0,01 m², ein Mensch bei 1 m², ein Verkehrsflugzeug bei 20 bis 100 m². Stealth-Konstruktionen lenken die Energie weg vom Sender und erreichen Werte um 0,001 bis 0,01 m².',
+    long: 'Die Spanne ist enorm: ein Vogel liegt bei etwa 0,01 m², ein Mensch bei 1 m², ein Verkehrsflugzeug bei 40 bis 100 m². Stealth-Konstruktionen lenken die Energie weg vom Sender und erreichen Werte um 0,001 bis 0,01 m².',
     unit: 'm²',
     related: ['/rechner/radar/', '/wissen/radar/', '#radar'],
     category: 'radar',
-    source: 'Skolnik, Introduction to Radar Systems, Tab. 2.2'
+    source:
+      'MIT Lincoln Laboratory, Introduction to Radar Systems; Stealth-Werte: Annahme nach öffentlichen Schätzungen'
   },
   {
     id: 'prf',

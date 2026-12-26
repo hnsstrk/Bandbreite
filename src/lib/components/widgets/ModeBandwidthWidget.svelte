@@ -1,109 +1,100 @@
 <script lang="ts">
   /**
-   * Betriebsarten-Bandbreiten im Maßstab: Balken je Betriebsart, dazu die
-   * aufgenommene Rauschleistung N = k·T·B und der Gewinn gegenüber SSB.
-   * Rechnung in ModeBandwidthModel.ts.
+   * Bandbreiten der Betriebsarten auf einer logarithmischen Achse, dazu der
+   * Vorteil im Störabstand gegenüber SSB. Rechnung in ModeBandwidthModel.ts.
    */
+  import { scaleLog } from 'd3-scale';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
+  import { Axis, INITIAL_WIDTH, Plot, Threshold, plotFrame, shortFrequency } from '$lib/components/plot';
   import Select from '$lib/components/ui/Select.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
-  import { formatFrequency, formatPowerDb, formatPowerDbm } from '$lib/utils/formatting';
+  import { formatPowerDb } from '$lib/utils/formatting';
+  import SceneLabel from './SceneLabel.svelte';
   import {
-    fitsScale,
     findMode,
     noiseAdvantageDb,
-    noiseFloorDbm,
     referenceBandwidthHz,
-    scaleFraction,
     AMATEUR_MODES,
-    MODE_SCALES,
+    MODE_AXIS_HZ,
     REFERENCE_MODE_ID
   } from './ModeBandwidthModel';
 
-  const W = 800;
-  /** Zeilenhöhe je Betriebsart und Höhe eines Balkens */
-  const ROW_H = 38;
-  const BAR_H = 20;
-  const TOP = 44;
-  const LABEL_W = 150;
-  const PAD_RIGHT = 216;
-  const H = TOP + AMATEUR_MODES.length * ROW_H + 26;
-  const BAR_W = W - LABEL_W - PAD_RIGHT;
+  const TOP = 14;
+  const BAR_HEIGHT = 16;
+  /** Zeilenhöhe; schmal steht der Name über dem Balken. */
+  const ROW = { wide: 32, compact: 46 };
 
-  let scaleId = $state('schmal');
   let selectedId = $state('ft8');
 
-  const scale = $derived(MODE_SCALES.find((entry) => entry.id === scaleId) ?? MODE_SCALES[0]);
   const selected = $derived(findMode(selectedId) ?? AMATEUR_MODES[0]);
   const referenceHz = referenceBandwidthHz();
-  const advantageDb = $derived(noiseAdvantageDb(selected.bandwidthHz, referenceHz));
-  const floorDbm = $derived(noiseFloorDbm(selected.bandwidthHz));
-
-  const scaleOptions = MODE_SCALES.map((entry) => ({ value: entry.id, label: entry.label }));
+  const advantage = (bandwidthHz: number) => formatPowerDb(noiseAdvantageDb(bandwidthHz, referenceHz), 1, true);
   const modeOptions = AMATEUR_MODES.map((mode) => ({
     value: mode.id,
-    label: `${mode.label} (${formatFrequency(mode.bandwidthHz, 2)})`
+    label: `${mode.label} (${shortFrequency(mode.bandwidthHz)})`
   }));
 
-  const rowY = (index: number) => TOP + index * ROW_H;
+  let width = $state(INITIAL_WIDTH);
+  const compact = $derived(plotFrame(width).compact);
+  const rowHeight = $derived(compact ? ROW.compact : ROW.wide);
+  const frame = $derived(
+    plotFrame(width, {
+      height: TOP + AMATEUR_MODES.length * rowHeight + 50,
+      top: TOP,
+      left: compact ? 14 : 158,
+      right: compact ? 16 : 150,
+      bottom: 50
+    })
+  );
+  const x = $derived(scaleLog(MODE_AXIS_HZ, [frame.left, frame.right]));
+  const rows = $derived(
+    AMATEUR_MODES.map((mode, index) => ({
+      ...mode,
+      top: frame.top + index * rowHeight + (compact ? 22 : 8),
+      end: x(mode.bandwidthHz),
+      value: `${shortFrequency(mode.bandwidthHz)} · ${mode.id === REFERENCE_MODE_ID ? 'Bezug' : advantage(mode.bandwidthHz)}`
+    }))
+  );
 </script>
 
 <WidgetFrame
-  title="Betriebsarten im Maßstab: Bandbreite und Rauschen"
-  description="Balken der belegten Bandbreite je Betriebsart im gewählten Maßstab, daneben die im Empfänger aufgenommene Rauschleistung."
-  stacked
-  footnote="Maßstäblich innerhalb des gewählten Ausschnitts; breitere Betriebsarten sind abgeschnitten und mit einem Pfeil gekennzeichnet. Rauschleistung N = k·T·B bei 290 K. Bandbreiten nach IARU-Region-1-Bandplan, WSJT-X User Guide und AFuV Anlage 1."
+  title="Bandbreite der Betriebsarten"
+  description="Eine Zeile je Betriebsart auf einer gemeinsamen logarithmischen Achse von 10 Hertz bis 10 Megahertz. Rechts daneben stehen die belegte Bandbreite und der Vorteil im Störabstand gegenüber Sprechfunk in Einseitenbandmodulation."
+  footnote="Logarithmische Achse: Gleich lange Stücke bedeuten das gleiche Verhältnis. Der Vorteil gilt bei gleicher Sendeleistung und gleichem Rauschpegel je Hertz. Bandbreiten nach IARU-Region-1-Bandplan, WSJT-X User Guide und AFuV Anlage 1."
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <text x="0" y="20" class="chart-axis-text">Maßstab: {scale.label}</text>
-    <text x={W - 116} y="20" text-anchor="end" class="chart-axis-text">Bandbreite</text>
-    <text x={W} y="20" text-anchor="end" class="chart-axis-text">Rauschleistung</text>
-
-    {#each AMATEUR_MODES as mode, index (mode.id)}
-      {@const y = rowY(index)}
-      {@const width = Math.max(2, scaleFraction(mode.bandwidthHz, scale.spanHz) * BAR_W)}
-      <text x="0" y={y + BAR_H - 4} class="chart-legend-text">{mode.label}</text>
-      <rect
-        x={LABEL_W}
-        {y}
-        {width}
-        height={BAR_H}
-        fill={mode.id === selectedId ? 'var(--color-series-3)' : 'var(--color-series-1)'}
-        opacity={mode.id === selectedId ? 0.95 : 0.55}
-      />
-      {#if !fitsScale(mode.bandwidthHz, scale.spanHz)}
-        <path d="M{LABEL_W + width},{y} l14,{BAR_H / 2} l-14,{BAR_H / 2} Z" fill="var(--color-series-6)" />
-      {/if}
-      <text x={W - 116} y={y + BAR_H - 5} text-anchor="end" class="chart-axis-text">
-        {formatFrequency(mode.bandwidthHz, 2)}
-      </text>
-      <text x={W} y={y + BAR_H - 5} text-anchor="end" class="chart-axis-text">
-        {formatPowerDbm(noiseFloorDbm(mode.bandwidthHz), 1)}
-      </text>
-      <line x1={LABEL_W} y1={y + BAR_H + 8} x2={W - PAD_RIGHT} y2={y + BAR_H + 8} class="chart-grid-line" />
+  <Plot {frame} bind:width>
+    <Axis scale={x} side="bottom" format={shortFrequency} title="Belegte Bandbreite" />
+    {#each rows as row (row.id)}
+      <g class:selected={row.id === selectedId}>
+        <rect x={frame.left} y={row.top} width={row.end - frame.left} height={BAR_HEIGHT} />
+      </g>
     {/each}
-
-    <line x1={LABEL_W} y1={TOP - 8} x2={LABEL_W} y2={H - 20} class="chart-axis-line" />
-    <text x={LABEL_W} y={H - 6} class="chart-axis-text">0 Hz</text>
-    <text x={W - PAD_RIGHT} y={H - 6} text-anchor="end" class="chart-axis-text">
-      {formatFrequency(scale.spanHz, 1)}
-    </text>
-  </svg>
+    <Threshold scale={x} axis="x" value={referenceHz} label="Bezug SSB" />
+    {#each rows as row (row.id)}
+      {@const tone = row.id === selectedId ? 'strong' : 'plain'}
+      {#if compact}
+        <SceneLabel x={frame.left} y={row.top - 5} {tone} text={row.label} />
+        <SceneLabel x={frame.right} y={row.top - 5} anchor="end" {tone} text={row.value} />
+      {:else}
+        <SceneLabel x={0} y={row.top + 12.5} {tone} text={row.label} />
+        <SceneLabel x={frame.right + 14} y={row.top + 12.5} {tone} text={row.value} />
+      {/if}
+    {/each}
+  </Plot>
 
   {#snippet dataTable()}
     <table>
-      <caption>Bandbreite und Rauschleistung der Betriebsarten</caption>
+      <caption>Bandbreite und Störabstand der Betriebsarten</caption>
       <thead>
-        <tr><th>Betriebsart</th><th>Bandbreite</th><th>Rauschleistung bei 290 K</th><th>Gewinn gegenüber SSB</th></tr>
+        <tr><th>Betriebsart</th><th>Bandbreite</th><th>Vorteil gegenüber SSB</th></tr>
       </thead>
       <tbody>
         {#each AMATEUR_MODES as mode (mode.id)}
           <tr>
             <td>{mode.label}</td>
-            <td>{formatFrequency(mode.bandwidthHz, 2)}</td>
-            <td>{formatPowerDbm(noiseFloorDbm(mode.bandwidthHz), 1)}</td>
-            <td>{formatPowerDb(noiseAdvantageDb(mode.bandwidthHz, referenceHz), 1, true)}</td>
+            <td>{shortFrequency(mode.bandwidthHz)}</td>
+            <td>{advantage(mode.bandwidthHz)}</td>
           </tr>
         {/each}
       </tbody>
@@ -111,35 +102,44 @@
   {/snippet}
 
   {#snippet controls()}
-    <Select label="Maßstab" bind:value={scaleId} options={scaleOptions} />
     <Select label="Betriebsart" bind:value={selectedId} options={modeOptions} />
   {/snippet}
 
   {#snippet results()}
     <ResultCard
       label="{selected.label}: belegte Bandbreite"
-      value={formatFrequency(selected.bandwidthHz, 2)}
+      value={shortFrequency(selected.bandwidthHz)}
       hint={selected.kindDE}
       emphasis="hero"
       copyable={false}
     />
     <ResultCard
-      label="Gewinn gegenüber SSB"
-      value={formatPowerDb(advantageDb, 1, true)}
-      hint="Bezug {formatFrequency(referenceHz, 2)} ({REFERENCE_MODE_ID.toUpperCase()})"
-      tone={advantageDb > 0 ? 'success' : 'neutral'}
+      label="Vorteil im Störabstand gegenüber SSB"
+      value={advantage(selected.bandwidthHz)}
+      hint={selected.bandwidthHz < referenceHz
+        ? 'der schmalere Empfänger nimmt weniger Rauschen auf'
+        : selected.bandwidthHz > referenceHz
+          ? 'der breitere Empfänger nimmt mehr Rauschen auf'
+          : 'Bezugsgröße'}
       copyable={false}
     />
-    <ResultCard
-      label="Rauschleistung N = k·T·B"
-      value={formatPowerDbm(floorDbm, 1)}
-      hint="bei 290 K"
-      copyable={false}
-    />
+  {/snippet}
+
+  {#snippet note()}
     <Callout tone="info" title={selected.label}>
-      {selected.noteDE} Die Bandbreite geht unmittelbar in die aufgenommene Rauschleistung ein: Zwischen
-      {formatFrequency(referenceHz, 2)} und {formatFrequency(selected.bandwidthHz, 2)} liegen
-      {formatPowerDb(Math.abs(advantageDb), 1)} — bei gleicher Sendeleistung genau der Unterschied im Störabstand.
+      {selected.noteDE}
     </Callout>
   {/snippet}
 </WidgetFrame>
+
+<style>
+  rect {
+    fill: var(--color-rest);
+    fill-opacity: 0.55;
+  }
+
+  .selected rect {
+    fill: var(--color-series-1);
+    fill-opacity: 1;
+  }
+</style>

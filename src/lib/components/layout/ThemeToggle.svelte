@@ -99,7 +99,7 @@
 </script>
 
 <button type="button" class="theme-toggle" aria-label={label} title={label} onclick={handleToggleClick}>
-  <Icon name={ICONS[choice]} size={16} />
+  <Icon name={ICONS[choice]} size={18} />
 </button>
 
 <style>
@@ -107,20 +107,22 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-sm);
-    background-color: transparent;
-    color: var(--color-ink-subtle);
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    background: none;
+    color: var(--color-ink-muted);
     cursor: pointer;
-    transition:
-      border-color var(--transition-fast),
-      color var(--transition-fast);
   }
 
   .theme-toggle:hover {
-    border-color: var(--color-line-strong);
-    color: var(--color-ink);
+    color: var(--color-brand);
+  }
+
+  @media (min-width: 64rem) {
+    .theme-toggle {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
   }
 </style>

@@ -11,7 +11,7 @@
     SUBTYPE_LABELS,
     type GroupFilter,
     type SortKey
-  } from './transmitterDatabase.svelte';
+  } from './transmitterDatabaseLogic.svelte';
 
   interface Props {
     query: string;
@@ -22,6 +22,7 @@
     onlyActive: boolean;
     /** Anzahl der aktuell sichtbaren Sender */
     visibleCount: number;
+    onreset: () => void;
   }
 
   let {
@@ -31,7 +32,8 @@
     sortKey = $bindable(),
     ascending = $bindable(),
     onlyActive = $bindable(),
-    visibleCount
+    visibleCount,
+    onreset
   }: Props = $props();
 
   const utilityCount = ALL_TRANSMITTERS.filter((t) => t.type === 'utility' && !SCIENCE_IDS.has(t.id)).length;
@@ -98,24 +100,9 @@
 </div>
 
 <div class="tf__toggles">
-  <Button
-    size="sm"
-    variant={ascending ? 'ghost' : 'secondary'}
-    pressed={!ascending}
-    icon="chevron-down"
-    onclick={handleDirectionClick}
-  >
-    {ascending ? 'Aufsteigend' : 'Absteigend'}
-  </Button>
-  <Button
-    size="sm"
-    variant={onlyActive ? 'primary' : 'ghost'}
-    pressed={onlyActive}
-    icon="filter"
-    onclick={handleActiveClick}
-  >
-    Nur aktive Sender
-  </Button>
+  <Button size="sm" pressed={!ascending} onclick={handleDirectionClick}>Absteigend sortieren</Button>
+  <Button size="sm" pressed={onlyActive} onclick={handleActiveClick}>Nur aktive Sender</Button>
+  <Button size="sm" variant="ghost" icon="reset" onclick={onreset}>Filter zurücksetzen</Button>
   <span class="tf__count" role="status" aria-live="polite">
     {visibleCount} von {ALL_TRANSMITTERS.length} Sendern
   </span>
@@ -125,7 +112,7 @@
   .tf {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
-    gap: 1rem;
+    gap: 0.5rem 0.75rem;
   }
 
   .tf__field {

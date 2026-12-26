@@ -1,5 +1,5 @@
 /**
- * Inhalt des Kapitels „Ionosphärische Ausbreitung" (/wissen/wellenausbreitung/ionosphaere/).
+ * Inhalt des Kapitels „Ionosphärische Ausbreitung“ (/wissen/wellenausbreitung/ionosphaere/).
  * Schichtdaten aus IONOSPHERIC_LAYERS, MUF/Sprungdistanz aus $lib/data/propagation.
  */
 import type { KnowledgeArticle, CardItem } from './types';
@@ -10,6 +10,7 @@ import {
   calculatePlasmaFrequency,
   SKIP_ZONE_PARAMS
 } from '$lib/data/propagation';
+import { f2CriticalFrequencyMHz, REFERENCE_SOLAR_FLUX } from '$lib/utils/criticalFrequencyF2';
 import { formatNumber, formatFrequency } from '$lib/utils/formatting';
 
 const LAYER_NOTES: Record<string, { html: string; points: string[] }> = {
@@ -72,7 +73,19 @@ const skipExample = calculateSkipDistanceForFrequency(SKIP_EXAMPLE_FREQUENCY_MHZ
 const skipExampleText =
   skipExample === null ? 'keine Reflexion' : `${formatNumber(skipExample, 0)} km`;
 const plasmaExample = formatFrequency(calculatePlasmaFrequency(PLASMA_EXAMPLE_DENSITY), 0);
-const fof2Range = `${IONOSPHERE_PARAMETERS.typicalF2CriticalFrequencyMHz.low}–${IONOSPHERE_PARAMETERS.typicalF2CriticalFrequencyMHz.high} MHz`;
+
+/** foF2 und MUF je nach Sonnenaktivität, aus demselben Modell wie die Widgets */
+const NOON = 12;
+const MIDNIGHT = 0;
+const foF2Text = (flux: number, hour: number) =>
+  formatNumber(f2CriticalFrequencyMHz(flux, hour), 1);
+const mufRange = ([from, to]: readonly [number, number], hour: number) =>
+  [from, to]
+    .map((flux) => formatNumber(estimateMUF(f2CriticalFrequencyMHz(flux, hour), referenceKm), 0))
+    .join('–');
+const SOLAR_MINIMUM_FLUX = [65, 80] as const;
+const SOLAR_MAXIMUM_FLUX = [150, 200] as const;
+const fof2Typical = `am Mittag ${foF2Text(REFERENCE_SOLAR_FLUX, NOON)} MHz, um Mitternacht ${foF2Text(REFERENCE_SOLAR_FLUX, MIDNIGHT)} MHz (Jahresmittel für Süddeutschland bei solarem Fluss ${REFERENCE_SOLAR_FLUX})`;
 
 export const ionosphaereArticle: KnowledgeArticle = {
   href: '/wissen/wellenausbreitung/ionosphaere/',
@@ -100,12 +113,12 @@ export const ionosphaereArticle: KnowledgeArticle = {
       id: 'schichten',
       title: 'Ionosphärische Schichten',
       description:
-        'Vier Schichten mit unterschiedlicher Höhe, Ionisation und Wirkung auf die Funkwellen (Daten: IONOSPHERIC_LAYERS).',
+        'Vier Schichten mit unterschiedlicher Höhe, Ionisation und Wirkung auf die Funkwellen.',
       blocks: [
         { type: 'cards', columns: 2, items: layerCards },
         {
           type: 'paragraph',
-          html: 'Die vier Schichten sind kein fester Aufbau, sondern das Ergebnis der Sonneneinstrahlung — und sie bilden sich jede Nacht neu zurück. Das folgende Widget fährt einen ganzen Tag ab: Mit der Sonne wächst die Elektronendichte, die D-Schicht entsteht und schluckt die unteren Bänder, F1 und F2 trennen sich; nach Sonnenuntergang bleibt allein die F2-Schicht mit etwa halber Dichte übrig.'
+          html: 'Die vier Schichten sind kein fester Aufbau, sondern das Ergebnis der Sonneneinstrahlung — und sie bilden sich jede Nacht neu zurück. Das folgende Widget fährt einen ganzen Tag ab: Mit der Sonne wächst die Elektronendichte, die D-Schicht entsteht und schluckt die unteren Bänder, F1 und F2 trennen sich; nach Sonnenuntergang bleibt allein die F2-Schicht mit einem Viertel bis einem Drittel der Dichte übrig.'
         },
         { type: 'widget', id: 'ionosphere-day-night' }
       ]
@@ -119,7 +132,7 @@ export const ionosphaereArticle: KnowledgeArticle = {
           type: 'formula',
           formula: 'foF2 = 9 · √(N_e,max)',
           alt: 'foF2 gleich 9 mal Wurzel aus N e max',
-          label: `Kritische Frequenz der F2-Schicht; typisch ${fof2Range}. Beispiel: N_e = 10¹² e⁻/m³ → ${plasmaExample}`,
+          label: `Kritische Frequenz der F2-Schicht; ${fof2Typical}. Beispiel: N_e = 10¹² e⁻/m³ → ${plasmaExample}`,
           number: '(1)',
           variables: [
             {
@@ -174,7 +187,10 @@ export const ionosphaereArticle: KnowledgeArticle = {
           type: 'paragraph',
           html: `Liegt die Betriebsfrequenz über foF2, kehrt nur ein hinreichend flach abgestrahlter Strahl zur Erde zurück. Die kürzeste Entfernung, in der das gelingt, ist die <strong>Sprungdistanz</strong>. Beispiel: ${SKIP_EXAMPLE_FREQUENCY_MHZ} MHz bei foF2 = ${FOF2_EXAMPLE_MHZ} MHz und ${IONOSPHERE_PARAMETERS.typicalF2HeightKm} km Reflexionshöhe → ${skipExampleText}. Typische tote Zonen reichen von ${SKIP_ZONE_PARAMS.typicalDeadZoneKm.min} bis ${formatNumber(SKIP_ZONE_PARAMS.typicalDeadZoneKm.max, 0)} km; höhere Frequenzen und flachere Winkel vergrößern sie.`
         },
-        { type: 'widget', id: 'propagation-sandbox' },
+        {
+          type: 'paragraph',
+          html: 'Das <a id="widget-propagation-sandbox" href="#visualisierung">Diagramm am Kapitelanfang</a> zeichnet die tote Zone am Boden ein: Mit steigender Frequenz wächst sie, mit einem flacheren Strahl rückt der Aufsetzpunkt hinaus.'
+        },
         {
           type: 'question',
           question:
@@ -196,9 +212,9 @@ export const ionosphaereArticle: KnowledgeArticle = {
           items: [
             {
               title: 'Sonnenfleckenminimum',
-              subtitle: 'Solarer Flux SFI 65–80',
+              subtitle: `Solarer Flux SFI ${SOLAR_MINIMUM_FLUX.join('–')}`,
               points: [
-                'Niedrigere MUF (typisch 8–12 MHz)',
+                `MUF über ${formatNumber(referenceKm, 0)} km: mittags ${mufRange(SOLAR_MINIMUM_FLUX, NOON)} MHz, um Mitternacht ${mufRange(SOLAR_MINIMUM_FLUX, MIDNIGHT)} MHz`,
                 'Bessere Ausbreitung auf den niedrigen Bändern',
                 '40-m- und 80-m-Band optimal',
                 'Obere HF-Bänder oft geschlossen'
@@ -206,9 +222,9 @@ export const ionosphaereArticle: KnowledgeArticle = {
             },
             {
               title: 'Sonnenfleckenmaximum',
-              subtitle: 'Solarer Flux SFI 150–300',
+              subtitle: `Solarer Flux SFI ${SOLAR_MAXIMUM_FLUX.join('–')}`,
               points: [
-                'Höhere MUF (typisch 15–35 MHz)',
+                `MUF über ${formatNumber(referenceKm, 0)} km: mittags ${mufRange(SOLAR_MAXIMUM_FLUX, NOON)} MHz, um Mitternacht ${mufRange(SOLAR_MAXIMUM_FLUX, MIDNIGHT)} MHz`,
                 'Bessere Ausbreitung auf den hohen Bändern',
                 '10-m- und 15-m-Band optimal',
                 'Gelegentlich Öffnungen im 6-m-Band'
@@ -220,7 +236,7 @@ export const ionosphaereArticle: KnowledgeArticle = {
           type: 'callout',
           tone: 'warning',
           title: 'Mögel-Dellinger-Effekt (SID)',
-          html: 'Eine Sonneneruption ionisiert die D-Schicht schlagartig: Auf der Tagseite der Erde werden alle HF-Signale für 15–60 Minuten nahezu vollständig absorbiert – die „tote Viertelstunde".'
+          html: 'Eine Sonneneruption ionisiert die D-Schicht schlagartig: Auf der Tagseite der Erde werden alle HF-Signale für 15–60 Minuten nahezu vollständig absorbiert – die „tote Viertelstunde“.'
         }
       ]
     }

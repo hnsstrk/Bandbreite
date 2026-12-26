@@ -1,117 +1,105 @@
 <script lang="ts">
   /**
    * Fourier-Synthese: Rechteck, Dreieck oder Sägezahn aus n Harmonischen.
-   * Links die Teilsumme über der idealen Kurve, rechts das Linienspektrum.
-   * Gerechnet wird in FourierSynthesisModel.ts.
+   * Links die einzelnen Schwingungen und ihre Summe über der Idealkurve, rechts
+   * das Linienspektrum mit Vorzeichen. Gerechnet wird in FourierSynthesisModel.ts.
    */
+  import { scaleLinear } from 'd3-scale';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
+  import { Axis, INITIAL_WIDTH, Plot, REST, SERIES, Series, plotFrame, shortNumber } from '$lib/components/plot';
   import Slider from '$lib/components/ui/Slider.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
   import { formatNumber, formatPercentage } from '$lib/utils/formatting';
+  import { TWO_PI } from '$lib/utils/modulationMath';
+  import FourierSpectrum from './FourierSpectrum.svelte';
   import {
     SHAPE_LABELS,
     SYNTHESIS_LIMITS,
     activeHarmonics,
-    harmonics,
     overshootFraction,
     peakValue,
     synthesisCurve,
     type SynthesisShape
   } from './FourierSynthesisModel';
 
-  const W = 800;
-  const H = 250;
-  /** Linke Bühne: Zeitverlauf */
-  const TX0 = 56;
-  const TX1 = 470;
-  const TY = 118;
-  const TAMP = 78;
-  /** Rechte Bühne: Linienspektrum */
-  const SX0 = 528;
-  const SX1 = 772;
-  const SY0 = 44;
-  const SY1 = 196;
+  const SIDE_BY_SIDE = 820;
+  const HEIGHT = 330;
   const CYCLES = 2;
-
+  /** Stützstellen: mindestens 24 je Periode der 25. Harmonischen */
+  const SAMPLES = 1201;
   let shapeValue = $state<string>('rechteck');
   let harmonicCount = $state<number>(SYNTHESIS_LIMITS.harmonics.default);
 
   const shape = $derived(shapeValue as SynthesisShape);
-  const curve = $derived(synthesisCurve(shape, harmonicCount, CYCLES));
-  const lines = $derived(harmonics(shape, SYNTHESIS_LIMITS.harmonics.max));
+  const curve = $derived(synthesisCurve(shape, harmonicCount, CYCLES, SAMPLES));
   const active = $derived(activeHarmonics(shape, harmonicCount));
   const peak = $derived(peakValue(shape, harmonicCount));
   /** Überschwingen an der Sprungstelle, bezogen auf die Sprunghöhe (Gibbs). */
   const overshoot = $derived(overshootFraction(shape, harmonicCount));
-  const maxAmplitude = $derived(Math.max(...lines.map((line) => Math.abs(line.amplitude)), 0.1));
 
-  function tx(u: number): number {
-    return TX0 + u * (TX1 - TX0);
-  }
-  function ty(value: number): number {
-    return TY - (value / 1.4) * TAMP;
-  }
-  function path(select: (point: (typeof curve)[number]) => number): string {
-    return curve.map((p, i) => `${i === 0 ? 'M' : 'L'}${tx(p.u).toFixed(1)},${ty(select(p)).toFixed(1)}`).join(' ');
-  }
-  function lineX(order: number): number {
-    return SX0 + ((order - 0.5) / SYNTHESIS_LIMITS.harmonics.max) * (SX1 - SX0);
-  }
-  function lineHeight(amplitude: number): number {
-    return (Math.abs(amplitude) / maxAmplitude) * (SY1 - SY0);
-  }
+  let timeWidth = $state(INITIAL_WIDTH / 2);
+  const time = $derived(plotFrame(timeWidth, { height: HEIGHT, left: 36, right: 10, bottom: 50 }));
+  const tx = $derived(scaleLinear([0, CYCLES], [time.left, time.right]));
+  const ty = $derived(scaleLinear([-1.4, 1.4], [time.bottom, time.top]));
+  const parts = $derived(
+    active.map((harmonic) => ({
+      id: `h${harmonic.order}`,
+      color: REST,
+      points: curve.map((p) => ({
+        x: p.u * CYCLES,
+        y: harmonic.amplitude * Math.sin(TWO_PI * harmonic.order * p.u * CYCLES)
+      }))
+    }))
+  );
+  const sums = $derived([
+    {
+      id: 'ideal',
+      color: 'var(--color-ink)',
+      dashed: true,
+      points: curve.map((p) => ({ x: p.u * CYCLES, y: p.ideal }))
+    },
+    { id: 'sum', color: SERIES[0], points: curve.map((p) => ({ x: p.u * CYCLES, y: p.sum })) }
+  ]);
 </script>
 
 <WidgetFrame
   title="Fourier-Synthese: Signal aus Harmonischen"
-  description="Links liegt die Teilsumme aus n Sinusschwingungen über der gestrichelten Idealkurve; mit jeder weiteren Harmonischen werden die Flanken steiler, an den Sprüngen bleibt der Gibbssche Überschwinger. Rechts zeigt das Linienspektrum die Amplituden der einzelnen Harmonischen, ausgefüllt die mitgerechneten."
-  footnote="Amplituden auf die Grundwelle bezogen und auf ±1 normiert. Reihenkoeffizienten nach Bronstein/Semendjajew; Rechteck und Dreieck enthalten nur ungerade Harmonische."
+  description="Links addieren sich die einzelnen Sinusschwingungen zur Summe, dahinter gestrichelt die Idealkurve. Mit jeder weiteren Harmonischen werden die Flanken steiler, an den Sprüngen bleibt ein Überschwinger. Rechts zeigt das Linienspektrum die Amplitude jeder Harmonischen; negative Vorzeichen zeigen nach unten."
+  footnote="Die Idealkurve läuft zwischen −1 und +1. Reihenkoeffizienten nach Bronstein/Semendjajew; Rechteck und Dreieck enthalten nur ungerade Harmonische."
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <!-- Zeitverlauf -->
-    <line x1={TX0} y1={TY} x2={TX1} y2={TY} class="chart-axis-line" />
-    {#each [1, -1] as level (level)}
-      <line x1={TX0} y1={ty(level)} x2={TX1} y2={ty(level)} class="chart-grid-line" />
-      <text x={TX0 - 6} y={ty(level) + 4} text-anchor="end" class="chart-axis-text">{level > 0 ? '+1' : '−1'}</text>
-    {/each}
-    <path
-      d={path((p) => p.ideal)}
-      fill="none"
-      stroke="var(--color-ink-subtle)"
-      stroke-width="1.5"
-      stroke-dasharray="5 4"
-    />
-    <path d={path((p) => p.sum)} fill="none" stroke="var(--color-series-1)" stroke-width="2.5" />
-    <text x={TX0} y={TY + TAMP + 44} class="chart-axis-text">Zeit t · {CYCLES} Perioden</text>
-    <g transform="translate({TX0}, 24)">
-      <line x1="0" y1="0" x2="20" y2="0" stroke="var(--color-series-1)" stroke-width="3" />
-      <text x="26" y="4" class="chart-legend-text">Teilsumme aus {active.length} Harmonischen</text>
-      <line x1="230" y1="0" x2="250" y2="0" stroke="var(--color-ink-subtle)" stroke-width="2" stroke-dasharray="5 4" />
-      <text x="256" y="4" class="chart-legend-text">Ideal</text>
-    </g>
-
-    <!-- Linienspektrum -->
-    <line x1={SX0} y1={SY1} x2={SX1} y2={SY1} class="chart-axis-line" />
-    <line x1={SX0} y1={SY0} x2={SX0} y2={SY1} class="chart-axis-line" />
-    {#each lines as line (line.order)}
-      {#if line.amplitude !== 0}
-        <line
-          x1={lineX(line.order)}
-          y1={SY1}
-          x2={lineX(line.order)}
-          y2={SY1 - lineHeight(line.amplitude)}
-          stroke={line.order <= harmonicCount ? 'var(--color-series-2)' : 'var(--color-line)'}
-          stroke-width="4"
-        />
-      {/if}
-    {/each}
-    {#each [1, 3, 5, 9, 15, 25] as order (order)}
-      <text x={lineX(order)} y={SY1 + 18} text-anchor="middle" class="chart-axis-text">{order}</text>
-    {/each}
-    <text x={SX0} y={SY0 - 14} class="chart-axis-text">Amplitude der Harmonischen</text>
-    <text x={SX1} y={SY1 + 36} text-anchor="end" class="chart-axis-text">Ordnung n (n·f₀)</text>
-  </svg>
+  {#snippet children(stageWidth)}
+    <div class="stage" class:stage--split={stageWidth >= SIDE_BY_SIDE}>
+      <div>
+        <Plot frame={time} bind:width={timeWidth}>
+          <Axis
+            scale={ty}
+            side="left"
+            format={(v) => shortNumber(v)}
+            values={[-1, 0, 1]}
+            title="Summe und einzelne Harmonische"
+          />
+          <Axis
+            scale={tx}
+            side="bottom"
+            format={(v) => shortNumber(v)}
+            title="Zeit in Perioden"
+            values={[0, 0.5, 1, 1.5, 2]}
+          />
+          <g class="parts"><Series x={tx} y={ty} lines={parts} /></g>
+          <Series x={tx} y={ty} lines={sums} />
+        </Plot>
+        <ul class="names">
+          <li><span class="stroke stroke--sum"></span>Summe</li>
+          <li><span class="stroke"></span>{active.length === 1 ? 'Grundwelle' : `${active.length} Harmonische`}</li>
+          <li><span class="stroke stroke--ideal"></span>Ideal</li>
+        </ul>
+      </div>
+      <div>
+        <FourierSpectrum {shape} {harmonicCount} />
+      </div>
+    </div>
+  {/snippet}
 
   {#snippet dataTable()}
     <table>
@@ -185,3 +173,53 @@
     />
   {/snippet}
 </WidgetFrame>
+
+<style>
+  .stage {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .stage--split {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+
+  .stage > div {
+    min-width: 0;
+  }
+
+  .parts :global(path) {
+    stroke-width: 1;
+  }
+
+  .names {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1rem;
+    margin: 0.25rem 0 0;
+    padding: 0 0 0 2.25rem;
+    list-style: none;
+    font-size: var(--font-size-xs);
+    color: var(--color-ink-muted);
+  }
+
+  .names li {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+
+  .stroke {
+    width: 1.25rem;
+    border-top: 1px solid var(--color-rest);
+  }
+
+  .stroke--sum {
+    border-top: 2px solid var(--color-series-1);
+  }
+
+  .stroke--ideal {
+    border-top: 2px dashed var(--color-ink);
+  }
+</style>

@@ -28,6 +28,7 @@ import {
   ABSORPTION_PEAKS
 } from '$lib/utils/atmosphericAttenuation';
 import { getFsplConstant } from '$lib/utils/calculations';
+import { requiredSnrDb } from '$lib/utils/modulationMath';
 
 describe('Lichtgeschwindigkeit – eine Quelle', () => {
   it('SPEED_OF_LIGHT_EXACT ist identisch mit SPEED_OF_LIGHT (CODATA 2018)', () => {
@@ -91,7 +92,7 @@ describe('Absorptionspeaks stimmen mit dem P.676-13-Modell überein (±25 %)', (
   });
 });
 
-describe('RCS_REFERENCE (Skolnik Tab. 2.2)', () => {
+describe('RCS_REFERENCE (MIT Lincoln Laboratory, Examples of Radar Cross Sections)', () => {
   it('Insekt ≈ 10⁻⁵ m², Mensch 1 m², PKW 100 m², großes Schiff ≥ 10⁴ m²', () => {
     const byId = Object.fromEntries(RCS_REFERENCE.map((r) => [r.id, r.rcsM2]));
     expect(byId.insect).toBeCloseTo(1e-5, 8);
@@ -118,6 +119,13 @@ describe('MODULATION_SCHEMES / PRACTICAL_THROUGHPUT', () => {
         MODULATION_SCHEMES[i - 1].bitsPerSymbol
       );
     }
+  });
+  it('SNR-Schwellen gelten für BER 10⁻³ und E_s/N₀ je Symbol', () => {
+    const schemes = ['bpsk', 'qpsk', 'psk8', 'qam16', 'qam64'] as const;
+    schemes.forEach((scheme, index) => {
+      const difference = MODULATION_SCHEMES[index].requiredSnrDb - requiredSnrDb(scheme, 1e-3);
+      expect(Math.abs(difference), scheme).toBeLessThan(0.1);
+    });
   });
   it('Roll-off 0–0,5 und Effizienz 0–1', () => {
     expect(PRACTICAL_THROUGHPUT.rollOffFactor).toBeGreaterThanOrEqual(0);

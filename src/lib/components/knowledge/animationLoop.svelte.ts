@@ -2,7 +2,8 @@
  * Gemeinsame Animationsschleife der Wissen-Widgets.
  *
  * Regeln (STYLE_GUIDE „Fokus und Accessibility"):
- *  - `prefers-reduced-motion` wird im JS geprüft, nicht nur im CSS;
+ *  - nichts bewegt sich von selbst; ein ausdrücklicher Druck auf „Abspielen“ gilt
+ *    deshalb auch bei `prefers-reduced-motion`;
  *  - bei verborgenem Tab (`document.hidden`) pausiert die Schleife;
  *  - ein Pause-Button steuert `playing`.
  *
@@ -16,8 +17,8 @@ import { browser } from '$app/environment';
 const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 
 export class AnimationLoop {
-  /** Vom Nutzer gewünschter Zustand (Play/Pause-Button) */
-  playing = $state(true);
+  /** Vom Nutzer gewünschter Zustand (Play/Pause-Button); Bewegung startet erst auf Knopfdruck */
+  playing = $state(false);
   /** Systemeinstellung „Bewegung reduzieren" */
   reducedMotion = $state(false);
   /** Tab ist nicht sichtbar */
@@ -27,7 +28,7 @@ export class AnimationLoop {
 
   /** Läuft die Schleife tatsächlich? */
   get active(): boolean {
-    return this.playing && !this.reducedMotion && !this.hidden;
+    return this.playing && !this.hidden;
   }
 
   toggle(): void {

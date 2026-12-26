@@ -1,84 +1,143 @@
 <script lang="ts">
   /**
-   * Die fünf Bereiche der Portalseite als dichte Linkliste: Bereichsname als
-   * Überschrift, darunter eine Zeile mit den Direkteinstiegen. Kein Kachelraster
-   * — die Liste nutzt die volle Breite und braucht einen Bruchteil der Höhe.
+   * Nachschlagen, Rechnen und Verstehen auf der Startseite: jede Seite genau
+   * einmal, Rechner in ihren vier Gruppen. Alles stammt aus dem
+   * Navigationsbaum. Unter 44 rem bleibt je Zeile nur der Name.
    */
-  import { portalAreas } from './portalContent';
+  import { getHubChildren, groupNodes, NAV_AREAS } from '$lib/data/navigation';
+  import { LEARNING_PATHS_HREF } from '$lib/data/learningPaths';
 
-  const areas = portalAreas();
+  const areas = NAV_AREAS.map((area) => ({
+    ...area,
+    // Die Lernpfade haben auf der Startseite ihren eigenen Abschnitt.
+    groups: groupNodes(getHubChildren(area.href).filter((node) => node.href !== LEARNING_PATHS_HREF))
+  })).filter((area) => area.groups.length > 0);
 </script>
 
-<ul class="areas">
+<div class="areas">
   {#each areas as area (area.id)}
-    <li class="areas__row">
-      <a class="areas__hub" href={area.href}>{area.label}</a>
-      <p class="areas__links">
-        {#each area.links as link, index (link.id)}
-          {#if index > 0}<span class="areas__sep" aria-hidden="true">·</span>{/if}
-          <a href={link.href}>{link.label}</a>
+    <section aria-labelledby="bereich-{area.id}">
+      <h2 id="bereich-{area.id}"><a href={area.href}>{area.label}</a></h2>
+      <div class:grouped={area.groups.length > 1}>
+        {#each area.groups as group (group.label)}
+          <div class="group">
+            {#if group.label}<h3>{group.label}</h3>{/if}
+            <ul>
+              {#each group.nodes as node (node.id)}
+                <li>
+                  <a href={node.href}>
+                    <span class="name">{node.label}</span>
+                    <span class="hint">{node.hint}</span>
+                  </a>
+                </li>
+              {/each}
+            </ul>
+          </div>
         {/each}
-      </p>
-    </li>
+      </div>
+    </section>
   {/each}
-</ul>
+</div>
 
 <style>
   .areas {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    border-top: 1px solid var(--color-line-subtle);
+    gap: 0 2rem;
   }
 
-  .areas__row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.125rem 1rem;
-    padding: 0.5rem 0;
-    border-bottom: 1px solid var(--color-line-subtle);
-  }
-
-  @media (min-width: 40rem) {
-    .areas__row {
-      grid-template-columns: minmax(8rem, 12rem) minmax(0, 1fr);
-      align-items: baseline;
-    }
-  }
-
-  .areas__hub {
+  h2 {
+    margin: 2.5rem 0 0.75rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--color-line-head);
+    font-size: var(--font-size-2xl);
     font-weight: var(--font-weight-semibold);
+    line-height: 1.3;
+  }
+
+  h2 a {
     color: var(--color-ink);
     text-decoration: none;
   }
 
-  .areas__hub:hover {
+  h2 a::after {
+    content: ' ›';
     color: var(--color-brand);
-    text-decoration: underline;
   }
 
-  .areas__links {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
+  h2 a:hover {
+    color: var(--color-brand);
+  }
+
+  h3 {
     margin: 0;
-    font-size: var(--font-size-sm);
+    padding: 0.25rem 0;
+    font-size: 0.8125rem;
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-ink-subtle);
   }
 
-  .areas__links a {
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  li a {
+    display: block;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--color-line-subtle);
+    font-size: var(--font-size-sm);
+    line-height: 1.25rem;
     color: var(--color-ink-muted);
     text-decoration: none;
   }
 
-  .areas__links a:hover {
+  .name {
+    display: block;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-ink);
+  }
+
+  .hint {
+    display: block;
+  }
+
+  li a:hover .name {
     color: var(--color-brand);
     text-decoration: underline;
   }
 
-  .areas__sep {
-    color: var(--color-ink-subtle);
+  .grouped {
+    columns: 2;
+    column-gap: 1.5rem;
+  }
+
+  .group {
+    break-inside: avoid;
+  }
+
+  .grouped .group {
+    padding-bottom: 0.875rem;
+  }
+
+  @media (min-width: 64rem) {
+    .areas {
+      grid-template-columns: 4fr 5fr 4fr;
+    }
+  }
+
+  @media (max-width: 43.74rem) {
+    .grouped {
+      columns: 1;
+    }
+
+    .hint {
+      display: none;
+    }
+
+    li a {
+      padding: 0.75rem 0;
+    }
   }
 </style>

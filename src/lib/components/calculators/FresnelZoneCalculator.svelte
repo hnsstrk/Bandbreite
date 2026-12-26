@@ -1,249 +1,189 @@
 <script lang="ts">
   /**
-   * Fresnel-Zonen-Rechner: Radius der ersten Zone am Hindernis, 60-Prozent-Marke,
-   * größter Radius in Streckenmitte und zweite Zone.
-   *
-   * Geometrie und Presets liegen in `fresnelZone.svelte.ts`, der Seitenriss in
-   * `charts/FresnelZoneDiagram.svelte`.
+   * Fresnel-Zonen-Rechner: Wie viel Platz braucht eine Funkstrecke um die
+   * Sichtlinie, und reicht er über Boden und Hindernis?
    */
-  import { browser } from '$app/environment';
-  import { page } from '$app/state';
-  import { FRESNEL_CLEARANCE_FRACTION, calculateFresnelRadius, frequencyToWavelength } from '$lib/utils/calculations';
-  import { formatNumber, formatWavelength } from '$lib/utils/formatting';
-  import {
-    UrlStateSync,
-    buildShareLink,
-    defaultValues,
-    hasNonDefaults,
-    readParams,
-    syncParamsOnNavigate
-  } from '$lib/utils/urlState.svelte';
-  import Callout from '$lib/components/ui/Callout.svelte';
-  import FormulaBlock from '$lib/components/ui/FormulaBlock.svelte';
-  import NumberInput from '$lib/components/ui/NumberInput.svelte';
-  import ResultCard from '$lib/components/ui/ResultCard.svelte';
-  import FresnelZoneDiagram from '$lib/components/charts/FresnelZoneDiagram.svelte';
-  import CalculatorActions from './CalculatorActions.svelte';
+  import ChartFrame from '$lib/components/charts/ChartFrame.svelte';
+  import FresnelSection from '$lib/components/charts/FresnelSection.svelte';
+  import { shortFrequency, shortLength } from '$lib/components/plot';
+  import { computeFresnelPath, describeClearance } from '$lib/components/widgets/FresnelModel';
+  import { FRESNEL_CLEARANCE_FRACTION, calculateFresnelRadius } from '$lib/utils/calculations';
+  import { formatFixed, formatPowerDb, formatWavelength } from '$lib/utils/formatting';
+  import CalculatorField from './CalculatorField.svelte';
+  import CalculatorGroup from './CalculatorGroup.svelte';
+  import CalculatorShell from './CalculatorShell.svelte';
+  import CalculatorToggle from './CalculatorToggle.svelte';
+  import PresetChips from './PresetChips.svelte';
+  import { CalculatorState } from './calculatorState.svelte';
   import {
     DISTANCE_UNIT_OPTIONS,
     FREQUENCY_UNIT_OPTIONS,
+    FRESNEL_ANTENNA_MAX_M,
+    FRESNEL_ANTENNA_MIN_M,
     FRESNEL_DISTANCE_PRESETS,
     FRESNEL_FREQUENCY_MAX_HZ,
     FRESNEL_FREQUENCY_MIN_HZ,
     FRESNEL_FREQUENCY_PRESETS,
+    FRESNEL_OBSTACLE_MAX_M,
     FRESNEL_PARAMS,
     TOTAL_DISTANCE_MAX_M,
     TOTAL_DISTANCE_MIN_M,
     clampObstaclePosition
   } from './fresnelZone.svelte';
+  import { pickDistanceUnit, pickFrequencyUnit } from './fspl.svelte';
 
-  interface Props {
-    /** Höhe des Seitenrisses in Pixeln */
-    height?: number;
+  const calc = new CalculatorState(FRESNEL_PARAMS);
+
+  /** Das Hindernis bleibt im Inneren der Strecke, auch wenn sie kürzer wird. */
+  const atM = $derived(clampObstaclePosition(calc.values.o, calc.values.d));
+  const path = $derived(
+    computeFresnelPath(calc.values.d, calc.values.f, atM / calc.values.d, calc.values.ho, calc.values.ha)
+  );
+  const radiusM = $derived(path.clearance.radiusM);
+  const secondRadiusM = $derived(calculateFresnelRadius(path.wavelengthM, path.d1M, path.d2M, 2));
+  const wavelength = $derived(formatWavelength(path.wavelengthM));
+  const meters = (value: number) => `${formatFixed(value, 2)} m`;
+
+  function handleDistanceChange(distanceM: number) {
+    calc.values.o = clampObstaclePosition(calc.values.o, distanceM);
   }
 
-  let { height = 400 }: Props = $props();
-
-  const initial = browser ? readParams(page.url.searchParams, FRESNEL_PARAMS) : defaultValues(FRESNEL_PARAMS);
-
-  let frequencyHz = $state(initial.f);
-  let frequencyUnit = $state('GHz');
-  let totalDistanceM = $state(initial.d);
-  let distanceUnit = $state('km');
-  let obstacleRawM = $state(initial.o);
-
-  /** Die Position bleibt immer im Inneren der Strecke, auch wenn diese schrumpft. */
-  let obstaclePositionM = $derived(clampObstaclePosition(obstacleRawM, totalDistanceM));
-
-  const sync = new UrlStateSync(FRESNEL_PARAMS);
-
-  // Gleiche Route, andere Parameter: Zustand aus der URL nachziehen.
-  syncParamsOnNavigate(FRESNEL_PARAMS, sync, (next) => {
-    frequencyHz = next.f;
-    totalDistanceM = next.d;
-    obstacleRawM = next.o;
-  });
-
-  let values = $derived({ f: frequencyHz, d: totalDistanceM, o: obstaclePositionM });
-
-  $effect(() => {
-    sync.push(values);
-    return () => sync.cancel();
-  });
-
-  let shareLink = $derived(buildShareLink(page.url.pathname, values, FRESNEL_PARAMS));
-  let canReset = $derived(hasNonDefaults(values, FRESNEL_PARAMS));
-
-  let wavelengthM = $derived(frequencyHz > 0 ? frequencyToWavelength(frequencyHz) : 0);
-
-  let fresnelRadius1M = $derived(
-    calculateFresnelRadius(wavelengthM, obstaclePositionM, totalDistanceM - obstaclePositionM, 1)
-  );
-  let fresnelRadius2M = $derived(
-    calculateFresnelRadius(wavelengthM, obstaclePositionM, totalDistanceM - obstaclePositionM, 2)
-  );
-  let maxFresnelRadiusM = $derived(calculateFresnelRadius(wavelengthM, totalDistanceM / 2, totalDistanceM / 2, 1));
-  let clearance60M = $derived(fresnelRadius1M * FRESNEL_CLEARANCE_FRACTION);
-
-  function handleDistanceChange(value: number) {
-    obstacleRawM = clampObstaclePosition(obstacleRawM, value);
-  }
-
-  function handleReset() {
-    frequencyHz = FRESNEL_PARAMS.f.default;
-    totalDistanceM = FRESNEL_PARAMS.d.default;
-    obstacleRawM = FRESNEL_PARAMS.o.default;
-    frequencyUnit = 'GHz';
-    distanceUnit = 'km';
+  function applyDistancePreset(distanceM: number) {
+    calc.apply({ d: distanceM, o: clampObstaclePosition(calc.values.o, distanceM) });
   }
 </script>
 
-<div class="calc">
-  <div class="calc__bar">
-    <p class="calc__sub">Hindernisfreiheit einer Funkstrecke</p>
-    <CalculatorActions {shareLink} {canReset} onreset={handleReset} />
-  </div>
-  <div class="fresnel">
-    <div class="fresnel__inputs">
-      <NumberInput
-        label="Frequenz"
-        bind:value={frequencyHz}
-        bind:unit={frequencyUnit}
-        units={FREQUENCY_UNIT_OPTIONS}
-        min={FRESNEL_FREQUENCY_MIN_HZ}
-        max={FRESNEL_FREQUENCY_MAX_HZ}
-        slider
-        sliderScale="log"
-        presets={FRESNEL_FREQUENCY_PRESETS}
-        hint="30 MHz bis 100 GHz"
-      />
-
-      <NumberInput
-        label="Streckenlänge D"
-        bind:value={totalDistanceM}
-        bind:unit={distanceUnit}
-        units={DISTANCE_UNIT_OPTIONS}
-        min={TOTAL_DISTANCE_MIN_M}
-        max={TOTAL_DISTANCE_MAX_M}
-        slider
-        sliderScale="log"
-        presets={FRESNEL_DISTANCE_PRESETS}
-        hint="Abstand zwischen Sender und Empfänger"
-        onchange={handleDistanceChange}
-      />
-
-      <NumberInput
-        label="Hindernis bei d₁"
-        bind:value={obstacleRawM}
-        units={DISTANCE_UNIT_OPTIONS}
-        min={0}
-        max={totalDistanceM}
-        slider
-        hint="Abstand des Hindernisses vom Sender"
-      />
-    </div>
-
-    <div class="fresnel__results">
-      <ResultCard
-        label="1. Fresnel-Zone r₁"
-        value={fresnelRadius1M > 0 ? formatNumber(fresnelRadius1M, 2) : '—'}
-        unit="m"
-        secondary="am Hindernis"
-        emphasis="hero"
-      />
-      <ResultCard
-        label="60 % Freiheit"
-        value={clearance60M > 0 ? formatNumber(clearance60M, 2) : '—'}
-        unit="m"
-        hint="Mindestfreiheit nach ITU-R P.530"
-        tone="success"
-      />
-      <ResultCard
-        label="Größter Radius"
-        value={maxFresnelRadiusM > 0 ? formatNumber(maxFresnelRadiusM, 2) : '—'}
-        unit="m"
-        hint="in Streckenmitte"
-      />
-      <ResultCard
-        label="2. Fresnel-Zone r₂"
-        value={fresnelRadius2M > 0 ? formatNumber(fresnelRadius2M, 2) : '—'}
-        unit="m"
-        hint="destruktive Interferenz"
-      />
-      <ResultCard label="Wellenlänge" value={wavelengthM > 0 ? formatWavelength(wavelengthM) : '—'} hint="λ = c / f" />
-    </div>
-
-    <FormulaBlock
-      formula="rₙ = √( n · λ · d₁ · d₂ / D )"
-      alt="r n gleich Wurzel aus n mal Lambda mal d 1 mal d 2 geteilt durch D"
-      label="Radius der n-ten Fresnel-Zone"
-      number="(1)"
-      variables={[
-        { symbol: 'rₙ', meaning: 'Radius der n-ten Zone', unit: 'm' },
-        { symbol: 'n', meaning: 'Ordnung der Zone', unit: '—' },
-        { symbol: 'λ', meaning: 'Wellenlänge', unit: 'm' },
-        { symbol: 'd₁', meaning: 'Abstand Sender–Hindernis', unit: 'm' },
-        { symbol: 'd₂', meaning: 'Abstand Hindernis–Empfänger', unit: 'm' },
-        { symbol: 'D', meaning: 'Gesamtstrecke d₁ + d₂', unit: 'm' }
-      ]}
+<CalculatorShell
+  href="/rechner/fresnel/"
+  state={calc}
+  result={{ label: '1. Fresnel-Zone am Hindernis', value: meters(radiusM) }}
+  verdict={{
+    status: path.tightest.clearance.status === 'frei' ? 'ja' : 'nein',
+    ...describeClearance(path.tightest)
+  }}
+  readings={[
+    { label: '60 % davon', value: meters(radiusM * FRESNEL_CLEARANCE_FRACTION) },
+    { label: 'In Streckenmitte', value: meters(path.midRadiusM) },
+    { label: '2. Zone', value: meters(secondRadiusM) },
+    { label: 'Beugung am Hindernis', value: formatPowerDb(path.clearance.lossDb) }
+  ]}
+  about="Eine Funkwelle braucht Platz um die Sichtlinie. Bleiben 60 % der ersten Fresnel-Zone frei, geht praktisch nichts zusätzlich zur Freiraumdämpfung verloren. Der Boden wölbt sich mit der Erde, hier mit 4/3 des Erdradius für die Standardatmosphäre. Anteile der zweiten Zone kommen gegenphasig an und schwächen das Signal."
+  formulas={[
+    {
+      text: 'r_n = √(n · λ · d_1 · d_2 / D)',
+      numbers: `= √(1 · ${wavelength} · ${shortLength(path.d1M)} · ${shortLength(path.d2M)} / ${shortLength(calc.values.d)}) = ${meters(radiusM)}`
+    }
+  ]}
+  quantities={[
+    { symbol: 'r_n', meaning: 'Radius der n-ten Zone, hier n = 1', value: meters(radiusM) },
+    { symbol: 'λ', meaning: `Wellenlänge bei ${shortFrequency(calc.values.f)}`, value: wavelength },
+    { symbol: 'd_1', meaning: 'Sender bis Hindernis', value: shortLength(path.d1M) },
+    { symbol: 'd_2', meaning: 'Hindernis bis Empfänger', value: shortLength(path.d2M) },
+    { symbol: 'D', meaning: 'Streckenlänge', value: shortLength(calc.values.d) }
+  ]}
+  source="ITU-R P.530-18 (Freiheit), P.526-15 (Beugung an einer Kante), P.834-9 (Erdradius)"
+>
+  {#snippet presets()}
+    <PresetChips
+      label="Vorgaben Frequenz"
+      title="Frequenz"
+      presets={FRESNEL_FREQUENCY_PRESETS}
+      value={calc.values.f}
+      onselect={(chip) => calc.apply({ f: chip.value })}
     />
-
-    <FresnelZoneDiagram
-      {wavelengthM}
-      {totalDistanceM}
-      {obstaclePositionM}
-      {fresnelRadius1M}
-      {fresnelRadius2M}
-      {maxFresnelRadiusM}
-      {height}
+    <PresetChips
+      label="Vorgaben Strecke"
+      title="Strecke"
+      presets={FRESNEL_DISTANCE_PRESETS}
+      value={calc.values.d}
+      onselect={(chip) => applyDistancePreset(chip.value)}
     />
+  {/snippet}
 
-    <Callout tone="tip" title="Die 60-Prozent-Regel" source="ITU-R P.530-18">
-      Bleiben mindestens 60 % der ersten Fresnel-Zone frei, entsteht praktisch kein Zusatzverlust gegenüber der
-      Freiraumdämpfung. Als Faustformel für die Antennenhöhe gilt: 60 % des Fresnel-Radius plus Hindernishöhe plus
-      Sicherheitsmarge.
-    </Callout>
-  </div>
-</div>
+  {#snippet inputs()}
+    {#key calc.generation}
+      <CalculatorGroup title="Strecke">
+        <CalculatorField
+          label="Frequenz"
+          bind:value={calc.values.f}
+          min={FRESNEL_FREQUENCY_MIN_HZ}
+          max={FRESNEL_FREQUENCY_MAX_HZ}
+          unit={FREQUENCY_UNIT_OPTIONS}
+          pickUnit={pickFrequencyUnit}
+          log
+        />
+        <CalculatorField
+          label="Länge"
+          bind:value={calc.values.d}
+          min={TOTAL_DISTANCE_MIN_M}
+          max={TOTAL_DISTANCE_MAX_M}
+          unit={DISTANCE_UNIT_OPTIONS}
+          pickUnit={pickDistanceUnit}
+          log
+          onchange={handleDistanceChange}
+        />
+        <CalculatorField
+          label="Antennenhöhe"
+          bind:value={calc.values.ha}
+          min={FRESNEL_ANTENNA_MIN_M}
+          max={FRESNEL_ANTENNA_MAX_M}
+          unit="m"
+          log
+          hint="beide Antennen, über Grund"
+        />
+      </CalculatorGroup>
+      <CalculatorGroup title="Hindernis">
+        <CalculatorField
+          label="Ab Sender"
+          value={atM}
+          min={clampObstaclePosition(0, calc.values.d)}
+          max={clampObstaclePosition(calc.values.d, calc.values.d)}
+          unit={DISTANCE_UNIT_OPTIONS}
+          pickUnit={() => pickDistanceUnit(calc.values.d)}
+          step={calc.values.d / 100}
+          onchange={(meters) => (calc.values.o = meters)}
+        />
+        <CalculatorField
+          label="Höhe"
+          bind:value={calc.values.ho}
+          min={0}
+          max={FRESNEL_OBSTACLE_MAX_M}
+          step={1}
+          unit="m"
+        />
+      </CalculatorGroup>
+    {/key}
+    <CalculatorGroup title="Diagramm">
+      <CalculatorToggle label="2. Zone zeigen" bind:checked={calc.values.z2} />
+    </CalculatorGroup>
+  {/snippet}
 
-<style>
-  .fresnel {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .fresnel__inputs {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-    gap: 0.75rem;
-  }
-
-  .fresnel__results {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
-    gap: 0.75rem;
-  }
-
-  .calc {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .calc__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .calc__sub {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-ink-subtle);
-  }
-</style>
+  {#snippet chart()}
+    <ChartFrame
+      interactive
+      description="Geländeschnitt einer Strecke von {shortLength(
+        calc.values.d
+      )} mit der ersten Fresnel-Zone um die Sichtlinie. {describeClearance(path.tightest).text}"
+      footnote="Orange: Ort des Hindernisses, verschiebbar. Höhen stark überhöht. Die Beugung gilt für eine einzelne scharfe Kante."
+    >
+      <FresnelSection
+        {path}
+        antennaHeightM={calc.values.ha}
+        obstacleHeightM={calc.values.ho}
+        secondZone={calc.values.z2}
+        onobstaclechange={(meters) => (calc.values.o = clampObstaclePosition(meters, calc.values.d))}
+      />
+      {#snippet dataTable()}
+        <table>
+          <caption>Radius der Zonen am Hindernis</caption>
+          <tbody>
+            <tr><th scope="row">1. Zone</th><td>{meters(radiusM)}</td></tr>
+            <tr><th scope="row">60 % der 1. Zone</th><td>{meters(radiusM * FRESNEL_CLEARANCE_FRACTION)}</td></tr>
+            <tr><th scope="row">2. Zone</th><td>{meters(secondRadiusM)}</td></tr>
+            <tr><th scope="row">Erdbuckel am Hindernis</th><td>{meters(path.bulgeM)}</td></tr>
+          </tbody>
+        </table>
+      {/snippet}
+    </ChartFrame>
+  {/snippet}
+</CalculatorShell>

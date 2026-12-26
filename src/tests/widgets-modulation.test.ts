@@ -2,7 +2,7 @@
  * Rechenmodell der OFDM-Unterträger (Widget `OfdmWidget`) im Kapitel
  * „Modulation".
  *
- * Referenz: 3GPP TS 36.211 — LTE mit Δf = 15 kHz, also T_s = 66,67 µs;
+ * Referenz: 3GPP TS 36.211 — LTE mit Δf = 15 kHz, also T_u = 66,67 µs;
  * ein Ressourcenblock aus zwölf Unterträgern belegt 180 kHz.
  */
 import { describe, it, expect } from 'vitest';
@@ -21,6 +21,7 @@ import {
   subcarrierFrequencies,
   symbolDurationS
 } from '$lib/components/widgets/OfdmModel';
+import { DEVIATION_MAX_HZ, maxDeviationHz } from '$lib/components/widgets/ModulationOptions';
 
 describe('OfdmModel: orthogonale Unterträger', () => {
   it('rechnet die si-Funktion mit Nullstellen bei ganzen Zahlen', () => {
@@ -31,7 +32,7 @@ describe('OfdmModel: orthogonale Unterträger', () => {
     expect(sinc(0.5)).toBeCloseTo(0.6366, 4);
   });
 
-  it('verknüpft Symboldauer und Trägerabstand über Δf = 1/T_s (LTE: 66,67 µs)', () => {
+  it('verknüpft Symboldauer und Trägerabstand über Δf = 1/T_u (LTE: 66,67 µs)', () => {
     expect(symbolDurationS(LTE_SUBCARRIER_SPACING_HZ)).toBeCloseTo(66.667e-6, 9);
     expect(spacingFromDurationHz(66.6667e-6)).toBeCloseTo(15_000, 0);
     expect(symbolDurationS(DVBT_8K_SPACING_HZ)).toBeCloseTo(896e-6, 6);
@@ -83,5 +84,14 @@ describe('OfdmModel: orthogonale Unterträger', () => {
   it('nennt sinnvolle Reglergrenzen', () => {
     expect(OFDM_LIMITS.subcarriers.min).toBeGreaterThanOrEqual(2);
     expect(OFDM_LIMITS.spacingHz.default).toBe(LTE_SUBCARRIER_SPACING_HZ);
+  });
+});
+
+describe('ModulationOptions: Hub und Träger', () => {
+  it('hält die Augenblicksfrequenz f_c − Δf über null', () => {
+    for (const carrierHz of [45_000, 60_000, 121_000, 500_000]) {
+      expect(carrierHz - maxDeviationHz(carrierHz)).toBeGreaterThan(0);
+      expect(maxDeviationHz(carrierHz)).toBeLessThanOrEqual(DEVIATION_MAX_HZ);
+    }
   });
 });

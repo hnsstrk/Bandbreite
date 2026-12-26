@@ -6,7 +6,7 @@
    * bleibt; die Basis der Optik kommt aus der globalen `.btn-chip`-Regel in
    * `app.css`, inklusive des `aria-pressed`-Zustands.
    */
-  import type { NumberPreset } from './numberInput.svelte';
+  import type { NumberPreset } from './numberInputLogic.svelte';
 
   interface Props {
     /** Bezeichnung des Feldes — sie benennt auch die Gruppe */
@@ -46,7 +46,6 @@
   /* Keine Pillen: die Vorgaben sind kleine, eckige Schaltflächen. */
   .ui-number__preset {
     font-family: inherit;
-    font-size: var(--text-2xs);
-    border-radius: var(--radius-sm);
+    font-size: var(--font-size-xs);
   }
 </style>

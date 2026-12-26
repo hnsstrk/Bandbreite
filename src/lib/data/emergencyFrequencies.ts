@@ -373,7 +373,7 @@ export const EMERGENCY_FREQUENCIES: EmergencyFrequency[] = [
       'Anmeldefreier Jedermannfunk mit 16 Kanälen und höchstens 500 mW ' +
       'Strahlungsleistung; feste Antennen sind nicht zulässig. Praktische ' +
       'Reichweiten liegen im offenen Gelände bei wenigen Kilometern.',
-    source: 'ETSI EN 300 296 / EN 303 406; ECC/DEC/(15)05; BNetzA-Allgemeinzuteilung'
+    source: 'ETSI EN 300 296 / EN 303 405; ECC/DEC/(15)05; BNetzA-Allgemeinzuteilung'
   },
   {
     id: 'freenet',
@@ -389,8 +389,9 @@ export const EMERGENCY_FREQUENCIES: EmergencyFrequency[] = [
     descriptionDE:
       'Nationale Besonderheit im VHF-Bereich mit sechs nicht zusammenhängenden ' +
       'Kanälen: 149,0250 / 149,0375 / 149,0500 / 149,0875 / 149,1000 / 149,1125 MHz. ' +
-      'Höchstens 500 mW Strahlungsleistung, keine Nutzung außerhalb Deutschlands.',
-    source: 'BNetzA-Allgemeinzuteilung Freenet'
+      'Höchstens 1 W Strahlungsleistung (ERP), nahe Belgien und Polen 0,5 W. ' +
+      'Keine Nutzung außerhalb Deutschlands.',
+    source: 'BNetzA, Vfg. 45/2025'
   },
   {
     id: 'cb-funk',

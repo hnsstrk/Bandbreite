@@ -1,17 +1,17 @@
 /**
- * Beschreibung des Radar-Reichweiten-Rechners: Bereiche, Presets, URL-Parameter.
+ * Beschreibung des Radar-Reichweiten-Rechners: Bereiche, Vorgaben, URL-Parameter.
  *
  * Die Presets tragen eine **ID**. Der aktive Chip wird über diese ID bestimmt,
- * nicht über den Zahlenwert — sonst leuchten „PKW" und „Verkehrsflugzeug"
+ * nicht über den Zahlenwert, sonst leuchten „PKW" und „Verkehrsflugzeug"
  * gleichzeitig auf, weil beide σ = 100 m² haben.
  */
 
 import { RCS_REFERENCE } from '$lib/data/constants';
 import { FREQUENCY_UNITS } from '$lib/data/units';
 import type { ParamSpecs } from '$lib/utils/urlState.svelte';
-import type { PresetChip } from './presetChips.svelte';
+import type { PresetChip } from './presetChipsLogic.svelte';
 
-export { activePresetId, type PresetChip } from './presetChips.svelte';
+export { activePresetId, type PresetChip } from './presetChipsLogic.svelte';
 
 /** Reglergrenzen der Radarfrequenz: 100 MHz bis 100 GHz, logarithmisch. */
 export const RADAR_FREQUENCY_MIN_HZ = 1e8;
@@ -39,8 +39,18 @@ export const SYSTEM_LOSS_MAX_DB = 30;
 
 export const FREQUENCY_UNIT_OPTIONS = FREQUENCY_UNITS;
 
-/** Nur Watt — die Sendeleistung deckt über den Regler zehn Dekaden ab. */
-export const POWER_UNIT_OPTIONS = [{ id: 'w', symbol: 'W', factor: 1 }];
+/** Einheiten der Sendeleistung: Sie überdeckt zehn Dekaden. */
+export const POWER_UNIT_OPTIONS = [
+  { id: 'mw', symbol: 'mW', factor: 1e-3 },
+  { id: 'w', symbol: 'W', factor: 1 },
+  { id: 'kw', symbol: 'kW', factor: 1e3 },
+  { id: 'megaw', symbol: 'MW', factor: 1e6 }
+];
+
+/** Einheit, in der die Sendeleistung gut lesbar ist. */
+export function pickPowerUnit(watts: number): string {
+  return [...POWER_UNIT_OPTIONS].reverse().find((unit) => watts >= unit.factor)?.id ?? 'mw';
+}
 
 export const RADAR_PARAMS = {
   f: { default: 9.4e9, min: RADAR_FREQUENCY_MIN_HZ, max: RADAR_FREQUENCY_MAX_HZ },

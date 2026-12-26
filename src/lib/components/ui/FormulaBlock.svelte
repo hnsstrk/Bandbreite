@@ -11,6 +11,9 @@
    * aus dem Projektcode stammen, niemals aus Benutzereingaben.
    * `alt` ist die gesprochene Fassung und bei `math` verpflichtend.
    */
+  import { spokenSubscripts } from '$lib/utils/subscript';
+  import MathText from './MathText.svelte';
+
   interface Variable {
     symbol: string;
     meaning: string;
@@ -36,7 +39,7 @@
   let { math, formula, alt, label, number, variables = [], class: klass = '' }: Props = $props();
 
   const captionId = $props.id();
-  const spoken = $derived(alt ?? formula ?? label ?? '');
+  const spoken = $derived(spokenSubscripts(alt ?? formula ?? label ?? ''));
 </script>
 
 <figure class="ui-formula {klass}" aria-labelledby={label ? captionId : undefined}>
@@ -46,7 +49,7 @@
         <!-- eslint-disable-next-line svelte/no-at-html-tags -->
         {@html math}
       {:else if formula}
-        <span class="ui-formula__text" aria-hidden={spoken ? 'true' : undefined}>{formula}</span>
+        <span class="ui-formula__text" aria-hidden={spoken ? 'true' : undefined}><MathText text={formula} /></span>
       {/if}
     </div>
     {#if number}
@@ -58,9 +61,11 @@
     <dl class="ui-formula__legend">
       {#each variables as variable (variable.symbol)}
         <div class="ui-formula__legend-row">
-          <dt>{variable.symbol}</dt>
+          <dt><MathText text={variable.symbol} /></dt>
           <dd>
-            {variable.meaning}{#if variable.unit}<span class="ui-formula__unit">in {variable.unit}</span>{/if}
+            <MathText text={variable.meaning} />{#if variable.unit}<span class="ui-formula__unit"
+                >in {variable.unit}</span
+              >{/if}
           </dd>
         </div>
       {/each}
@@ -68,17 +73,15 @@
   {/if}
 
   {#if label}
-    <figcaption class="ui-formula__caption" id={captionId}>{label}</figcaption>
+    <figcaption class="ui-formula__caption" id={captionId}><MathText text={label} /></figcaption>
   {/if}
 </figure>
 
 <style>
   .ui-formula {
     margin: 0.75rem 0;
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-control);
-    background-color: transparent;
+    padding-block: 0.5rem;
+    border-block: 1px solid var(--color-line-subtle);
   }
 
   .ui-formula__body {
@@ -92,7 +95,8 @@
     min-width: 0;
     overflow-x: auto;
     text-align: left;
-    font-size: var(--font-size-base);
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
     color: var(--color-ink);
   }
 
@@ -103,31 +107,28 @@
   .ui-formula__text {
     display: inline-block;
     font-family: var(--font-mono);
-    font-size: var(--font-size-base);
-    white-space: nowrap;
+    font-weight: var(--font-weight-medium);
   }
 
   .ui-formula__number {
     flex: none;
     font-size: var(--font-size-sm);
-    color: var(--color-ink-faint);
+    color: var(--color-ink-subtle);
     font-variant-numeric: tabular-nums;
   }
 
   .ui-formula__legend {
-    display: flex;
-    flex-direction: column;
-    gap: 0.125rem;
     margin: 0.5rem 0 0;
-    padding-top: 0.375rem;
-    border-top: 1px solid var(--color-line-subtle);
-    font-size: var(--font-size-sm);
+    font-size: 0.875rem;
+    line-height: 1.25rem;
   }
 
   .ui-formula__legend-row {
     display: flex;
-    gap: 0.625rem;
+    gap: 0.75rem;
     align-items: baseline;
+    padding-block: 0.25rem;
+    border-top: 1px solid var(--color-line-subtle);
   }
 
   .ui-formula__legend-row dt {
@@ -149,9 +150,9 @@
   }
 
   .ui-formula__caption {
-    margin-top: 0.375rem;
-    font-size: var(--font-size-xs);
-    color: var(--color-ink-subtle);
-    text-align: left;
+    margin-top: 0.25rem;
+    font-size: var(--font-size-sm);
+    line-height: 1.125rem;
+    color: var(--color-ink-muted);
   }
 </style>

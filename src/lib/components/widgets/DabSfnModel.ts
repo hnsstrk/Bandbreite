@@ -71,10 +71,12 @@ export const DAB_MODES: DabMode[] = [
   }
 ];
 
-/** Reglerbereiche: Senderabstand und Lage des Empfängers auf der Verbindung. */
+/** Reglerbereiche: Senderabstand und Lage des Empfängers in Prozent des Senderabstands. */
 export const DAB_SFN_LIMITS = {
   spacingM: { min: 10_000, max: 150_000, default: 60_000 },
-  positionPercent: { min: 0, max: 100, default: 20 }
+  positionPercent: { min: -20, max: 120, default: 20 },
+  /** Versatz quer zur Verbindungslinie in Prozent des Senderabstands */
+  offsetPercent: { min: -20, max: 20, default: 0 }
 } as const;
 
 /** Pfadverlustexponent der Pegelabschätzung (Freiraum). */
@@ -120,18 +122,19 @@ export interface DabSfnResult {
 }
 
 /**
- * Empfänger auf der Verbindungslinie zweier Sender.
- * `positionFraction` = 0 steht am ersten Sender, 1 am zweiten.
+ * Empfänger an einem beliebigen Ort. `positionFraction` = 0 steht auf Höhe des
+ * ersten Senders, 1 auf Höhe des zweiten; `offsetM` misst quer zur Verbindungslinie.
  */
 export function computeDabSfn(
   spacingM: number,
   positionFraction: number,
   guardS: number,
+  offsetM = 0,
   pathExponent: number = DAB_SFN_PATH_EXPONENT
 ): DabSfnResult {
-  const clamped = Math.min(1, Math.max(0, positionFraction));
-  const distance1M = Math.max(MIN_DISTANCE_M, spacingM * clamped);
-  const distance2M = Math.max(MIN_DISTANCE_M, spacingM * (1 - clamped));
+  const alongM = spacingM * positionFraction;
+  const distance1M = Math.max(MIN_DISTANCE_M, Math.hypot(alongM, offsetM));
+  const distance2M = Math.max(MIN_DISTANCE_M, Math.hypot(spacingM - alongM, offsetM));
   const pathDifferenceM = Math.abs(distance2M - distance1M);
   const guardM = guardDistanceM(guardS);
   const near = Math.min(distance1M, distance2M);
@@ -150,6 +153,35 @@ export function computeDabSfn(
     combinedGainDb: withinGuard ? 10 * safeLog(1 + powerRatio, 10, 0) : 0,
     marginM: guardM - pathDifferenceM
   };
+}
+
+/** Punkt der Karte in Metern: x ab Sender 1 längs der Verbindung, y quer dazu. */
+export interface MapPoint {
+  x: number;
+  y: number;
+}
+
+/**
+ * Grenze, an der der Wegunterschied genau das Schutzintervall ausfüllt: der
+ * Hyperbelast um Sender 1, bis `reachM` hinter ihn. Der Ast um Sender 2 liegt
+ * spiegelbildlich bei `spacingM − x`. Leer, wenn die Sender näher beieinander
+ * stehen als c·Δ; dann bleibt jeder Ort im Schutzintervall.
+ */
+export function guardBoundary(
+  spacingM: number,
+  guardS: number,
+  reachM: number,
+  samples = 97
+): MapPoint[] {
+  const a = guardDistanceM(guardS) / 2;
+  const focus = spacingM / 2;
+  if (!(a > 0) || focus <= a) return [];
+  const b = Math.sqrt(focus ** 2 - a ** 2);
+  const end = Math.acosh(Math.max(1, safeDivide(focus + reachM, a, 1)));
+  return Array.from({ length: samples }, (_, k) => {
+    const t = end * ((2 * k) / (samples - 1) - 1);
+    return { x: focus - a * Math.cosh(t), y: b * Math.sinh(t) };
+  });
 }
 
 /** Größter Senderabstand, bei dem jeder Punkt der Linie im Schutzintervall bleibt. */

@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { activePresetId, type PresetChip } from '$lib/components/calculators/presetChips.svelte';
+import { MODULATION_SCHEMES } from '$lib/data/constants';
+import {
+  activePresetId,
+  type PresetChip
+} from '$lib/components/calculators/presetChipsLogic.svelte';
 import {
   FSPL_PARAMS,
   pickDistanceUnit,
@@ -12,10 +16,10 @@ import {
 } from '$lib/components/calculators/radarRange.svelte';
 import {
   CAPACITY_PARAMS,
-  MODULATION_ENTRIES,
   SHANNON_CURVE,
   achievableModulation,
-  practicalDataRate
+  practicalDataRate,
+  shannonLimitDb
 } from '$lib/components/calculators/channelCapacity.svelte';
 import {
   CHART_MEDIA,
@@ -34,21 +38,31 @@ import {
 import {
   LINK_BUDGET_PARAMS,
   LINK_PRESETS,
+  isFreeSpaceModelValid,
   presetDistanceM,
-  presetFrequencyHz
+  presetFrequencyHz,
+  presetParams
 } from '$lib/components/calculators/linkBudget.svelte';
 import {
-  buildWaterfallSteps,
-  stepLabel,
-  waterfallDomain,
-  waterfallTicks
-} from '$lib/components/charts/waterfallData';
+  chainLevelSteps,
+  levelDomain,
+  levelGroups,
+  linkLevelSteps,
+  signedDb
+} from '$lib/components/charts/levelPlan';
 import {
   ATTENUATION_SERIES,
-  formatAttenuationValue
+  attenuationLines,
+  visibleSeries
 } from '$lib/components/charts/attenuationChartData';
+import { formatAttenuation } from '$lib/utils/formatting';
 import { FSPL_SERIES, generateFsplCurve } from '$lib/components/charts/fsplChartData';
-import { calculateFSPL, calculateSkinDepth, frequencyToWavelength } from '$lib/utils/calculations';
+import {
+  calculateFSPL,
+  calculateSkinDepth,
+  calculateSpectralEfficiency,
+  frequencyToWavelength
+} from '$lib/utils/calculations';
 
 // ---------------------------------------------------------------------------
 // Preset-Chips: der Doppelaktiv-Bug
@@ -141,10 +155,12 @@ describe('fsplChartData', () => {
     expect(generateFsplCurve(Number.NaN)).toEqual([]);
   });
 
-  it('nutzt ausschließlich Serien-Tokens als Farben', () => {
+  it('färbt die geordneten Frequenzen mit Blaustufen aus Tokens, jede anders', () => {
     for (const series of FSPL_SERIES) {
-      expect(series.color).toMatch(/^var\(--color-series-\d\)$/);
+      expect(series.color).toMatch(/var\(--color-step-\d\)/);
+      expect(series.color).not.toContain('#');
     }
+    expect(new Set(FSPL_SERIES.map((series) => series.color)).size).toBe(FSPL_SERIES.length);
   });
 });
 
@@ -182,14 +198,14 @@ describe('Kanalkapazität', () => {
   });
 
   it('rechnet die praktische Datenrate aus Bandbreite und bit/Symbol', () => {
-    const qpsk = MODULATION_ENTRIES.find((entry) => entry.name === 'QPSK');
+    const qpsk = MODULATION_SCHEMES.find((entry) => entry.name === 'QPSK');
     expect(qpsk).toBeDefined();
     // 20 MHz / 1,25 · 2 bit · 0,8 = 25,6 Mbit/s
     expect(practicalDataRate(20e6, qpsk!)).toBeCloseTo(25.6e6, -3);
   });
 
   it('liefert bei Bandbreite null keine Datenrate', () => {
-    expect(practicalDataRate(0, MODULATION_ENTRIES[0])).toBe(0);
+    expect(practicalDataRate(0, MODULATION_SCHEMES[0])).toBe(0);
   });
 
   it('die Shannon-Kennlinie steigt monoton', () => {
@@ -198,9 +214,18 @@ describe('Kanalkapazität', () => {
     }
   });
 
-  it('nutzt Serien-Tokens für die Modulationsfarben', () => {
-    for (const entry of MODULATION_ENTRIES) {
-      expect(entry.token).toMatch(/^var\(--color-series-\d\)$/);
+  it('nennt die Shannon-Grenze als Umkehrung der Kennlinie', () => {
+    // 1 bit/s/Hz braucht SNR 1, also 0 dB; 10 bit/s/Hz brauchen 30,1 dB.
+    expect(shannonLimitDb(1)).toBeCloseTo(0, 9);
+    expect(shannonLimitDb(10)).toBeCloseTo(30.1, 1);
+    expect(calculateSpectralEfficiency(shannonLimitDb(6))).toBeCloseTo(6, 9);
+  });
+
+  it('jede Modulation liegt jenseits der Shannon-Grenze', () => {
+    for (const scheme of MODULATION_SCHEMES) {
+      expect(scheme.requiredSnrDb, scheme.name).toBeGreaterThan(
+        shannonLimitDb(scheme.bitsPerSymbol)
+      );
     }
   });
 
@@ -324,66 +349,75 @@ const SAMPLE_BUDGET = {
   linkViable: true
 };
 
-describe('waterfallData', () => {
-  it('baut die Stufenfolge ohne vernachlässigbare Beiträge', () => {
-    const steps = buildWaterfallSteps(SAMPLE_BUDGET);
-    expect(steps.map((step) => step.shortLabel)).toEqual([
-      'TX',
-      '+G_TX',
-      '−L_TX',
-      'FSPL',
-      '+G_RX',
-      '−L_RX',
-      'P_RX'
+describe('Pegelplan', () => {
+  it('baut die Stufenfolge ohne vernachlässigbare Beiträge: Kabel vor Antenne', () => {
+    const steps = linkLevelSteps(SAMPLE_BUDGET);
+    expect(steps.map((step) => step.id)).toEqual([
+      'tx-power',
+      'tx-cable',
+      'tx-antenna',
+      'fspl',
+      'rx-antenna',
+      'rx-cable'
     ]);
   });
 
   it('nimmt Atmosphäre und sonstige Verluste auf, sobald sie zählen', () => {
-    const steps = buildWaterfallSteps({
+    const steps = linkLevelSteps({ ...SAMPLE_BUDGET, atmosphericLossDb: 3, miscLossDb: 2 });
+    expect(steps.map((step) => step.id)).toContain('atmosphere');
+    expect(steps.map((step) => step.id)).toContain('misc');
+  });
+
+  it('führt den Pegel Stufe für Stufe bis zur Empfangsleistung', () => {
+    const steps = linkLevelSteps(SAMPLE_BUDGET);
+    expect(steps.map((step) => step.level)).toEqual([20, 19, 21, -79, -77, -78]);
+    expect(steps[2].note).toBe('EIRP');
+    expect(steps[2].level).toBe(SAMPLE_BUDGET.eirpDbm);
+  });
+
+  it('endet auch dann beim Empfangspegel, wenn ein kleiner Beitrag entfällt', () => {
+    const steps = linkLevelSteps({
       ...SAMPLE_BUDGET,
-      atmosphericLossDb: 3,
-      miscLossDb: 2
+      atmosphericLossDb: 0.05,
+      receivedPowerDbm: -78.05
     });
-    expect(steps.map((step) => step.shortLabel)).toContain('Atm.');
-    expect(steps.map((step) => step.shortLabel)).toContain('Sonst.');
-  });
-
-  it('führt den Pegel korrekt bis zur Empfangsleistung', () => {
-    const steps = buildWaterfallSteps(SAMPLE_BUDGET);
-    const beforeResult = steps[steps.length - 2];
-    expect(beforeResult.barEnd).toBeCloseTo(SAMPLE_BUDGET.receivedPowerDbm, 6);
-  });
-
-  it('liefert für fehlende Daten keine Stufen', () => {
-    expect(buildWaterfallSteps(null)).toEqual([]);
+    expect(steps.map((step) => step.id)).not.toContain('atmosphere');
+    expect(steps[steps.length - 1].level).toBe(-78.05);
   });
 
   it('beschriftet Gewinne und Verluste mit Vorzeichen', () => {
-    const steps = buildWaterfallSteps(SAMPLE_BUDGET);
-    expect(stepLabel(steps[0])).toBe('20,0');
-    expect(stepLabel(steps[1])).toBe('+2,0');
-    expect(stepLabel(steps[2])).toBe('−1,0');
+    expect(signedDb(-1)).toBe('−1,0');
+    expect(signedDb(2)).toBe('+2,0');
+    expect(signedDb(0)).toBe('0,0');
+    expect(signedDb(0.04)).toBe('0,0');
   });
 
-  it('schließt die Empfindlichkeit in den Achsenbereich ein', () => {
-    const steps = buildWaterfallSteps(SAMPLE_BUDGET);
-    const [min, max] = waterfallDomain(steps, -90);
-    expect(min).toBeLessThanOrEqual(-90);
-    expect(max).toBeGreaterThanOrEqual(21);
+  it('schließt die Schwellen in den Achsenbereich ein', () => {
+    expect(levelDomain(linkLevelSteps(SAMPLE_BUDGET), [-90, -80])).toEqual([-90, 21]);
+    const [min, max] = levelDomain([], []);
+    expect(max).toBeGreaterThan(min);
+    const [low, high] = levelDomain([], [-90]);
+    expect(high).toBeGreaterThan(low);
   });
 
-  it('erzeugt aufsteigende Achsenmarken innerhalb des Bereichs', () => {
-    const ticks = waterfallTicks([-120, 30]);
-    expect(ticks.length).toBeGreaterThan(2);
-    for (let i = 1; i < ticks.length; i++) {
-      expect(ticks[i]).toBeGreaterThan(ticks[i - 1]);
-    }
-    expect(ticks[0]).toBeGreaterThanOrEqual(-120);
-    expect(ticks[ticks.length - 1]).toBeLessThanOrEqual(30);
+  it('fasst die Stufen zu Sender, Strecke und Empfänger zusammen', () => {
+    expect(levelGroups(linkLevelSteps(SAMPLE_BUDGET))).toEqual([
+      { name: 'Sender', from: 0, to: 3 },
+      { name: 'Strecke', from: 3, to: 4 },
+      { name: 'Empfänger', from: 4, to: 6 }
+    ]);
   });
 
-  it('verkraftet einen leeren Wasserfall', () => {
-    expect(waterfallDomain([], -90)).toEqual([-150, 50]);
+  it('zeichnet eine freie Kette mit demselben Modell', () => {
+    const steps = chainLevelSteps([
+      { id: 'a', label: 'Sender', db: 20 },
+      { id: 'b', label: 'Kabel', db: -3 }
+    ]);
+    expect(steps.map((step) => [step.db, step.level])).toEqual([
+      [null, 20],
+      [-3, 17]
+    ]);
+    expect(levelGroups(steps)).toEqual([]);
   });
 });
 
@@ -393,6 +427,32 @@ describe('Link-Budget-Presets', () => {
       expect(presetDistanceM(preset)).toBeGreaterThan(0);
       expect(presetFrequencyHz(preset)).toBeGreaterThan(1e6);
     }
+  });
+
+  // Durchführungsbeschluss (EU) 2025/105: 100 mW EIRP bei 2400–2483,5 MHz
+  it('überschreitet bei 2,4 GHz die EU-Grenze von 20 dBm EIRP nicht', () => {
+    const { pt, gt, lt } = LINK_BUDGET_PARAMS;
+    expect(pt.default + gt.default - lt.default).toBeLessThanOrEqual(20);
+    for (const preset of LINK_PRESETS.filter((p) => presetFrequencyHz(p) === 2.4e9)) {
+      expect(preset.txPower + preset.txGain - preset.txLoss, preset.name).toBeLessThanOrEqual(20);
+    }
+  });
+
+  it('setzt mit jeder Vorgabe sonstige Verluste und Atmosphäre zurück', () => {
+    for (const preset of LINK_PRESETS) {
+      const params = presetParams(preset);
+      expect(Object.keys(params).sort()).toEqual(Object.keys(LINK_BUDGET_PARAMS).sort());
+      expect(params.misc).toBe(0);
+      expect(params.atm).toBe(false);
+      expect(params.path).toBe(preset.name === 'Satellitenlink' ? 'earth-space' : 'terrestrial');
+    }
+  });
+
+  it('trifft unterhalb einer Wellenlänge keine Aussage', () => {
+    // λ bei 1 MHz: 299,792458 m
+    expect(isFreeSpaceModelValid(299, 1e6)).toBe(false);
+    expect(isFreeSpaceModelValid(300, 1e6)).toBe(true);
+    expect(isFreeSpaceModelValid(0, 1e6)).toBe(false);
   });
 
   it('hält alle numerischen Standardwerte innerhalb ihrer Grenzen', () => {
@@ -410,11 +470,35 @@ describe('Link-Budget-Presets', () => {
 // ---------------------------------------------------------------------------
 
 describe('attenuationChartData', () => {
-  it('beschreibt alle sieben Kurven mit Serien-Tokens', () => {
+  const dry = {
+    temperatureK: 288.15,
+    pressureHpa: 1013.25,
+    waterVaporDensity: 7.5,
+    rainRateMmH: 0,
+    fogDensityGM3: 0,
+    snowRateMmH: 0,
+    polarization: 'horizontal' as const,
+    elevationAngleDeg: 0
+  };
+
+  it('beschreibt alle sieben Kurven mit Farbtokens', () => {
     expect(ATTENUATION_SERIES).toHaveLength(7);
     for (const series of ATTENUATION_SERIES) {
-      expect(series.color).toMatch(/^var\(--color-series-\d\)$/);
+      expect(series.color).toMatch(/^var\(--color-[\w-]+\)$/);
     }
+  });
+
+  it('zeigt Niederschlag nur, wenn er eingestellt ist', () => {
+    const ids = (rainRateMmH: number) =>
+      visibleSeries({ ...dry, rainRateMmH }).map((series) => series.id);
+    expect(ids(0)).toEqual(['oxygen', 'waterVapor', 'total']);
+    expect(ids(25)).toEqual(['oxygen', 'waterVapor', 'rain', 'totalAll']);
+  });
+
+  it('lässt Werte unter der Achse weg, statt sie an den Rand zu klemmen', () => {
+    const water = attenuationLines(dry).find((line) => line.id === 'waterVapor')!;
+    expect(water.points[0].y).toBeNaN();
+    expect(water.points.some((point) => point.y === 0.001)).toBe(false);
   });
 
   it('liest den richtigen Wert aus einem Datenpunkt', () => {
@@ -435,11 +519,12 @@ describe('attenuationChartData', () => {
   });
 
   it('formatiert Dämpfungswerte mit passender Genauigkeit', () => {
-    expect(formatAttenuationValue(15)).toBe('15,0');
-    expect(formatAttenuationValue(1.5)).toBe('1,50');
-    expect(formatAttenuationValue(0.15)).toBe('0,150');
-    expect(formatAttenuationValue(0.015)).toBe('0,0150');
-    expect(formatAttenuationValue(0.0001)).toBe('1,00e-4');
-    expect(formatAttenuationValue(Number.NaN)).toBe('—');
+    const unit = ' dB/km';
+    expect(formatAttenuation(15)).toBe('15,0' + unit);
+    expect(formatAttenuation(1.5)).toBe('1,50' + unit);
+    expect(formatAttenuation(0.15)).toBe('0,150' + unit);
+    expect(formatAttenuation(0.015)).toBe('0,0150' + unit);
+    expect(formatAttenuation(0.0001)).toBe('1,00e-4' + unit);
+    expect(formatAttenuation(Number.NaN)).toBe('—');
   });
 });

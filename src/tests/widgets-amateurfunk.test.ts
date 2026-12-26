@@ -4,14 +4,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
-  fitsScale,
   findMode,
   noiseAdvantageDb,
   noiseFloorDbm,
   referenceBandwidthHz,
-  scaleFraction,
   AMATEUR_MODES,
-  MODE_SCALES,
+  MODE_AXIS_HZ,
   REFERENCE_MODE_ID
 } from '$lib/components/widgets/ModeBandwidthModel';
 import { calculateThermalNoiseDbm } from '$lib/utils/calculations';
@@ -55,21 +53,17 @@ describe('Rauschen und Gewinn', () => {
   });
 });
 
-describe('Maßstab der Balken', () => {
-  it('kappt breitere Betriebsarten und meldet sie', () => {
-    const schmal = MODE_SCALES[0].spanHz;
-    expect(scaleFraction(2700, schmal)).toBeCloseTo(0.9, 10);
-    expect(scaleFraction(12_500, schmal)).toBe(1);
-    expect(fitsScale(2700, schmal)).toBe(true);
-    expect(fitsScale(12_500, schmal)).toBe(false);
-    expect(fitsScale(12_500, MODE_SCALES[1].spanHz)).toBe(true);
-    expect(scaleFraction(2700, 0)).toBe(0);
+describe('Gemeinsame Achse der Balken', () => {
+  it('umfasst jede Betriebsart, keine wird abgeschnitten', () => {
+    const [min, max] = MODE_AXIS_HZ;
+    for (const mode of AMATEUR_MODES) {
+      expect(mode.bandwidthHz, mode.id).toBeGreaterThan(min);
+      expect(mode.bandwidthHz, mode.id).toBeLessThan(max);
+    }
   });
 
-  it('im größten Maßstab passen alle Betriebsarten', () => {
-    const span = MODE_SCALES[MODE_SCALES.length - 1].spanHz;
-    for (const mode of AMATEUR_MODES) {
-      expect(fitsScale(mode.bandwidthHz, span), mode.id).toBe(true);
-    }
+  it('reicht über sechs volle Dekaden', () => {
+    const [min, max] = MODE_AXIS_HZ;
+    expect(Math.log10(max / min)).toBeCloseTo(6, 12);
   });
 });

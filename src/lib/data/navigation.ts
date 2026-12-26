@@ -1,9 +1,10 @@
 /**
  * Zentrale Navigations-Registry — Single Source of Truth.
  *
- * Alle Konsumenten (Header, Mega-Menü, MobileMenu, Breadcrumb, Hub-Kacheln,
- * Sitemap, Command-Palette, Verwandte Themen) leiten ihre Daten aus `NAV_TREE`
- * ab. Es gibt keine zweite, händisch gepflegte Label- oder Kachelliste mehr.
+ * Alle Konsumenten (beide Kopfzeilen, Tafel „Alle Seiten“, Brotkrümel im
+ * JSON-LD, Übersichten, Startseite, Sitemap, Befehlspalette, Verwandte Themen)
+ * leiten ihre Daten aus `NAV_TREE` ab. Es gibt keine zweite, händisch gepflegte
+ * Label- oder Kachelliste.
  *
  * Konventionen:
  * - Jeder `href` endet mit einem Schrägstrich (`trailingSlash: 'always'`).
@@ -11,6 +12,10 @@
  *   in der Navigation ausgegraut dargestellt und **nicht** verlinkt.
  * - `icon` ist ein Name, kein Markup — die Icon-Komponente des Design-Systems
  *   löst ihn auf.
+ * - Der **Baum** bestimmt, wohin eine Seite gehört, nicht ihre Adresse: Glossar,
+ *   Formelsammlung und Notfrequenzen liegen unter „/wissen/“, gehören aber zu
+ *   Nachschlagen; der Frequenzrechner unter „/konverter/“ gehört zu Rechnen.
+ * - `label` ist zugleich Menüname, Brotkrümel und `h1` der Seite.
  */
 
 import { humanizeSegment } from '$lib/utils/slug';
@@ -30,9 +35,15 @@ export interface NavNode {
   id: string;
   /** Anzeigename in Navigation, Breadcrumb und Kachel. */
   label: string;
+  /** Kurzform für die zweite Kopfzeile, wo der volle Name zu lang ist. */
+  short?: string;
+  /** Zwischenüberschrift unter den Geschwistern (Rechner). */
+  group?: string;
   /** Route mit Trailing Slash. */
   href: string;
-  /** Ein Satz für Kacheln, Mega-Menü und Suchergebnisse. */
+  /** Halbsatz für Startseite und Übersichten; ohne ihn gilt `description`. */
+  hint?: string;
+  /** Ein Satz für Seitenkopf-Metadaten, Sitemap und Suchergebnisse. */
   description?: string;
   /** Name eines Icons (kein Markup). */
   icon?: string;
@@ -53,7 +64,7 @@ export interface NavNode {
 
 export const NAV_TREE: NavNode[] = [
   {
-    // Portalseite unter „/" — der einzige Knoten ohne Pfadsegment; seine ID
+    // Portalseite unter „/“ — der einzige Knoten ohne Pfadsegment; seine ID
     // lautet deshalb 'start' statt eines aus dem Pfad abgeleiteten Namens.
     id: 'start',
     label: 'Start',
@@ -61,7 +72,7 @@ export const NAV_TREE: NavNode[] = [
     icon: 'spectrum',
     status: 'live',
     description:
-      'Portalseite: Einstieg in Spektrum, Werkzeuge, Wissen, Datenbanken und Service — mit Suche und interaktiven Kapiteln.',
+      'Einstieg in Spektrum, Nachschlagewerk, Rechner und Lehrtexte zur Funktechnik — mit Suche und dem ganzen Spektrum auf einen Blick.',
     keywords: ['Start', 'Startseite', 'Portal', 'Übersicht', 'Bandbreite', 'Einstieg']
   },
   {
@@ -80,145 +91,226 @@ export const NAV_TREE: NavNode[] = [
       'ITU',
       'IEEE',
       'NATO',
-      'Dashboard'
+      'Dashboard',
+      'Dämpfung',
+      'Bandzuordnung'
+    ]
+  },
+  {
+    id: 'datenbanken',
+    label: 'Nachschlagen',
+    href: '/datenbanken/',
+    icon: 'database',
+    status: 'live',
+    description:
+      'Zahlen, Bänder, Dienste, Sender, Formeln und Begriffe der Funktechnik zum schnellen Nachschlagen.',
+    keywords: [
+      'Datenbank',
+      'Referenz',
+      'Tabelle',
+      'Nachschlagen',
+      'Datenbanken',
+      'Nachschlagewerk'
     ],
     children: [
       {
-        id: 'spektrum.anwendungen',
-        label: 'Anwendungen im Spektrum',
-        href: '/spektrum/anwendungen/',
-        icon: 'radio',
+        id: 'datenbanken.frequenzbaender',
+        label: 'Frequenzbänder',
+        href: '/datenbanken/frequenzbaender/',
+        icon: 'table',
         status: 'live',
+        hint: 'Bänder nach ITU, IEEE und NATO, dazu Amateurfunk und Rundfunk',
         description:
-          'Welcher Dienst nutzt welches Band? Rundfunk, Mobilfunk, Radar, Satellit und WLAN als Überlagerung im Spektrum.',
-        keywords: ['Rundfunk', 'Mobilfunk', 'Radar', 'Satellit', 'WLAN', 'Dienste']
+          'Alle Bänder nach ITU, IEEE, NATO sowie Amateurfunk- und Rundfunkbänder mit Eigenschaften und Anwendungen.',
+        keywords: [
+          'ITU-Bänder',
+          'IEEE-Bänder',
+          'NATO-Bänder',
+          'Amateurfunkbänder',
+          'Rundfunkbänder',
+          'ELF',
+          'VHF',
+          'UHF',
+          'SHF',
+          'X-Band',
+          'Ku-Band'
+        ]
       },
       {
-        id: 'spektrum.sendeleistungen',
-        label: 'Sendeleistungen',
-        href: '/spektrum/sendeleistungen/',
-        icon: 'power',
+        id: 'datenbanken.funkdienste',
+        label: 'Funkanwendungen',
+        href: '/datenbanken/funkdienste/',
+        icon: 'list',
         status: 'live',
+        hint: 'Wer funkt wo und mit welcher Leistung',
         description:
-          'Typische Sendeleistungen von Rundfunk-, Radar-, Mobilfunk- und Satellitensystemen über der Frequenz aufgetragen.',
-        keywords: ['Leistung', 'Watt', 'dBm', 'EIRP', 'Sender']
+          'Wer funkt wo und mit welcher Leistung: Funkanwendungen nach Frequenz, Kategorie, Region und typischer Sendeleistung.',
+        keywords: [
+          'Funkdienst',
+          'Zuweisung',
+          'Kategorie',
+          'ISM',
+          'PMR',
+          'Seefunk',
+          'Flugfunk',
+          'Funkdienste',
+          'Funkanwendungen',
+          'Anwendungen im Spektrum',
+          'Sendeleistungen',
+          'Sendeleistung',
+          'EIRP',
+          'Rundfunk',
+          'Mobilfunk',
+          'Radar',
+          'Satellit',
+          'WLAN'
+        ]
+      },
+      {
+        id: 'datenbanken.sender',
+        label: 'Senderdatenbank',
+        href: '/datenbanken/sender/',
+        icon: 'radio-tower',
+        status: 'live',
+        hint: 'Zeitzeichen-, Rundfunk- und Navigationssender mit Standort',
+        description:
+          'Bekannte Zeitzeichen-, Rundfunk- und Navigationssender mit Frequenz, Leistung und Standort.',
+        keywords: ['Sender', 'DCF77', 'Zeitzeichen', 'Langwelle', 'Standort', 'Leistung']
+      },
+      {
+        // Adresse unter „/wissen/“, Platz im Baum unter Nachschlagen: Brotkrümel und
+        // Aktiv-Markierung lesen den Baum, nicht die Adresse.
+        id: 'wissen.funktechnik.notfrequenzen',
+        label: 'Notfrequenzen',
+        href: '/wissen/funktechnik/notfrequenzen/',
+        icon: 'warning',
+        status: 'live',
+        hint: 'Not- und Anruffrequenzen von See-, Flug- und Landfunk',
+        description:
+          'Not-, Anruf- und Sicherheitsfrequenzen von See-, Flug- und Landfunk als filterbare Nachschlagehilfe.',
+        keywords: [
+          'Notruf',
+          'GMDSS',
+          'Kanal 16',
+          'DSC',
+          '121,5 MHz',
+          '406 MHz',
+          'Cospas-Sarsat',
+          'BOS',
+          'PMR446',
+          'CB-Funk',
+          'EPIRB',
+          'NAVTEX',
+          'Sicherheitsfrequenzen',
+          'Anruffrequenzen'
+        ]
+      },
+      {
+        id: 'wissen.mathematik',
+        label: 'Formelsammlung',
+        href: '/wissen/mathematik/',
+        icon: 'sigma',
+        status: 'live',
+        hint: 'Formeln der Hochfrequenztechnik mit Rechenbeispielen',
+        description:
+          'Die wichtigsten Formeln der Hochfrequenztechnik mit Herleitung und Rechenbeispielen.',
+        keywords: [
+          'Formeln',
+          'Dezibel',
+          'FSPL',
+          'Radargleichung',
+          'Shannon',
+          'Radiohorizont',
+          'Logarithmus',
+          'Formelsammlung',
+          'HF-Mathematik',
+          'Mathematik'
+        ]
+      },
+      {
+        id: 'wissen.glossar',
+        label: 'Glossar',
+        href: '/wissen/glossar/',
+        icon: 'book',
+        status: 'live',
+        hint: 'Kurze Definitionen von dB bis Wellenlänge',
+        description:
+          'Nachschlagewerk der Funktechnik: Kurzdefinitionen von dB bis Wellenlänge, durchsuchbar und nach Themen filterbar.',
+        keywords: [
+          'Glossar',
+          'Begriffe',
+          'Lexikon',
+          'Definition',
+          'Abkürzungen',
+          'dB',
+          'EIRP',
+          'SNR',
+          'Nachschlagen'
+        ]
+      },
+      {
+        id: 'datenbanken.historie',
+        label: 'Fernmeldegeschichte',
+        href: '/datenbanken/historie/',
+        icon: 'clock',
+        status: 'live',
+        hint: 'Von den ersten Experimenten bis heute',
+        description:
+          'Zeitleiste der Funk- und Fernmeldetechnik von den ersten Experimenten bis zur Gegenwart.',
+        keywords: [
+          'Geschichte',
+          'Zeitleiste',
+          'Marconi',
+          'Hertz',
+          'Meilensteine',
+          'Geschichte der Funktechnik'
+        ]
       }
     ]
   },
   {
     id: 'rechner',
-    label: 'Rechner',
+    label: 'Rechnen',
     href: '/rechner/',
     icon: 'calculator',
     status: 'live',
     description:
       'Werkzeuge für die Funkplanung: Eingabe, Formel, Ergebnis — von der Freiraumdämpfung bis zur Fresnel-Zone.',
-    keywords: ['Rechner', 'Formel', 'Berechnung', 'Werkzeuge'],
+    keywords: ['Rechner', 'Formel', 'Berechnung', 'Werkzeuge', 'Konverter', 'Umrechnung'],
     children: [
       {
-        id: 'rechner.fspl',
-        label: 'Freiraumdämpfung (FSPL)',
-        href: '/rechner/fspl/',
-        icon: 'trending-down',
+        id: 'konverter.frequenz',
+        label: 'Frequenz und Wellenlänge',
+        short: 'Wellenlänge',
+        group: 'Umrechnen',
+        href: '/konverter/frequenz/',
+        icon: 'wave',
         status: 'live',
+        hint: 'λ aus f und umgekehrt',
         description:
-          'Signalverlust im freien Raum zwischen Sender und Empfänger, mit Mehrfrequenz-Vergleich.',
-        keywords: ['FSPL', 'Freiraumdämpfung', 'Pfadverlust', 'Path Loss', 'Reichweite']
-      },
-      {
-        id: 'rechner.link-budget',
-        label: 'Link-Budget',
-        href: '/rechner/link-budget/',
-        icon: 'bar-chart',
-        status: 'live',
-        description:
-          'Vollständige Signalpfad-Analyse mit Sendeleistung, Antennengewinnen, Verlusten und Schwundreserve.',
-        keywords: ['Link Budget', 'EIRP', 'Empfangspegel', 'Schwundreserve', 'Systemgewinn']
-      },
-      {
-        id: 'rechner.radar',
-        label: 'Radar-Reichweite',
-        href: '/rechner/radar/',
-        icon: 'target',
-        status: 'live',
-        description:
-          'Radargleichung: Sendeleistung, Antennengewinn, Rückstreuquerschnitt und Empfindlichkeit ergeben die Reichweite.',
-        keywords: ['Radargleichung', 'RCS', 'Rückstreuquerschnitt', 'Radar', 'Reichweite']
-      },
-      {
-        id: 'rechner.kanalkapazitaet',
-        label: 'Kanalkapazität',
-        href: '/rechner/kanalkapazitaet/',
-        icon: 'signal',
-        status: 'live',
-        description:
-          'Shannon-Hartley: maximale Datenrate aus Bandbreite und Signal-Rausch-Verhältnis.',
-        keywords: ['Shannon', 'Hartley', 'SNR', 'Bandbreite', 'Datenrate', 'Kanalkapazität']
-      },
-      {
-        id: 'rechner.skin-tiefe',
-        label: 'Skin-Tiefe',
-        href: '/rechner/skin-tiefe/',
-        icon: 'layers',
-        status: 'live',
-        description:
-          'Eindringtiefe elektromagnetischer Wellen in leitfähige Materialien in Abhängigkeit von Frequenz und Material.',
-        keywords: ['Skin-Effekt', 'Eindringtiefe', 'Leitfähigkeit', 'Permeabilität', 'Abschirmung']
-      },
-      {
-        id: 'rechner.fresnel',
-        label: 'Fresnel-Zone',
-        href: '/rechner/fresnel/',
-        icon: 'ellipse',
-        status: 'live',
-        description:
-          'Radius der Fresnel-Zonen und die nötige Hindernisfreiheit einer Sichtverbindung.',
-        keywords: ['Fresnel', 'Sichtverbindung', 'Line of Sight', 'Hindernisfreiheit', 'Clearance']
-      },
-      {
-        id: 'rechner.antennengewinn',
-        label: 'Antennengewinn',
-        href: '/rechner/antennengewinn/',
-        icon: 'antenna',
-        status: 'live',
-        description:
-          'Gewinn, Halbwertsbreite, Wirkfläche und Fernfeldabstand einer Parabolantenne — samt Umkehrung zum nötigen Durchmesser.',
+          'Umrechnung zwischen Frequenz und Wellenlänge über das gesamte elektromagnetische Spektrum.',
         keywords: [
-          'Antennengewinn',
-          'Parabolantenne',
-          'dBi',
-          'dBd',
-          'Öffnungswinkel',
-          'Wirkfläche',
-          'Fernfeld',
-          'Spiegel'
-        ]
-      },
-      {
-        id: 'rechner.radiohorizont',
-        label: 'Radiohorizont',
-        href: '/rechner/radiohorizont/',
-        icon: 'globe',
-        status: 'live',
-        description:
-          'Sichtweite über die gekrümmte Erde aus den Antennenhöhen, mit einstellbarem k-Faktor der Refraktion.',
-        keywords: [
-          'Radiohorizont',
-          'Sichtweite',
-          'Erdkrümmung',
-          'k-Faktor',
-          '4/3-Erde',
-          'Refraktion',
-          'Line of Sight',
-          'Antennenhöhe'
+          'Frequenz',
+          'Wellenlänge',
+          'Lambda',
+          'Hz',
+          'MHz',
+          'GHz',
+          'Meter',
+          'Konverter',
+          'Umrechnung',
+          'Einheiten'
         ]
       },
       {
         id: 'rechner.dezibel',
         label: 'Dezibel und Pegel',
+        short: 'Dezibel',
+        group: 'Umrechnen',
         href: '/rechner/dezibel/',
         icon: 'sliders',
         status: 'live',
+        hint: 'Watt, dBm, Volt, dBµV',
         description:
           'Leistung, dBm, dBW, Spannung und dBµV ineinander umrechnen, dazu Merkregeln und eine Kettenrechnung.',
         keywords: [
@@ -233,39 +325,140 @@ export const NAV_TREE: NavNode[] = [
           'Kettenrechnung',
           'Merkregel'
         ]
-      }
-    ]
-  },
-  {
-    id: 'konverter',
-    label: 'Konverter',
-    href: '/konverter/',
-    icon: 'exchange',
-    status: 'live',
-    description: 'Einheitenumrechner für die Funktechnik.',
-    keywords: ['Umrechnung', 'Einheiten', 'Konverter'],
-    children: [
+      },
       {
-        id: 'konverter.frequenz',
-        label: 'Frequenz ↔ Wellenlänge',
-        href: '/konverter/frequenz/',
-        icon: 'wave',
+        id: 'rechner.fspl',
+        label: 'Freiraumdämpfung',
+        group: 'Funkstrecke',
+        href: '/rechner/fspl/',
+        icon: 'trending-down',
         status: 'live',
+        hint: 'Verlust im freien Raum',
         description:
-          'Umrechnung zwischen Frequenz und Wellenlänge über das gesamte elektromagnetische Spektrum.',
-        keywords: ['Frequenz', 'Wellenlänge', 'Lambda', 'Hz', 'MHz', 'GHz', 'Meter']
+          'Signalverlust im freien Raum zwischen Sender und Empfänger, mit Mehrfrequenz-Vergleich.',
+        keywords: ['FSPL', 'Freiraumdämpfung', 'Pfadverlust', 'Path Loss', 'Reichweite']
+      },
+      {
+        id: 'rechner.link-budget',
+        label: 'Link-Budget',
+        group: 'Funkstrecke',
+        href: '/rechner/link-budget/',
+        icon: 'bar-chart',
+        status: 'live',
+        hint: 'Empfangsleistung und Reserve',
+        description:
+          'Vollständige Signalpfad-Analyse mit Sendeleistung, Antennengewinnen, Verlusten und Schwundreserve.',
+        keywords: [
+          'Link Budget',
+          'EIRP',
+          'Empfangspegel',
+          'Schwundreserve',
+          'Systemgewinn',
+          'Streckenbilanz',
+          'Leistungsbilanz'
+        ]
+      },
+      {
+        id: 'rechner.fresnel',
+        label: 'Fresnel-Zone',
+        group: 'Funkstrecke',
+        href: '/rechner/fresnel/',
+        icon: 'ellipse',
+        status: 'live',
+        hint: 'Nötiger Freiraum der Sichtlinie',
+        description:
+          'Radius der Fresnel-Zonen und die nötige Hindernisfreiheit einer Sichtverbindung.',
+        keywords: ['Fresnel', 'Sichtverbindung', 'Line of Sight', 'Hindernisfreiheit', 'Clearance']
+      },
+      {
+        id: 'rechner.radiohorizont',
+        label: 'Radiohorizont',
+        group: 'Funkstrecke',
+        href: '/rechner/radiohorizont/',
+        icon: 'globe',
+        status: 'live',
+        hint: 'Sichtweite aus Antennenhöhen',
+        description:
+          'Sichtweite über die gekrümmte Erde aus den Antennenhöhen, mit einstellbarem k-Faktor der Refraktion.',
+        keywords: [
+          'Radiohorizont',
+          'Sichtweite',
+          'Erdkrümmung',
+          'k-Faktor',
+          '4/3-Erde',
+          'Refraktion',
+          'Line of Sight',
+          'Antennenhöhe'
+        ]
+      },
+      {
+        id: 'rechner.antennengewinn',
+        label: 'Antennengewinn',
+        group: 'Antenne und Radar',
+        href: '/rechner/antennengewinn/',
+        icon: 'antenna',
+        status: 'live',
+        hint: 'Gewinn einer Parabolantenne',
+        description:
+          'Gewinn, Halbwertsbreite, Wirkfläche und Fernfeldabstand einer Parabolantenne — samt Umkehrung zum nötigen Durchmesser.',
+        keywords: [
+          'Antennengewinn',
+          'Parabolantenne',
+          'dBi',
+          'dBd',
+          'Öffnungswinkel',
+          'Wirkfläche',
+          'Fernfeld',
+          'Spiegel'
+        ]
+      },
+      {
+        id: 'rechner.radar',
+        label: 'Radar-Reichweite',
+        group: 'Antenne und Radar',
+        href: '/rechner/radar/',
+        icon: 'target',
+        status: 'live',
+        hint: 'Reichweite aus der Radargleichung',
+        description:
+          'Radargleichung: Sendeleistung, Antennengewinn, Rückstreuquerschnitt und Empfindlichkeit ergeben die Reichweite.',
+        keywords: ['Radargleichung', 'RCS', 'Rückstreuquerschnitt', 'Radar', 'Reichweite']
+      },
+      {
+        id: 'rechner.kanalkapazitaet',
+        label: 'Kanalkapazität',
+        group: 'Signal und Material',
+        href: '/rechner/kanalkapazitaet/',
+        icon: 'signal',
+        status: 'live',
+        hint: 'Höchste Datenrate nach Shannon',
+        description:
+          'Shannon-Hartley: maximale Datenrate aus Bandbreite und Signal-Rausch-Verhältnis.',
+        keywords: ['Shannon', 'Hartley', 'SNR', 'Bandbreite', 'Datenrate', 'Kanalkapazität']
+      },
+      {
+        id: 'rechner.skin-tiefe',
+        label: 'Skin-Tiefe',
+        group: 'Signal und Material',
+        href: '/rechner/skin-tiefe/',
+        icon: 'layers',
+        status: 'live',
+        hint: 'Eindringtiefe in Leiter',
+        description:
+          'Eindringtiefe elektromagnetischer Wellen in leitfähige Materialien in Abhängigkeit von Frequenz und Material.',
+        keywords: ['Skin-Effekt', 'Eindringtiefe', 'Leitfähigkeit', 'Permeabilität', 'Abschirmung']
       }
     ]
   },
   {
     id: 'wissen',
-    label: 'Wissen',
+    label: 'Verstehen',
     href: '/wissen/',
     icon: 'book',
     status: 'live',
     description:
       'Lehrtexte zur Funk- und Hochfrequenztechnik — von der Wellenausbreitung über Modulation bis zur Radartechnik.',
-    keywords: ['Wissen', 'Grundlagen', 'Lehrtext', 'Nachschlagewerk'],
+    keywords: ['Wissen', 'Grundlagen', 'Lehrtext', 'Nachschlagewerk', 'Kapitel'],
     children: [
       {
         id: 'wissen.lernpfade',
@@ -291,6 +484,7 @@ export const NAV_TREE: NavNode[] = [
         href: '/wissen/grundlagen/',
         icon: 'wave',
         status: 'live',
+        hint: 'Elektromagnetische Welle, Dezibel, Leistung und Feldstärke',
         description:
           'Einstieg in die Hochfrequenztechnik: elektromagnetische Welle, Dezibel und Pegel, Leistung und Feldstärke.',
         keywords: [
@@ -376,6 +570,7 @@ export const NAV_TREE: NavNode[] = [
         href: '/wissen/wellenausbreitung/',
         icon: 'waves',
         status: 'live',
+        hint: 'Bodenwelle, Raumwelle, Sichtverbindung, Ionosphäre und Dämpfung',
         description:
           'Bodenwelle, Raumwelle und Sichtverbindung: wie Funkwellen den Weg vom Sender zum Empfänger finden.',
         keywords: [
@@ -422,182 +617,15 @@ export const NAV_TREE: NavNode[] = [
         ]
       },
       {
-        id: 'wissen.funktechnik',
-        label: 'Funk & Fernmeldetechnik',
-        href: '/wissen/funktechnik/',
+        id: 'wissen.antennen',
+        label: 'Antennen',
+        href: '/wissen/antennen/',
         icon: 'antenna',
         status: 'live',
+        hint: 'Gewinn, Richtwirkung, Wirkfläche und Anpassung',
         description:
-          'Kapitel über die Funkdienste: wer welche Frequenzen nutzt und nach welchen Regeln.',
-        keywords: ['Funkdienste', 'Fernmeldetechnik', 'Frequenzplan', 'Betriebsarten'],
-        children: [
-          {
-            id: 'wissen.funktechnik.funkdienste',
-            label: 'Funkdienste & Frequenzplan',
-            href: '/wissen/funktechnik/funkdienste/',
-            icon: 'list',
-            status: 'live',
-            description:
-              'Das Ordnungssystem hinter den Frequenzen: ITU-Funkdienste, Regionen, primäre und sekundäre Zuweisung.',
-            keywords: ['ITU', 'Funkdienst', 'Frequenzplan', 'Zuweisung', 'Regionen', 'BNetzA']
-          },
-          {
-            id: 'wissen.funktechnik.amateurfunk',
-            label: 'Amateurfunk',
-            href: '/wissen/funktechnik/amateurfunk/',
-            icon: 'radio-tower',
-            status: 'live',
-            description:
-              'Bandplan, Zeugnisklassen, Betriebsarten und Rufzeichensystematik des Amateurfunkdienstes.',
-            keywords: ['Amateurfunk', 'Bandplan', 'IARU', 'CW', 'SSB', 'FT8', 'Locator', 'QSL']
-          },
-          {
-            id: 'wissen.funktechnik.mobilfunk',
-            label: 'Mobilfunk',
-            href: '/wissen/funktechnik/mobilfunk/',
-            icon: 'smartphone',
-            status: 'live',
-            description:
-              'Von GSM bis 5G NR: Zellprinzip, Zugriffsverfahren, Duplex und die Bandnummern in Deutschland.',
-            keywords: ['GSM', 'LTE', '5G', 'NR', 'n78', 'FDD', 'TDD', 'OFDMA', 'MIMO', 'mmWave']
-          },
-          {
-            id: 'wissen.funktechnik.rundfunk',
-            label: 'Rundfunk',
-            href: '/wissen/funktechnik/rundfunk/',
-            icon: 'broadcast',
-            status: 'live',
-            description:
-              'Rundfunk von Langwelle bis DVB-T2: Kanalraster, Modulation und Gleichwellennetze.',
-            keywords: [
-              'Langwelle',
-              'Mittelwelle',
-              'Kurzwelle',
-              'UKW',
-              'FM',
-              'DAB+',
-              'DVB-T2',
-              'RDS'
-            ]
-          },
-          {
-            id: 'wissen.funktechnik.seefunk',
-            label: 'Seefunk',
-            href: '/wissen/funktechnik/seefunk/',
-            icon: 'wave',
-            status: 'live',
-            description:
-              'GMDSS-Seegebiete, UKW-Kanäle nach Appendix 18, digitaler Selektivruf, NAVTEX, AIS und Seenotfunkbaken.',
-            keywords: [
-              'Seefunk',
-              'GMDSS',
-              'Kanal 16',
-              'Kanal 70',
-              'DSC',
-              'MMSI',
-              'NAVTEX',
-              'AIS',
-              'EPIRB',
-              'ATIS',
-              'Grenzwelle',
-              '2182 kHz'
-            ]
-          },
-          {
-            id: 'wissen.funktechnik.flugfunk',
-            label: 'Flugfunk',
-            href: '/wissen/funktechnik/flugfunk/',
-            icon: 'signal',
-            status: 'live',
-            description:
-              'Sprechfunk 118 bis 137 MHz mit 8,33-kHz-Raster, Notfrequenzen sowie NDB, VOR, ILS, DME, Transponder und ADS-B.',
-            keywords: [
-              'Flugfunk',
-              '8,33 kHz',
-              'Kanalbezeichnung',
-              '121,5 MHz',
-              'VOR',
-              'ILS',
-              'DME',
-              'NDB',
-              'Transponder',
-              'ADS-B',
-              'ACARS',
-              'ICAO Annex 10'
-            ]
-          },
-          {
-            id: 'wissen.funktechnik.bos',
-            label: 'BOS- und Behördenfunk',
-            href: '/wissen/funktechnik/bos/',
-            icon: 'radio',
-            status: 'live',
-            description:
-              'Vom analogen 4-m- und 2-m-Band zum TETRA-Digitalfunk der Behörden — und der Notruf 112 mit AML und eCall.',
-            keywords: [
-              'BOS',
-              'Behördenfunk',
-              'TETRA',
-              'Digitalfunk',
-              '4-m-Band',
-              '2-m-Band',
-              'POCSAG',
-              'TMO',
-              'DMO',
-              '112',
-              'AML',
-              'eCall'
-            ]
-          },
-          {
-            id: 'wissen.funktechnik.satellitenfunk',
-            label: 'Satellitenfunk',
-            href: '/wissen/funktechnik/satellitenfunk/',
-            icon: 'satellite',
-            status: 'live',
-            description:
-              'Bahnen von LEO bis GEO, Bandbuchstaben und Up-/Downlink, Transponder, EIRP und G/T sowie die wichtigsten Systeme.',
-            keywords: [
-              'Satellitenfunk',
-              'GEO',
-              'MEO',
-              'LEO',
-              'Transponder',
-              'EIRP',
-              'G/T',
-              'Ku-Band',
-              'Ka-Band',
-              'Inmarsat',
-              'Iridium',
-              'Starlink',
-              'QO-100',
-              'DVB-S'
-            ]
-          },
-          {
-            id: 'wissen.funktechnik.notfrequenzen',
-            label: 'Not- und Sicherheitsfrequenzen',
-            href: '/wissen/funktechnik/notfrequenzen/',
-            icon: 'warning',
-            status: 'live',
-            description:
-              'Not-, Anruf- und Sicherheitsfrequenzen von See-, Flug- und Landfunk als filterbare Nachschlagehilfe.',
-            keywords: [
-              'Notruf',
-              'GMDSS',
-              'Kanal 16',
-              'DSC',
-              '121,5 MHz',
-              '406 MHz',
-              'Cospas-Sarsat',
-              'BOS',
-              'PMR446',
-              'CB-Funk',
-              'EPIRB',
-              'NAVTEX'
-            ]
-          }
-        ]
+          'Gewinn, Richtcharakteristik, Wirkfläche und Anpassung — vom Dipol bis zur Gruppenantenne.',
+        keywords: ['Dipol', 'Yagi', 'Parabol', 'Patch', 'Phased Array', 'dBi', 'SWR', 'EIRP']
       },
       {
         id: 'wissen.modulation',
@@ -605,36 +633,9 @@ export const NAV_TREE: NavNode[] = [
         href: '/wissen/modulation/',
         icon: 'activity',
         status: 'live',
+        hint: 'AM, FM, SSB, PSK, QAM und OFDM',
         description: 'Analoge und digitale Modulationsverfahren: AM, FM, SSB, PSK, QAM und OFDM.',
         keywords: ['AM', 'FM', 'SSB', 'ASK', 'FSK', 'PSK', 'QAM', 'OFDM', 'Konstellation']
-      },
-      {
-        id: 'wissen.antennen',
-        label: 'Antennen',
-        href: '/wissen/antennen/',
-        icon: 'antenna',
-        status: 'live',
-        description:
-          'Gewinn, Richtcharakteristik, Wirkfläche und Anpassung — vom Dipol bis zur Gruppenantenne.',
-        keywords: ['Dipol', 'Yagi', 'Parabol', 'Patch', 'Phased Array', 'dBi', 'SWR', 'EIRP']
-      },
-      {
-        id: 'wissen.mathematik',
-        label: 'HF-Mathematik',
-        href: '/wissen/mathematik/',
-        icon: 'sigma',
-        status: 'live',
-        description:
-          'Die wichtigsten Formeln der Hochfrequenztechnik mit Herleitung und Rechenbeispielen.',
-        keywords: [
-          'Formeln',
-          'Dezibel',
-          'FSPL',
-          'Radargleichung',
-          'Shannon',
-          'Radiohorizont',
-          'Logarithmus'
-        ]
       },
       {
         id: 'wissen.radar',
@@ -642,8 +643,9 @@ export const NAV_TREE: NavNode[] = [
         href: '/wissen/radar/',
         icon: 'radar',
         status: 'live',
+        hint: 'Radargleichung, Verfahren und Sekundärradar',
         description:
-          'Kapitel-Hub: Radarprinzip, Radargleichung, Sende- und Auswerteverfahren sowie das kooperative Sekundärradar.',
+          'Radarprinzip, Radargleichung, Sende- und Auswerteverfahren sowie das kooperative Sekundärradar.',
         keywords: ['Radar', 'Pulsradar', 'Doppler', 'FMCW', 'RCS', 'SAR', 'Sekundärradar'],
         children: [
           {
@@ -712,284 +714,220 @@ export const NAV_TREE: NavNode[] = [
         ]
       },
       {
-        id: 'wissen.glossar',
-        label: 'Glossar',
-        href: '/wissen/glossar/',
-        icon: 'book',
-        status: 'live',
-        description:
-          'Nachschlagewerk der Funktechnik: Kurzdefinitionen von dB bis Wellenlänge, durchsuchbar und nach Themen filterbar.',
-        keywords: [
-          'Glossar',
-          'Begriffe',
-          'Lexikon',
-          'Definition',
-          'Abkürzungen',
-          'dB',
-          'EIRP',
-          'SNR',
-          'Nachschlagen'
-        ]
-      }
-    ]
-  },
-  {
-    id: 'datenbanken',
-    label: 'Datenbanken',
-    href: '/datenbanken/',
-    icon: 'database',
-    status: 'live',
-    description:
-      'Durchsuch- und filterbare Datensätze: Frequenzbänder, Funkdienste, Sender und Fernmeldegeschichte.',
-    keywords: ['Datenbank', 'Referenz', 'Tabelle', 'Nachschlagen'],
-    children: [
-      {
-        id: 'datenbanken.frequenzbaender',
-        label: 'Frequenzbänder',
-        href: '/datenbanken/frequenzbaender/',
-        icon: 'table',
-        status: 'live',
-        description:
-          'Alle Bänder nach ITU, IEEE, NATO sowie Amateurfunk- und Rundfunkbänder mit Eigenschaften und Anwendungen.',
-        keywords: [
-          'ITU-Bänder',
-          'IEEE-Bänder',
-          'NATO-Bänder',
-          'Amateurfunkbänder',
-          'Rundfunkbänder',
-          'ELF',
-          'VHF',
-          'UHF',
-          'SHF',
-          'X-Band',
-          'Ku-Band'
-        ]
-      },
-      {
-        id: 'datenbanken.funkdienste',
+        id: 'wissen.funktechnik',
         label: 'Funkdienste',
-        href: '/datenbanken/funkdienste/',
-        icon: 'list',
-        status: 'live',
-        description:
-          'Frequenzzuweisungen nach Dienst und Kategorie, filterbar nach Frequenzbereich, Region und Standard.',
-        keywords: ['Funkdienst', 'Zuweisung', 'Kategorie', 'ISM', 'PMR', 'Seefunk', 'Flugfunk']
-      },
-      {
-        id: 'datenbanken.sender',
-        label: 'Senderdatenbank',
-        href: '/datenbanken/sender/',
-        icon: 'radio-tower',
-        status: 'live',
-        description:
-          'Bekannte Zeitzeichen-, Rundfunk- und Navigationssender mit Frequenz, Leistung und Standort.',
-        keywords: ['Sender', 'DCF77', 'Zeitzeichen', 'Langwelle', 'Standort', 'Leistung']
-      },
-      {
-        id: 'datenbanken.historie',
-        label: 'Fernmeldegeschichte',
-        href: '/datenbanken/historie/',
-        icon: 'clock',
-        status: 'live',
-        description:
-          'Zeitleiste der Funk- und Fernmeldetechnik von den ersten Experimenten bis zur Gegenwart.',
-        keywords: ['Geschichte', 'Zeitleiste', 'Marconi', 'Hertz', 'Meilensteine']
-      }
-    ]
-  },
-  {
-    id: 'service',
-    label: 'Service',
-    href: '/service/',
-    icon: 'info',
-    status: 'live',
-    description: 'Sitemap, Quellenlage und Hinweise zum Projekt.',
-    keywords: ['Service', 'Sitemap', 'Quellen', 'Über'],
-    children: [
-      {
-        id: 'service.sitemap',
-        label: 'Sitemap',
-        href: '/service/sitemap/',
-        icon: 'map',
-        status: 'live',
-        description: 'Alle Seiten der Anwendung auf einen Blick, inklusive der geplanten Inhalte.',
-        keywords: ['Sitemap', 'Übersicht', 'Seitenverzeichnis']
-      },
-      {
-        id: 'service.quellen',
-        label: 'Quellen & Stand',
-        href: '/service/quellen/',
-        icon: 'file-text',
-        status: 'live',
-        description: 'Herkunft und Stand der verwendeten Daten sowie die verwendeten Normen.',
-        keywords: ['Quellen', 'ITU-R', 'BNetzA', 'IARU', '3GPP', 'Stand']
-      },
-      {
-        // Die Ergebnisseite der Suche liegt unter „/suche/" — die ID leitet
-        // sich wie bei jedem Knoten aus dem Pfad ab und heißt deshalb 'suche',
-        // obwohl der Knoten im Baum unter Service hängt. `hidden` hält sie aus
-        // Menü, Kacheln und Suchindex heraus; erreichbar ist sie über die
-        // Command-Palette und jeden geteilten Link.
-        id: 'suche',
-        label: 'Suche',
-        href: '/suche/',
-        icon: 'search',
-        status: 'live',
-        hidden: true,
-        description:
-          'Alle Treffer zu einem Suchbegriff auf einer Seite: Seiten, Werkzeuge, Widgets, Bänder, Funkdienste, Sender und Begriffe.',
-        keywords: ['Suche', 'Suchergebnisse', 'Volltextsuche', 'finden']
-      }
-    ]
-  }
-];
-
-// ============================================================================
-// Header-Gruppen (Mega-Menü)
-// ============================================================================
-
-export interface NavColumn {
-  /** Spaltenüberschrift. */
-  label: string;
-  /** Optionaler Link der Spaltenüberschrift (Kapitel-Hub). */
-  href?: string;
-  /** IDs der Einträge in dieser Spalte. */
-  itemIds: string[];
-}
-
-export interface NavGroup {
-  id: string;
-  label: string;
-  /** Hub der Gruppe — Ziel des Eintrags „Übersicht". */
-  href?: string;
-  columns: NavColumn[];
-}
-
-export const NAV_GROUPS: NavGroup[] = [
-  {
-    id: 'spektrum',
-    label: 'Spektrum',
-    href: '/spektrum/',
-    columns: [
-      {
-        label: 'Visualisierungen',
-        href: '/spektrum/',
-        itemIds: ['spektrum.anwendungen', 'spektrum.sendeleistungen']
-      }
-    ]
-  },
-  {
-    id: 'werkzeuge',
-    label: 'Werkzeuge',
-    href: '/rechner/',
-    columns: [
-      {
-        label: 'Rechner',
-        href: '/rechner/',
-        itemIds: [
-          'rechner.fspl',
-          'rechner.link-budget',
-          'rechner.radar',
-          'rechner.kanalkapazitaet',
-          'rechner.skin-tiefe',
-          'rechner.fresnel',
-          'rechner.antennengewinn',
-          'rechner.radiohorizont',
-          'rechner.dezibel'
-        ]
-      },
-      {
-        label: 'Konverter',
-        href: '/konverter/',
-        itemIds: ['konverter.frequenz']
-      }
-    ]
-  },
-  {
-    id: 'wissen',
-    label: 'Wissen',
-    href: '/wissen/',
-    columns: [
-      {
-        label: 'Funk & Fernmeldetechnik',
         href: '/wissen/funktechnik/',
-        itemIds: [
-          'wissen.funktechnik.funkdienste',
-          'wissen.funktechnik.amateurfunk',
-          'wissen.funktechnik.mobilfunk',
-          'wissen.funktechnik.rundfunk',
-          'wissen.funktechnik.seefunk',
-          'wissen.funktechnik.flugfunk',
-          'wissen.funktechnik.bos',
-          'wissen.funktechnik.satellitenfunk',
-          'wissen.funktechnik.notfrequenzen'
-        ]
-      },
-      {
-        label: 'Wellenausbreitung',
-        href: '/wissen/wellenausbreitung/',
-        itemIds: [
-          'wissen.wellenausbreitung',
-          'wissen.wellenausbreitung.ionosphaere',
-          'wissen.wellenausbreitung.daempfung'
-        ]
-      },
-      {
-        label: 'Technik & Verfahren',
-        itemIds: [
-          'wissen.modulation',
-          'wissen.antennen',
-          'wissen.radar',
-          'wissen.radar.grundlagen',
-          'wissen.radar.verfahren',
-          'wissen.radar.sekundaerradar'
-        ]
-      },
-      {
-        label: 'Grundlagen & Mathematik',
-        href: '/wissen/grundlagen/',
-        itemIds: [
-          'wissen.lernpfade',
-          'wissen.grundlagen',
-          'wissen.grundlagen.em-wellen',
-          'wissen.grundlagen.dezibel',
-          'wissen.grundlagen.leistung-und-pegel',
-          'wissen.mathematik',
-          'wissen.glossar'
+        icon: 'antenna',
+        status: 'live',
+        hint: 'Rundfunk, Mobilfunk, Amateurfunk, Seefunk, Flugfunk, Satelliten und BOS',
+        description:
+          'Kapitel über die Funkdienste: wer welche Frequenzen nutzt und nach welchen Regeln.',
+        keywords: [
+          'Funkdienste',
+          'Fernmeldetechnik',
+          'Frequenzplan',
+          'Betriebsarten',
+          'Funktechnik'
+        ],
+        children: [
+          {
+            id: 'wissen.funktechnik.funkdienste',
+            label: 'Frequenzplan und Zuweisung',
+            short: 'Frequenzplan',
+            href: '/wissen/funktechnik/funkdienste/',
+            icon: 'list',
+            status: 'live',
+            description:
+              'Das Ordnungssystem hinter den Frequenzen: ITU-Funkdienste, Regionen, primäre und sekundäre Zuweisung.',
+            keywords: [
+              'ITU',
+              'Funkdienst',
+              'Frequenzplan',
+              'Zuweisung',
+              'Regionen',
+              'BNetzA',
+              'Funkdienste'
+            ]
+          },
+          {
+            id: 'wissen.funktechnik.rundfunk',
+            label: 'Rundfunk',
+            href: '/wissen/funktechnik/rundfunk/',
+            icon: 'broadcast',
+            status: 'live',
+            description:
+              'Rundfunk von Langwelle bis DVB-T2: Kanalraster, Modulation und Gleichwellennetze.',
+            keywords: [
+              'Langwelle',
+              'Mittelwelle',
+              'Kurzwelle',
+              'UKW',
+              'FM',
+              'DAB+',
+              'DVB-T2',
+              'RDS'
+            ]
+          },
+          {
+            id: 'wissen.funktechnik.mobilfunk',
+            label: 'Mobilfunk',
+            href: '/wissen/funktechnik/mobilfunk/',
+            icon: 'smartphone',
+            status: 'live',
+            description:
+              'Von GSM bis 5G NR: Zellprinzip, Zugriffsverfahren, Duplex und die Bandnummern in Deutschland.',
+            keywords: ['GSM', 'LTE', '5G', 'NR', 'n78', 'FDD', 'TDD', 'OFDMA', 'MIMO', 'mmWave']
+          },
+          {
+            id: 'wissen.funktechnik.amateurfunk',
+            label: 'Amateurfunk',
+            href: '/wissen/funktechnik/amateurfunk/',
+            icon: 'radio-tower',
+            status: 'live',
+            description:
+              'Bandplan, Zeugnisklassen, Betriebsarten und Rufzeichensystematik des Amateurfunkdienstes.',
+            keywords: ['Amateurfunk', 'Bandplan', 'IARU', 'CW', 'SSB', 'FT8', 'Locator', 'QSL']
+          },
+          {
+            id: 'wissen.funktechnik.seefunk',
+            label: 'Seefunk',
+            href: '/wissen/funktechnik/seefunk/',
+            icon: 'wave',
+            status: 'live',
+            description:
+              'GMDSS-Seegebiete, UKW-Kanäle nach Appendix 18, digitaler Selektivruf, NAVTEX, AIS und Seenotfunkbaken.',
+            keywords: [
+              'Seefunk',
+              'GMDSS',
+              'Kanal 16',
+              'Kanal 70',
+              'DSC',
+              'MMSI',
+              'NAVTEX',
+              'AIS',
+              'EPIRB',
+              'ATIS',
+              'Grenzwelle',
+              '2182 kHz'
+            ]
+          },
+          {
+            id: 'wissen.funktechnik.flugfunk',
+            label: 'Flugfunk',
+            href: '/wissen/funktechnik/flugfunk/',
+            icon: 'signal',
+            status: 'live',
+            description:
+              'Sprechfunk 118 bis 137 MHz mit 8,33-kHz-Raster, Notfrequenzen sowie NDB, VOR, ILS, DME, Transponder und ADS-B.',
+            keywords: [
+              'Flugfunk',
+              '8,33 kHz',
+              'Kanalbezeichnung',
+              '121,5 MHz',
+              'VOR',
+              'ILS',
+              'DME',
+              'NDB',
+              'Transponder',
+              'ADS-B',
+              'ACARS',
+              'ICAO Annex 10',
+              'Flugnavigation'
+            ]
+          },
+          {
+            id: 'wissen.funktechnik.satellitenfunk',
+            label: 'Satellitenfunk',
+            href: '/wissen/funktechnik/satellitenfunk/',
+            icon: 'satellite',
+            status: 'live',
+            description:
+              'Bahnen von LEO bis GEO, Bandbuchstaben und Up-/Downlink, Transponder, EIRP und G/T sowie die wichtigsten Systeme.',
+            keywords: [
+              'Satellitenfunk',
+              'GEO',
+              'MEO',
+              'LEO',
+              'Transponder',
+              'EIRP',
+              'G/T',
+              'Ku-Band',
+              'Ka-Band',
+              'Inmarsat',
+              'Iridium',
+              'Starlink',
+              'QO-100',
+              'DVB-S'
+            ]
+          },
+          {
+            id: 'wissen.funktechnik.bos',
+            label: 'BOS-Funk',
+            href: '/wissen/funktechnik/bos/',
+            icon: 'radio',
+            status: 'live',
+            description:
+              'Vom analogen 4-m- und 2-m-Band zum TETRA-Digitalfunk der Behörden — und der Notruf 112 mit AML und eCall.',
+            keywords: [
+              'BOS',
+              'Behördenfunk',
+              'TETRA',
+              'Digitalfunk',
+              '4-m-Band',
+              '2-m-Band',
+              'POCSAG',
+              'TMO',
+              'DMO',
+              '112',
+              'AML',
+              'eCall',
+              'BOS-Funk'
+            ]
+          }
         ]
       }
     ]
   },
   {
-    id: 'datenbanken',
-    label: 'Datenbanken',
-    href: '/datenbanken/',
-    columns: [
-      {
-        label: 'Datensätze',
-        href: '/datenbanken/',
-        itemIds: [
-          'datenbanken.frequenzbaender',
-          'datenbanken.funkdienste',
-          'datenbanken.sender',
-          'datenbanken.historie'
-        ]
-      }
-    ]
+    id: 'service.quellen',
+    label: 'Quellen & Stand',
+    href: '/service/quellen/',
+    icon: 'file-text',
+    status: 'live',
+    description: 'Herkunft und Stand der verwendeten Daten sowie die verwendeten Normen.',
+    keywords: ['Quellen', 'ITU-R', 'BNetzA', 'IARU', '3GPP', 'Stand', 'Service']
   },
   {
-    id: 'service',
-    label: 'Service',
-    href: '/service/',
-    columns: [
-      {
-        label: 'Service',
-        href: '/service/',
-        itemIds: ['service.sitemap', 'service.quellen']
-      }
-    ]
+    id: 'service.sitemap',
+    label: 'Sitemap',
+    href: '/service/sitemap/',
+    icon: 'map',
+    status: 'live',
+    description: 'Alle Seiten der Anwendung auf einen Blick.',
+    keywords: ['Sitemap', 'Übersicht', 'Seitenverzeichnis', 'Service']
+  },
+  {
+    // `hidden` hält die Ergebnisseite aus Menü, Übersichten und Suchindex heraus;
+    // erreichbar ist sie über die Befehlspalette und jeden geteilten Link.
+    id: 'suche',
+    label: 'Suche',
+    href: '/suche/',
+    icon: 'search',
+    status: 'live',
+    hidden: true,
+    description:
+      'Alle Treffer zu einem Suchbegriff auf einer Seite: Seiten, Werkzeuge, Widgets, Bänder, Funkdienste, Sender und Begriffe.',
+    keywords: ['Suche', 'Suchergebnisse', 'Volltextsuche', 'finden']
   }
 ];
+
+/** Die vier Bereiche der ersten Kopfzeile, in dieser Reihenfolge. */
+export const NAV_AREAS: NavNode[] = NAV_TREE.filter((node) =>
+  ['spektrum', 'datenbanken', 'rechner', 'wissen'].includes(node.id)
+);
+
+/** Seiten, die nur im Fuß stehen. */
+export const FOOTER_NODES: NavNode[] = NAV_TREE.filter((node) => node.id.startsWith('service.'));
 
 // ============================================================================
 // Hilfsfunktionen
@@ -1017,6 +955,10 @@ export function flattenNav(nodes: NavNode[] = NAV_TREE): NavNode[] {
 
 const NODES_BY_HREF = new Map<string, NavNode>(flattenNav().map((node) => [node.href, node]));
 const NODES_BY_ID = new Map<string, NavNode>(flattenNav().map((node) => [node.id, node]));
+/** Elternknoten je Route. */
+const PARENTS = new Map<string, NavNode>(
+  flattenNav().flatMap((node) => (node.children ?? []).map((child) => [child.href, node] as const))
+);
 
 /** Knoten zu einer Route finden (Trailing Slash wird ergänzt). */
 export function findNode(href: string): NavNode | undefined {
@@ -1051,8 +993,8 @@ const DYNAMIC_SEGMENT_LABELS = new Map<string, SegmentLabelResolver>();
 
 /**
  * Dynamische Routen (z. B. `/wissen/lernpfade/<id>/`) stehen bewusst nicht im
- * NAV_TREE — sonst quöllen Mega-Menü und Kapitelblättern über. Damit die
- * Brotkrümel dort trotzdem kein rohes Slug-Fragment zeigen, meldet die
+ * NAV_TREE — ihre Quelle ist `data/learningPaths.ts`. Damit die Brotkrümel
+ * dort trotzdem kein rohes Slug-Fragment zeigen, meldet die
  * zuständige Datenquelle einen Resolver für ihren Elternpfad an
  * (`data/learningPaths.ts` für `/wissen/lernpfade/`). Die Abhängigkeit läuft
  * nur in eine Richtung — Datenquelle → Navigation — und erzeugt daher keinen
@@ -1073,32 +1015,69 @@ export function resolveDynamicSegmentLabel(
   return DYNAMIC_SEGMENT_LABELS.get(normalizeHref(parentHref))?.(segment);
 }
 
+/** Nächster Knoten auf dem Weg zur Wurzel, der im Baum steht (oder die Route selbst). */
+function nearestNode(path: string): NavNode | undefined {
+  const segments = path.split('/').filter(Boolean);
+  for (let length = segments.length; length > 0; length--) {
+    const node = NODES_BY_HREF.get(`/${segments.slice(0, length).join('/')}/`);
+    if (node) return node;
+  }
+  return undefined;
+}
+
+/** Vorfahren eines Knotens im Baum, oberster zuerst, samt dem Knoten selbst. */
+function getTrail(node: NavNode): NavNode[] {
+  const parent = PARENTS.get(node.href);
+  return parent ? [...getTrail(parent), node] : [node];
+}
+
+/** Kette vom Bereich bis zur Route im Baum; leer, wenn nichts passt. */
+export function getNavTrail(href: string): NavNode[] {
+  const node = nearestNode(normalizeHref(href));
+  return node ? getTrail(node) : [];
+}
+
+export interface NavNodeGroup {
+  /** Zwischenüberschrift; leer, wenn die Knoten keine Gruppe tragen. */
+  label: string;
+  nodes: NavNode[];
+}
+
+/** Fasst aufeinanderfolgende Knoten derselben `group` zusammen (Rechner). */
+export function groupNodes(nodes: readonly NavNode[]): NavNodeGroup[] {
+  const groups: NavNodeGroup[] = [];
+  for (const node of nodes) {
+    const label = node.group ?? '';
+    const last = groups.at(-1);
+    if (last && last.label === label) last.nodes.push(node);
+    else groups.push({ label, nodes: [node] });
+  }
+  return groups;
+}
+
 /**
- * Breadcrumb-Kette für eine Route. Labels stammen aus dem Navigationsbaum;
- * dynamische Segmente fragen den angemeldeten Resolver ihres Elternpfads,
- * alles Übrige wird lesbar formatiert.
+ * Brotkrümel einer Route — die Kette im **Baum**, nicht in der Adresse. Teile
+ * unterhalb des letzten Knotens (dynamische Segmente) fragen den angemeldeten
+ * Resolver ihres Elternpfads; alles Übrige wird lesbar formatiert.
  */
 export function getBreadcrumbs(href: string): BreadcrumbEntry[] {
   const path = normalizeHref(href);
-  const segments = path.split('/').filter(Boolean);
-  const entries: BreadcrumbEntry[] = [];
-  let cumulative = '';
+  if (path === '/') return [];
+  const trail = getNavTrail(path);
+  const entries = trail.map((entry) => ({
+    label: entry.label,
+    href: entry.href,
+    status: entry.status
+  }));
 
-  segments.forEach((segment, index) => {
-    const parentHref = `${cumulative}/`;
-    cumulative += `/${segment}`;
-    const nodeHref = `${cumulative}/`;
-    const node = NODES_BY_HREF.get(nodeHref);
-    entries.push({
-      label:
-        node?.label ?? resolveDynamicSegmentLabel(parentHref, segment) ?? humanizeSegment(segment),
-      href: nodeHref,
-      status: node?.status ?? 'live',
-      isLast: index === segments.length - 1
-    });
-  });
+  let cumulative = trail.at(-1)?.href ?? '/';
+  for (const segment of path.slice(cumulative.length).split('/').filter(Boolean)) {
+    const label = resolveDynamicSegmentLabel(cumulative, segment) ?? humanizeSegment(segment);
+    cumulative += `${segment}/`;
+    entries.push({ label, href: cumulative, status: 'live' });
+  }
 
-  return entries;
+  return entries.map((entry, index) => ({ ...entry, isLast: index === entries.length - 1 }));
 }
 
 /**
@@ -1114,12 +1093,11 @@ export function getSiblings(href: string): NavNode[] {
 
 /** Elternknoten einer Route. */
 export function getParent(href: string): NavNode | undefined {
-  const target = normalizeHref(href);
-  return flattenNav().find((node) => node.children?.some((child) => child.href === target));
+  return PARENTS.get(normalizeHref(href));
 }
 
 /**
- * Kinder eines Hubs — Grundlage für die Kachelraster der Hub-Seiten.
+ * Kinder eines Hubs — Grundlage der Übersichten.
  * Ausgeblendete Knoten (`hidden`) bekommen keine Kachel.
  */
 export function getHubChildren(href: string): NavNode[] {
@@ -1149,9 +1127,10 @@ export function getLiveNodes(): NavNode[] {
   return flattenNav().filter((node) => node.status === 'live' && !node.hidden);
 }
 
-/** Ist `href` die aktuelle Route oder ein Vorfahre davon? */
+/** Ist `href` die aktuelle Route oder im Baum ein Vorfahre davon? */
 export function isActivePath(href: string, currentPath: string): boolean {
   const target = normalizeHref(href);
   const current = normalizeHref(currentPath);
-  return current === target || current.startsWith(target);
+  if (current === target) return true;
+  return getNavTrail(current).some((entry) => entry.href === target);
 }

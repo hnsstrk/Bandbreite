@@ -1,185 +1,113 @@
 <script lang="ts">
   /**
-   * Universeller Pegelrechner: Leistung ↔ dBm ↔ dBW ↔ dBµV, Spannung ↔ dBµV,
-   * Faktor ↔ dB und eine Kettenrechnung mit laufender Summe.
-   *
-   * Alle Umrechnungen stammen aus `$lib/utils/decibel` — derselbe Rechenkern
-   * wie im dB-Spielplatz des Kapitels HF-Mathematik.
+   * Pegelrechner: Leistung, dBm, dBW, Spannung und dBµV, dazu Verhältnisse und
+   * eine Kette von Gewinnen und Verlusten.
    */
-  import { browser } from '$app/environment';
-  import { page } from '$app/state';
-  import Callout from '$lib/components/ui/Callout.svelte';
-  import FormulaBlock from '$lib/components/ui/FormulaBlock.svelte';
-  import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
-  import Select from '$lib/components/ui/Select.svelte';
-  import { formatNumber } from '$lib/utils/formatting';
-  import { dbmToDbuvOffset } from '$lib/utils/decibel';
-  import {
-    UrlStateSync,
-    buildShareLink,
-    defaultValues,
-    hasNonDefaults,
-    readParams,
-    syncParamsOnNavigate
-  } from '$lib/utils/urlState.svelte';
-  import CalculatorActions from './CalculatorActions.svelte';
-  import DecibelChain from './DecibelChain.svelte';
-  import DecibelLevelSection from './DecibelLevelSection.svelte';
+  import ChartFrame from '$lib/components/charts/ChartFrame.svelte';
+  import LevelPlan from '$lib/components/charts/LevelPlan.svelte';
+  import LevelPlanTable from '$lib/components/charts/LevelPlanTable.svelte';
+  import { chainLevelSteps, describeLevels } from '$lib/components/charts/levelPlan';
+  import { chainGainDb, chainLossDb, chainTotalDbm, dbmToDbuvOffset, levelsFromDbm } from '$lib/utils/decibel';
+  import { formatFixed, formatPowerDb, formatPowerDbm, formatPowerWatts } from '$lib/utils/formatting';
+  import CalculatorShell from './CalculatorShell.svelte';
+  import DecibelInputs from './DecibelInputs.svelte';
   import DecibelMemoTable from './DecibelMemoTable.svelte';
-  import DecibelRatioSection from './DecibelRatioSection.svelte';
+  import PresetChips from './PresetChips.svelte';
+  import { CalculatorState } from './calculatorState.svelte';
   import {
+    CHAIN_REFERENCE_DBM,
     DECIBEL_PARAMS,
-    DEFAULT_LEVEL_CHAIN,
-    IMPEDANCE_OPTIONS,
+    LEVEL_PRESETS,
+    RATIO_PRESETS,
     parseChain,
-    serializeChain
-  } from './decibelCalculator.svelte';
+    voltageParts
+  } from './decibelCalculatorLogic.svelte';
 
-  const initial = browser ? readParams(page.url.searchParams, DECIBEL_PARAMS) : defaultValues(DECIBEL_PARAMS);
+  const calc = new CalculatorState(DECIBEL_PARAMS);
 
-  let levelDbm = $state(initial.l);
-  let impedanceId = $state(initial.z);
-  let ratioDb = $state(initial.r);
-  let stages = $state(parseChain(initial.c));
-
-  let impedanceOhm = $derived(Number(impedanceId));
-
-  const sync = new UrlStateSync(DECIBEL_PARAMS);
-
-  syncParamsOnNavigate(DECIBEL_PARAMS, sync, (next) => {
-    levelDbm = next.l;
-    impedanceId = next.z;
-    ratioDb = next.r;
-    stages = parseChain(next.c);
-  });
-
-  let values = $derived({
-    l: levelDbm,
-    z: impedanceId,
-    r: ratioDb,
-    c: serializeChain(stages)
-  });
-
-  $effect(() => {
-    sync.push(values);
-    return () => sync.cancel();
-  });
-
-  let shareLink = $derived(buildShareLink(page.url.pathname, values, DECIBEL_PARAMS));
-  let canReset = $derived(hasNonDefaults(values, DECIBEL_PARAMS));
-
-  function handleReset() {
-    levelDbm = DECIBEL_PARAMS.l.default;
-    impedanceId = DECIBEL_PARAMS.z.default;
-    ratioDb = DECIBEL_PARAMS.r.default;
-    stages = DEFAULT_LEVEL_CHAIN.map((stage) => ({ ...stage }));
-  }
+  const impedanceOhm = $derived(Number(calc.values.z));
+  const levels = $derived(levelsFromDbm(calc.values.l, impedanceOhm));
+  const voltage = $derived(voltageParts(levels.volt));
+  const voltageText = $derived(`${formatFixed(voltage.value, 2)} ${voltage.symbol}`);
+  const stages = $derived(parseChain(calc.values.c));
+  const steps = $derived(chainLevelSteps(stages));
+  /** Der Startpegel ist kein Gewinn. */
+  const changes = $derived(stages.slice(1));
 </script>
 
-<div class="calc">
-  <div class="calc__bar">
-    <p class="calc__sub">Leistung, Spannung und Dezibel</p>
-    <CalculatorActions {shareLink} {canReset} onreset={handleReset} />
-  </div>
-  <div class="db">
-    <div class="db__impedance">
-      <Select
-        label="Bezugsimpedanz"
-        bind:value={impedanceId}
-        options={IMPEDANCE_OPTIONS}
-        size="sm"
-        hint="Nur Spannung und dBµV hängen davon ab; dBm und dBW nicht."
-      />
-    </div>
-
-    <DecibelLevelSection bind:levelDbm {impedanceOhm} />
-
-    <FormulaBlock
-      formula="P[dBm] = 10 · log₁₀(P / 1 mW)   ·   U[dBµV] = P[dBm] + 10 · log₁₀(Z / Ω) + 90"
-      alt="P in dBm gleich zehn mal Logarithmus von P durch ein Milliwatt; U in dB Mikrovolt gleich P in dBm plus zehn mal Logarithmus von Z plus neunzig"
-      label="Absolutpegel und ihr Bezug"
-      number="(1)"
-      variables={[
-        { symbol: 'P', meaning: 'Leistung am Bezugspunkt', unit: 'W' },
-        { symbol: 'U', meaning: 'Effektivwert der Spannung', unit: 'V' },
-        { symbol: 'Z', meaning: 'Bezugsimpedanz', unit: 'Ω' },
-        { symbol: 'dBm', meaning: 'Pegel bezogen auf 1 mW', unit: 'dBm' },
-        { symbol: 'dBµV', meaning: 'Pegel bezogen auf 1 µV', unit: 'dBµV' }
-      ]}
+<CalculatorShell
+  href="/rechner/dezibel/"
+  state={calc}
+  result={{
+    label: 'Pegel',
+    value: formatPowerDbm(levels.dbm, 2),
+    detail: `${formatPowerWatts(levels.watt)}, das sind ${voltageText} an ${formatFixed(impedanceOhm, 0)} Ω`
+  }}
+  readings={[
+    { label: 'Bezogen auf 1 W', value: `${formatFixed(levels.dbw, 2)} dBW` },
+    { label: 'Bezogen auf 1 µV', value: `${formatFixed(levels.dbuv, 2)} dBµV` },
+    {
+      label: 'Kette, Pegel am Empfänger',
+      value: formatPowerDbm(chainTotalDbm(stages)),
+      detail: `ab ${formatPowerDbm(stages[0].db)} am Sender`,
+      marker: true,
+      apart: true
+    }
+  ]}
+  about="Ein Verhältnis in dB hat keine Einheit, ein Pegel schon: dBm zählt ab 1 mW, dBW ab 1 W, dBµV ab 1 µV. In einer Kette werden Gewinne und Verluste einfach addiert. Von der Impedanz hängen nur Spannung und dBµV ab."
+  formulas={[
+    {
+      text: 'L = 10 · lg(P / 1 mW)',
+      numbers: `= 10 · lg(${formatPowerWatts(levels.watt)} / 1 mW) = ${formatPowerDbm(levels.dbm, 2)}`
+    },
+    {
+      text: 'L_U = L + 10 · lg(Z / 1 Ω) + 90',
+      numbers: `= ${formatFixed(levels.dbm, 2)} + ${formatFixed(dbmToDbuvOffset(impedanceOhm), 2)} = ${formatFixed(levels.dbuv, 2)} dBµV`
+    }
+  ]}
+  quantities={[
+    { symbol: 'P', meaning: 'Leistung', value: formatPowerWatts(levels.watt) },
+    { symbol: 'U', meaning: 'Spannung, Effektivwert', value: voltageText },
+    { symbol: 'Z', meaning: 'Impedanz', value: `${formatFixed(impedanceOhm, 0)} Ω` },
+    { symbol: 'L', meaning: 'Leistungspegel, bezogen auf 1 mW', value: formatPowerDbm(levels.dbm, 2) },
+    { symbol: 'L_U', meaning: 'Spannungspegel, bezogen auf 1 µV', value: `${formatFixed(levels.dbuv, 2)} dBµV` }
+  ]}
+  source="ITU-R V.574-5"
+>
+  {#snippet presets()}
+    <PresetChips
+      label="Vorgaben Pegel"
+      title="Pegel"
+      presets={LEVEL_PRESETS}
+      value={calc.values.l}
+      onselect={(chip) => calc.apply({ l: chip.value })}
     />
+    <PresetChips
+      label="Vorgaben Verhältnis"
+      title="Verhältnis"
+      presets={RATIO_PRESETS}
+      value={calc.values.r}
+      onselect={(chip) => calc.apply({ r: chip.value })}
+    />
+  {/snippet}
 
-    <Callout tone="info" title="Der Bezug gehört zur Zahl" source="ITU-R V.574-5">
-      Ein Verhältnis in dB ist einheitenlos, ein Absolutpegel nicht: dBm zählt ab 1 mW, dBW ab 1 W, dBµV ab 1 µV. An {formatNumber(
-        impedanceOhm,
-        0
-      )} Ω liegen zwischen dBm und dBµV genau {formatNumber(dbmToDbuvOffset(impedanceOhm), 2)} dB — 0 dBm sind dort {formatNumber(
-        dbmToDbuvOffset(impedanceOhm),
-        1
-      )} dBµV.
-    </Callout>
+  {#snippet inputs()}
+    {#key calc.generation}<DecibelInputs bind:values={calc.values} />{/key}
+  {/snippet}
 
-    <section aria-labelledby="verhaeltnis">
-      <SectionHeader
-        title="Verhältnis und Dezibel"
-        id="verhaeltnis"
-        level={3}
-        description="Wie viel Leistung oder Spannung hinter einer dB-Angabe steckt."
-      />
-      <div class="db__ratio">
-        <DecibelRatioSection bind:ratioDb />
-        <DecibelMemoTable activeDb={ratioDb} />
-      </div>
-    </section>
+  {#snippet chart()}
+    <ChartFrame
+      title="Kette: Pegel vom Sender bis zum Empfänger"
+      level={2}
+      description={describeLevels(steps, CHAIN_REFERENCE_DBM)}
+      footnote="Gewinne {formatPowerDb(chainGainDb(changes), 1, true)}, Verluste {formatPowerDb(
+        -chainLossDb(changes)
+      )}. Die Empfindlichkeit von {formatPowerDbm(CHAIN_REFERENCE_DBM, 0)} ist ein typischer Wert."
+    >
+      <LevelPlan {steps} sensitivityDbm={CHAIN_REFERENCE_DBM} />
+      {#snippet dataTable()}<LevelPlanTable {steps} />{/snippet}
+    </ChartFrame>
+  {/snippet}
 
-    <section aria-labelledby="kette">
-      <SectionHeader
-        title="Kettenrechnung"
-        id="kette"
-        level={3}
-        description="Gewinne und Verluste eines Signalwegs addieren sich in Dezibel."
-      />
-      <DecibelChain bind:stages />
-    </section>
-  </div>
-</div>
-
-<style>
-  .db {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .db__impedance {
-    max-width: 22rem;
-  }
-
-  .db__ratio {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
-    gap: 0.75rem;
-    align-items: start;
-  }
-
-  .calc {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .calc__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .calc__sub {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-ink-subtle);
-  }
-</style>
+  <DecibelMemoTable activeDb={calc.values.r} />
+</CalculatorShell>

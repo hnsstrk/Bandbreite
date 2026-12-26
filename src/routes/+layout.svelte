@@ -4,17 +4,13 @@
   import Header from '$lib/components/layout/Header.svelte';
   import Footer from '$lib/components/layout/Footer.svelte';
   import CommandPalette from '$lib/components/layout/CommandPalette.svelte';
-  import Breadcrumb from '$lib/components/ui/Breadcrumb.svelte';
   import Metadata from '$lib/components/ui/Metadata.svelte';
-  import LearningPathBar from '$lib/components/learning/LearningPathBar.svelte';
   import { searchDialog } from '$lib/components/layout/searchDialog.svelte';
 
   let { children } = $props();
 
   const title = $derived(page.data.title as string | undefined);
   const description = $derived(page.data.description as string | undefined);
-  // Portalseite und Spektrum-Dashboard tragen keine Brotkrümel.
-  const showBreadcrumb = $derived(page.url.pathname !== '/' && page.url.pathname !== '/spektrum/');
 </script>
 
 <Metadata {title} {description} />
@@ -22,13 +18,6 @@
 <div class="app-container">
   <a href="#main-content" class="skip-to-content">Zum Inhalt springen</a>
   <Header onsearch={() => searchDialog.show()} />
-  <LearningPathBar />
-
-  {#if showBreadcrumb}
-    <div class="breadcrumb-bar">
-      <Breadcrumb currentPath={page.url.pathname} />
-    </div>
-  {/if}
 
   <main id="main-content" class="main-content">
     {@render children()}
@@ -51,18 +40,17 @@
       color var(--transition-normal);
   }
 
-  /* Eine Textzeile direkt unter dem Kopfbereich, ohne eigene Leiste. */
-  .breadcrumb-bar {
-    width: 100%;
-    padding: 0.25rem var(--page-gutter);
+  /* Der klebende Kopf (80 px) darf Sprungziele und den Tastaturfokus nicht
+     verdecken (WCAG 2.4.11). */
+  :global(html) {
+    scroll-padding-top: 5.5rem;
   }
 
-  /* Volle Viewportbreite, Seitenrand nur `--page-gutter` (0,75 rem).
-     Es gibt keine Lesebreite mehr — ausdrückliche Entscheidung des Besitzers. */
+  /* Volle Viewportbreite, Seitenrand nur `--page-gutter` (0,75 rem). */
   .main-content {
     flex-grow: 1;
     width: 100%;
-    padding: 0.5rem var(--page-gutter) 1.5rem;
+    padding: 1.25rem var(--page-gutter) 2.5rem;
   }
 
   .skip-to-content {

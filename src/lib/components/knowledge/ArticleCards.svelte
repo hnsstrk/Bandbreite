@@ -1,9 +1,12 @@
 <script lang="ts">
   /**
-   * Kartenraster für gleichrangige Begriffe (Radartypen, Ausbreitungsmodi, Schichten).
+   * Gleichrangige Begriffe nebeneinander (Radartypen, Ausbreitungsmodi,
+   * Schichten): so viele Spalten, wie die Breite trägt, getrennt durch Linien.
    * Die Kartentitel sind Überschriften eine Ebene unter dem umgebenden Abschnitt.
    */
+  import MathText from '$lib/components/ui/MathText.svelte';
   import type { CardsBlock } from '$lib/content/types';
+  import { subscriptHtml } from '$lib/utils/subscript';
 
   interface Props {
     block: CardsBlock;
@@ -14,22 +17,22 @@
   let { block, level }: Props = $props();
 </script>
 
-<ul class="cards cards--{block.columns ?? 2}">
+<ul class="cards">
   {#each block.items as item (item.title)}
     <li class="card-item">
       <svelte:element this={`h${level}`} class="card-item__title">{item.title}</svelte:element>
       {#if item.subtitle}
-        <p class="card-item__subtitle">{item.subtitle}</p>
+        <p class="card-item__subtitle"><MathText text={item.subtitle} /></p>
       {/if}
       {#if item.html}
-        <p class="card-item__text">{@html item.html}</p>
+        <p class="card-item__text">{@html subscriptHtml(item.html)}</p>
       {/if}
       {#if item.facts?.length}
         <dl class="card-item__facts">
           {#each item.facts as fact (fact.label)}
             <div class="card-item__fact">
-              <dt>{fact.label}</dt>
-              <dd>{@html fact.value}</dd>
+              <dt><MathText text={fact.label} /></dt>
+              <dd>{@html subscriptHtml(fact.value)}</dd>
             </div>
           {/each}
         </dl>
@@ -37,7 +40,7 @@
       {#if item.points?.length}
         <ul class="card-item__points">
           {#each item.points as point (point)}
-            <li>{@html point}</li>
+            <li>{@html subscriptHtml(point)}</li>
           {/each}
         </ul>
       {/if}
@@ -48,64 +51,50 @@
 <style>
   .cards {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.5rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(18rem, 100%), 1fr));
+    gap: 1rem 1.5rem;
     list-style: none;
-    margin: 0.75rem 0;
     padding: 0;
   }
 
-  @media (min-width: 640px) {
-    .cards--2,
-    .cards--3 {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-  }
-
-  @media (min-width: 1024px) {
-    .cards--3 {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-  }
-
   .card-item {
-    padding: 0.5rem 0.75rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-control);
-    background-color: transparent;
+    margin: 0;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-line-strong);
   }
 
   .card-item__title {
     margin: 0;
-    font-size: var(--font-size-base);
+    font-size: 1rem;
     font-weight: var(--font-weight-semibold);
+    line-height: 1.375rem;
     color: var(--color-ink);
   }
 
   .card-item__subtitle {
-    margin: 0.125rem 0 0;
-    font-size: var(--font-size-xs);
+    margin: 0;
+    font-size: 0.8125rem;
     color: var(--color-ink-subtle);
   }
 
   .card-item__text {
-    margin: 0.5rem 0 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-ink-muted);
-    line-height: var(--line-height-relaxed);
+    margin: 0.25rem 0 0;
+    line-height: 1.5rem;
+    color: var(--color-ink);
   }
 
   .card-item__facts {
-    margin: 0.625rem 0 0;
-    display: grid;
-    gap: 0.25rem;
-    font-size: var(--font-size-xs);
+    margin: 0.5rem 0 0;
+    font-size: var(--font-size-sm);
+    line-height: 1.25rem;
   }
 
   .card-item__fact {
     display: grid;
     grid-template-columns: 7rem minmax(0, 1fr);
-    gap: 0.5rem;
+    gap: 0.75rem;
+    padding: 0.25rem 0;
+    border-top: 1px solid var(--color-line-subtle);
   }
 
   .card-item__fact dt {
@@ -115,17 +104,14 @@
   .card-item__fact dd {
     margin: 0;
     color: var(--color-ink);
-    font-family: var(--font-mono);
   }
 
   .card-item__points {
-    margin: 0.625rem 0 0;
+    margin: 0.5rem 0 0;
     padding-left: 1.125rem;
+    list-style: disc;
     font-size: var(--font-size-sm);
+    line-height: 1.25rem;
     color: var(--color-ink-muted);
-  }
-
-  .card-item__points li + li {
-    margin-top: 0.25rem;
   }
 </style>

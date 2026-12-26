@@ -1,5 +1,5 @@
 /**
- * Textbausteine der Seite „Flugfunk und Flugnavigation".
+ * Textbausteine der Seite „Flugfunk und Flugnavigation“.
  *
  * Grundlage sind ICAO Annex 10 (Bände I, III, IV und V), die Vollzugsordnung
  * für den Funkdienst (Artikel 5 und Appendix 27) sowie die Durchführungs-
@@ -32,7 +32,7 @@ export const SECTIONS: ArticleSection[] = [
       },
       {
         kind: 'p',
-        text: 'Ein zweiter Grund ist die Empfangsstruktur: Alle Luftfahrzeuge auf einer Frequenz hören einander mit. Diese „Party Line" ist ein wesentlicher Teil des Lagebildes im Cockpit — man weiß, wer sonst noch im Sektor ist und was ihm aufgetragen wurde. Ein selektives Verfahren würde diesen Nebeneffekt zerstören.'
+        text: 'Ein zweiter Grund ist die Empfangsstruktur: Alle Luftfahrzeuge auf einer Frequenz hören einander mit. Diese „Party Line“ ist ein wesentlicher Teil des Lagebildes im Cockpit — man weiß, wer sonst noch im Sektor ist und was ihm aufgetragen wurde. Ein selektives Verfahren würde diesen Nebeneffekt zerstören.'
       },
       {
         kind: 'p',

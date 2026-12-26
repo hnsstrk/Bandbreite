@@ -60,13 +60,6 @@ export const WIDGET_META: Partial<Record<CatalogWidgetId, Omit<WidgetMeta, 'id'>
     keywords: ['Doppler', 'Radialgeschwindigkeit', 'Frequenzverschiebung', 'Radar'],
     chapterHref: '/wissen/radar/verfahren/'
   },
-  'rcs-comparison': {
-    label: 'Radarquerschnitt im Vergleich',
-    description:
-      'Typische Rückstreuquerschnitte vom Insekt bis zum Schiff auf logarithmischer Skala mit relativer Reichweite.',
-    keywords: ['RCS', 'Rückstreuquerschnitt', 'Radarquerschnitt', 'Ziel', 'Radar'],
-    chapterHref: '/wissen/radar/grundlagen/'
-  },
   fresnel: {
     label: 'Fresnel-Zone und Hindernis',
     description:
@@ -75,11 +68,11 @@ export const WIDGET_META: Partial<Record<CatalogWidgetId, Omit<WidgetMeta, 'id'>
     chapterHref: '/wissen/wellenausbreitung/'
   },
   decibel: {
-    label: 'Dezibel-Spielplatz',
+    label: 'Pegelkette',
     description:
-      'Übertragungskette in dBm: jede Stufe verlängert oder kürzt den Pegelbalken, Gewinne und Verluste addieren sich.',
-    keywords: ['Dezibel', 'dB', 'dBm', 'Pegel', 'Gewinn', 'Verlust'],
-    chapterHref: '/wissen/mathematik/'
+      'Pegel in dBm vom Sender bis zum Empfänger: Gewinne und Verluste addieren sich Stufe für Stufe.',
+    keywords: ['Dezibel', 'dB', 'dBm', 'Pegel', 'Pegelplan', 'Gewinn', 'Verlust'],
+    chapterHref: '/wissen/grundlagen/dezibel/'
   },
   'attenuation-windows': {
     label: 'Atmosphärische Fenster',
@@ -91,15 +84,15 @@ export const WIDGET_META: Partial<Record<CatalogWidgetId, Omit<WidgetMeta, 'id'>
   'propagation-sandbox': {
     label: 'Ausbreitungs-Sandkasten',
     description:
-      'Bodenwelle, Raumwelle oder Sichtverbindung — welcher Ausbreitungsweg trägt bei welcher Frequenz und Entfernung?',
+      'Geländeschnitt zwischen zwei Antennen: Funkhorizont und größte Sichtweite; umschaltbar auf Raumwelle und alle Wege.',
     keywords: ['Bodenwelle', 'Raumwelle', 'Radiohorizont', 'Ausbreitung', 'Sandkasten'],
     chapterHref: '/wissen/wellenausbreitung/'
   },
   'wave-propagation-diagram': {
     label: 'Wellenausbreitung im Vergleich',
     description:
-      'Vier Ausbreitungswege im Seitenriss der Atmosphäre: Boden-, Raum- und Troposphärenwelle sowie Sichtverbindung.',
-    keywords: ['Ausbreitungswege', 'Bodenwelle', 'Raumwelle', 'Troposphäre', 'Sichtverbindung'],
+      'Bodenwelle, Raumwelle und Sichtverbindung nebeneinander, darunter der Frequenzbereich, in dem jeder Weg trägt.',
+    keywords: ['Ausbreitungswege', 'Bodenwelle', 'Raumwelle', 'Sporadische E', 'Sichtverbindung'],
     chapterHref: '/wissen/wellenausbreitung/'
   },
   fmcw: {
@@ -126,7 +119,7 @@ export const WIDGET_META: Partial<Record<CatalogWidgetId, Omit<WidgetMeta, 'id'>
   'ionospheric-propagation': {
     label: 'Ionosphärische Ausbreitung',
     description:
-      'Reflexionspfad an D-, E- und F-Schicht mit MUF, LUF und Sprungdistanz für die eingestellte Frequenz.',
+      'Strahlenfächer über gekrümmter Erde: Reflexion an E-, F1- und F2-Schicht, tote Zone, MUF und LUF.',
     keywords: ['Ionosphäre', 'MUF', 'LUF', 'Sprungdistanz', 'Kurzwelle', 'Reflexion'],
     chapterHref: '/wissen/wellenausbreitung/ionosphaere/'
   },
@@ -147,17 +140,10 @@ export const WIDGET_META: Partial<Record<CatalogWidgetId, Omit<WidgetMeta, 'id'>
     ],
     chapterHref: '/wissen/grundlagen/em-wellen/'
   },
-  'field-strength': {
-    label: 'Sendeleistung, EIRP und Feldstärke',
-    description:
-      'Von der Sendeleistung über EIRP und ERP zur Leistungsdichte und zur elektrischen Feldstärke in V/m und dBµV/m.',
-    keywords: ['EIRP', 'ERP', 'Feldstärke', 'Leistungsdichte', 'dBµV/m', 'V/m', 'Sendeleistung'],
-    chapterHref: '/wissen/grundlagen/leistung-und-pegel/'
-  },
   'near-far-field': {
     label: 'Nahfeld, Übergangszone und Fernfeld',
     description:
-      'Die drei Feldzonen um eine Antenne auf einer logarithmischen Abstandsachse — Grenzen aus λ/2π, 0,62·√(D³/λ) und 2·D²/λ.',
+      'Die drei Feldzonen um eine Antenne auf einer logarithmischen Abstandsachse — Grenzen aus λ/2π, 0,62·√(D³/λ) und dem größten Wert aus 2·D²/λ, 2·λ und 2·D.',
     keywords: ['Nahfeld', 'Fernfeld', 'Fraunhofer', 'Fresnel-Zone', 'Apertur', 'Messabstand'],
     chapterHref: '/wissen/grundlagen/em-wellen/'
   },
@@ -171,15 +157,26 @@ export const WIDGET_META: Partial<Record<CatalogWidgetId, Omit<WidgetMeta, 'id'>
   'log-linear': {
     label: 'Linear oder logarithmisch',
     description:
-      'Dieselben Faktoren auf linearer und auf Dezibel-Skala: aus Multiplikation wird Addition, aus sechs Dekaden werden 60 dB.',
-    keywords: ['Dezibel', 'logarithmisch', 'linear', 'Multiplikation', 'Addition', 'Dekade'],
+      'Dieselben Faktoren auf linearer und auf Dezibel-Skala: aus Multiplikation wird Addition. Mit den Merkregeln für Leistung und Spannung.',
+    keywords: ['Dezibel', 'logarithmisch', 'linear', 'Verhältnis', 'Faktor', 'Merkregel', 'Dekade'],
     chapterHref: '/wissen/grundlagen/dezibel/'
   },
   'inverse-square': {
-    label: 'Kugelausbreitung: warum 1/d²',
+    label: 'Kugelausbreitung und Feldstärke',
     description:
-      'Die Leistung verteilt sich auf die Kugelfläche 4π·d² — Leistungsdichte und Feldstärke über dem Abstand, 6 dB je Verdopplung.',
-    keywords: ['Leistungsdichte', 'Abstandsgesetz', 'Kugelfläche', 'Feldstärke', 'EIRP', '1/d²'],
+      'Von der Sendeleistung über EIRP und ERP zu Leistungsdichte und Feldstärke: Die Leistung verteilt sich auf eine Fläche, die mit d² wächst — 6 dB weniger je Verdopplung.',
+    keywords: [
+      'EIRP',
+      'ERP',
+      'Feldstärke',
+      'Leistungsdichte',
+      'Sendeleistung',
+      'dBµV/m',
+      'V/m',
+      'Abstandsgesetz',
+      'Kugelfläche',
+      '1/d²'
+    ],
     chapterHref: '/wissen/grundlagen/leistung-und-pegel/'
   },
   phasor: {
@@ -276,10 +273,20 @@ export const WIDGET_META: Partial<Record<CatalogWidgetId, Omit<WidgetMeta, 'id'>
     chapterHref: '/wissen/funktechnik/seefunk/'
   },
   'radar-range': {
-    label: 'Radargleichung: Reichweite über Sendeleistung',
+    label: 'Radargleichung und Radarquerschnitt',
     description:
-      'Kurve der maximalen Reichweite über der Sendeleistung — die vierte Wurzel macht sechzehnfache Leistung für doppelte Reichweite nötig.',
-    keywords: ['Radargleichung', 'Reichweite', 'Sendeleistung', 'RCS', 'Antennengewinn', 'Skolnik'],
+      'Reichweite über der Sendeleistung für Ziele vom Insekt bis zum Schiff — sechzehnfache Leistung oder sechzehnfacher Querschnitt verdoppeln die Reichweite.',
+    keywords: [
+      'Radargleichung',
+      'Reichweite',
+      'Sendeleistung',
+      'RCS',
+      'Radarquerschnitt',
+      'Rückstreuquerschnitt',
+      'Ziel',
+      'Antennengewinn',
+      'Skolnik'
+    ],
     chapterHref: '/wissen/radar/grundlagen/'
   },
   'pulse-compression': {
@@ -296,19 +303,20 @@ export const WIDGET_META: Partial<Record<CatalogWidgetId, Omit<WidgetMeta, 'id'>
     chapterHref: '/wissen/radar/verfahren/'
   },
   'mode-s-frame': {
-    label: 'Modus-S-Antwort DF17 im Bitfeld',
+    label: 'ADS-B-Aussendung DF17 im Bitfeld',
     description:
-      'Antwortrahmen einer ADS-B-Aussendung: Preambel, Formatkennung, ICAO-Adresse, Nachrichtenfeld und Prüfsumme im Zeitraster.',
+      'Modus-S-Rahmen einer ADS-B-Aussendung: Preambel, Formatkennung, ICAO-Adresse, Nachrichtenfeld und Prüfsumme im Zeitraster.',
     keywords: ['Mode S', 'DF17', 'ADS-B', 'ICAO-Adresse', 'Bitfeld', 'Pulslagemodulation'],
     chapterHref: '/wissen/radar/sekundaerradar/'
   },
   'radio-service-flow': {
     label: 'Von der Zuweisung zur Zuteilung',
     description:
-      'Vier Ebenen zwischen VO Funk und Betriebserlaubnis — mit Beispielspur für das 2,4-GHz-ISM-Band, den 800-MHz-Mobilfunk und das 2-m-Amateurfunkband.',
+      'Fünf Ebenen von der VO Funk bis zur Betriebserlaubnis — mit Beispielspur für das 2,4-GHz-ISM-Band, den 800-MHz-Mobilfunk und das 2-m-Amateurfunkband.',
     keywords: [
       'VO Funk',
       'Frequenzzuweisung',
+      'Frequenzverordnung',
       'Frequenzplan',
       'Frequenzzuteilung',
       'Allgemeinzuteilung',
@@ -392,18 +400,25 @@ export const WIDGET_META: Partial<Record<CatalogWidgetId, Omit<WidgetMeta, 'id'>
 
   // --- Widgets im Markup-Betrieb (Kapitelseiten ohne Inhaltsdaten) ---
   'modulation-visualizer': {
-    label: 'Modulations-Visualisierer',
+    label: 'Modulationslabor: Zeitverlauf, Spektrum und I/Q-Ebene',
     description:
-      'AM, FM, PM und die digitalen Verfahren im Zeitverlauf und im Spektrum — Regler für Modulationsgrad, Hub und Symbolrate.',
-    keywords: ['Modulation', 'AM', 'FM', 'PM', 'Zeitverlauf', 'Spektrum', 'Hüllkurve'],
-    chapterHref: '/wissen/modulation/',
-    embed: 'markup'
-  },
-  constellation: {
-    label: 'Konstellation mit Rauschen',
-    description:
-      'Konstellationsdiagramm von BPSK bis 64-QAM: Der Störabstand verwischt die Symbolwolken, bis benachbarte Punkte sich berühren.',
-    keywords: ['Konstellation', 'IQ', 'QPSK', 'QAM', 'PSK', 'Störabstand', 'EVM'],
+      'Von AM bis 64-QAM: Zeitverlauf, Spektrum und Konstellation nebeneinander. Der Störabstand wirkt auf alle drei, bis Symbole verwechselt werden.',
+    keywords: [
+      'Modulation',
+      'AM',
+      'FM',
+      'PM',
+      'Zeitverlauf',
+      'Spektrum',
+      'Hüllkurve',
+      'Konstellation',
+      'IQ',
+      'QPSK',
+      'QAM',
+      'PSK',
+      'Störabstand',
+      'Bitfehlerrate'
+    ],
     chapterHref: '/wissen/modulation/',
     embed: 'markup'
   },
@@ -457,7 +472,7 @@ export const WIDGET_META: Partial<Record<CatalogWidgetId, Omit<WidgetMeta, 'id'>
   ofdm: {
     label: 'OFDM: orthogonale Unterträger',
     description:
-      'Si-förmige Trägerspektren im Abstand Δf = 1/T_s: Sie überlappen sich und stören sich trotzdem nicht.',
+      'Si-förmige Trägerspektren im Abstand Δf = 1/T_u: Sie überlappen sich und stören sich trotzdem nicht.',
     keywords: ['OFDM', 'Unterträger', 'Orthogonalität', 'Symboldauer', 'LTE', 'DVB-T', 'si'],
     chapterHref: '/wissen/modulation/',
     embed: 'markup'
@@ -483,6 +498,16 @@ export const MARKUP_WIDGET_ENTRIES: WidgetMeta[] = WIDGET_ENTRIES.filter(
 /** IDs, für die Metadaten gepflegt sind. */
 export const KNOWN_WIDGET_IDS: string[] = WIDGET_ENTRIES.map((entry) => entry.id);
 
+/**
+ * Frühere Kennungen zusammengelegter Widgets. Geteilte Links mit der alten
+ * Kennung führen auf das Widget, in dem der Inhalt jetzt steht.
+ */
+export const WIDGET_ALIASES: Readonly<Record<string, CatalogWidgetId>> = {
+  constellation: 'modulation-visualizer',
+  'field-strength': 'inverse-square',
+  'rcs-comparison': 'radar-range'
+};
+
 /** Anker-ID des Widgets im Kapitel — Ziel des Deep-Links. */
 export function widgetAnchorId(id: string): string {
   return `widget-${id}`;
@@ -500,8 +525,8 @@ export function findWidget(id: string | null | undefined): WidgetMeta | undefine
 }
 
 /**
- * Liest `?w=<id>` aus Suchparametern. Unbekannte Kennungen ergeben `null`,
- * damit kein fremder Wert in eine Anker-ID gerät.
+ * Liest `?w=<id>` aus Suchparametern und löst frühere Kennungen auf. Unbekannte
+ * Kennungen ergeben `null`, damit kein fremder Wert in eine Anker-ID gerät.
  */
 export function parseWidgetParam(
   params: URLSearchParams | string | null | undefined,
@@ -510,7 +535,18 @@ export function parseWidgetParam(
   if (!params) return null;
   const search = typeof params === 'string' ? new URLSearchParams(params) : params;
   const raw = (search.get(WIDGET_PARAM) ?? '').trim();
-  return raw && known.includes(raw) ? raw : null;
+  const id = Object.hasOwn(WIDGET_ALIASES, raw) ? WIDGET_ALIASES[raw] : raw;
+  return id && known.includes(id) ? id : null;
+}
+
+/**
+ * Umweg für einen Deep-Link, dessen Widget nicht auf der aufgerufenen Seite
+ * steht: der Pfad seines Stammkapitels samt der ursprünglichen Suchparameter.
+ * `null` heißt stehen bleiben — unbekannte Kennung oder schon am Ziel.
+ */
+export function widgetDetour(url: Pick<URL, 'pathname' | 'search'>): string | null {
+  const home = findWidget(parseWidgetParam(url.search))?.chapterHref;
+  return home && home !== url.pathname ? `${home}${url.search}` : null;
 }
 
 /** Fallback-Bezeichnung für ein Widget ohne Katalogeintrag. */

@@ -1,5 +1,5 @@
 /**
- * Inhalt des Kapitel-Hubs „Grundlagen" (/wissen/grundlagen/).
+ * Inhalt des Kapitel-Hubs „Grundlagen“ (/wissen/grundlagen/).
  *
  * Die Kacheln der Unterkapitel erzeugt die Route aus `getHubChildren()` —
  * hier stehen nur Lernziele, Einstiegshinweise und die Formelübersicht.
@@ -30,7 +30,7 @@ export const grundlagenHub: KnowledgeArticle = {
       id: 'wo-anfangen',
       title: 'Wo anfangen?',
       description:
-        'Die drei Kapitel bauen aufeinander auf — je nachdem, was dich hergeführt hat, lohnt sich aber ein anderer Einstieg.',
+        'Die drei Kapitel bauen aufeinander auf — je nachdem, was Sie hergeführt hat, lohnt sich aber ein anderer Einstieg.',
       blocks: [
         {
           type: 'definitions',
@@ -63,7 +63,7 @@ export const grundlagenHub: KnowledgeArticle = {
     },
     {
       id: 'was-du-mitbringst',
-      title: 'Was du mitbringen solltest',
+      title: 'Was Sie mitbringen sollten',
       blocks: [
         {
           type: 'list',
@@ -77,7 +77,7 @@ export const grundlagenHub: KnowledgeArticle = {
           type: 'callout',
           tone: 'info',
           title: 'Und danach?',
-          html: 'Von hier führen zwei Wege weiter: <a href="/wissen/wellenausbreitung/">Wellenausbreitung</a> (was mit der Welle unterwegs passiert) und <a href="/wissen/antennen/">Antennen</a> (wie sie erzeugt und wieder aufgefangen wird). Die kompakte Formelsammlung steht in der <a href="/wissen/mathematik/">HF-Mathematik</a>.'
+          html: 'Von hier führen zwei Wege weiter: <a href="/wissen/wellenausbreitung/">Wellenausbreitung</a> (was mit der Welle unterwegs passiert) und <a href="/wissen/antennen/">Antennen</a> (wie sie erzeugt und wieder aufgefangen wird). Alle Formeln kompakt stehen in der <a href="/wissen/mathematik/">Formelsammlung</a>.'
         }
       ]
     },
@@ -98,7 +98,7 @@ export const grundlagenHub: KnowledgeArticle = {
               'Feldwellenwiderstand des freien Raums',
               'Elektromagnetische Wellen'
             ],
-            ['d_ff = 2·D² / λ', 'Beginn des Fernfelds', 'Elektromagnetische Wellen'],
+            ['d_ff = max(2·D²/λ; 2·λ; 2·D)', 'Beginn des Fernfelds', 'Elektromagnetische Wellen'],
             ['a = 10·log₁₀(P₂/P₁)', 'Leistungsverhältnis in Dezibel', 'Dezibel und Pegel'],
             ['a = 20·log₁₀(U₂/U₁)', 'Spannungs- und Feldstärkeverhältnis', 'Dezibel und Pegel'],
             [

@@ -15,25 +15,14 @@ import {
   DEFAULT_CHAIN
 } from '$lib/components/widgets/DecibelModel';
 import {
-  generateWindowCurve,
-  windowCurveFrequencies,
-  frequencyToFraction,
-  fractionToFrequency,
-  attenuationToFraction,
-  findNearestPoint,
   WINDOW_MARKERS,
-  WINDOW_CURVE_MIN_GHZ,
   WINDOW_CURVE_MAX_GHZ
 } from '$lib/components/widgets/AttenuationWindowsModel';
+import { calculateAtmosphericAttenuation } from '$lib/utils/atmosphericAttenuation';
 import {
   classifyMode,
   estimateGroundWaveRangeKm,
-  computePropagationScene,
-  sketchGeometry,
-  sketchPoint,
-  sketchArcPath,
-  SKETCH_WIDTH,
-  SKETCH_GROUND_Y
+  computePropagationScene
 } from '$lib/components/widgets/PropagationModel';
 import { calculateRadioHorizon } from '$lib/data/propagation';
 
@@ -104,37 +93,22 @@ describe('Dezibel (W10)', () => {
 });
 
 describe('Dämpfungsfenster (W8)', () => {
-  it('Frequenzstützstellen beginnen bei 1 GHz und enden bei 350 GHz', () => {
-    const frequencies = windowCurveFrequencies();
-    expect(frequencies[0]).toBeCloseTo(WINDOW_CURVE_MIN_GHZ, 6);
-    expect(frequencies[frequencies.length - 1]).toBeCloseTo(WINDOW_CURVE_MAX_GHZ, 6);
-  });
+  const air = (ghz: number, waterVaporDensity = 7.5) =>
+    calculateAtmosphericAttenuation(ghz, {
+      temperatureK: 288.15,
+      pressureHpa: 1013.25,
+      waterVaporDensity
+    });
 
-  it('Kurve: 60-GHz-Sauerstoffpeak liegt über dem Ka-Fenster (35 GHz)', () => {
-    const curve = generateWindowCurve(7.5);
-    const peak = findNearestPoint(curve, 60);
-    const window = findNearestPoint(curve, 35);
-    expect(peak).not.toBeNull();
-    expect(window).not.toBeNull();
-    expect(peak!.total).toBeGreaterThan(5);
-    expect(window!.total).toBeLessThan(0.3);
-    expect(peak!.total).toBeGreaterThan(window!.total * 20);
+  it('60-GHz-Sauerstoffpeak liegt über dem Ka-Fenster (35 GHz)', () => {
+    expect(air(60).total).toBeGreaterThan(5);
+    expect(air(35).total).toBeLessThan(0.3);
+    expect(air(60).total).toBeGreaterThan(air(35).total * 20);
   });
 
   it('mehr Wasserdampf erhöht die Dämpfung bei 22 GHz, nicht bei 60 GHz (Sauerstoff)', () => {
-    const dry = findNearestPoint(generateWindowCurve(0), 22.235)!;
-    const wet = findNearestPoint(generateWindowCurve(20), 22.235)!;
-    expect(wet.waterVapor).toBeGreaterThan(dry.waterVapor * 5);
-    expect(wet.oxygen).toBeCloseTo(dry.oxygen, 1);
-  });
-
-  it('Skalenabbildungen sind invers zueinander', () => {
-    expect(frequencyToFraction(1)).toBe(0);
-    expect(frequencyToFraction(350)).toBe(1);
-    expect(fractionToFrequency(frequencyToFraction(60))).toBeCloseTo(60, 6);
-    expect(attenuationToFraction(1e-3)).toBe(0);
-    expect(attenuationToFraction(1e2)).toBe(1);
-    expect(attenuationToFraction(1e5)).toBe(1);
+    expect(air(22.235, 20).waterVapor).toBeGreaterThan(air(22.235, 0).waterVapor * 5);
+    expect(air(22.235, 20).oxygen).toBeCloseTo(air(22.235, 0).oxygen, 1);
   });
 
   it('Marker enthalten die Peaks 22, 60, 118, 183 GHz und die Fenster 35/94 GHz', () => {
@@ -192,24 +166,5 @@ describe('Ausbreitungs-Sandkasten (W9)', () => {
   it('Frequenz über der MUF → keine Reflexion', () => {
     const scene = computePropagationScene(30, 10, 29e6, false);
     expect(scene.skipDistanceKm).toBeNull();
-  });
-
-  it('Skizzengeometrie: Bildmitte liegt auf der Oberfläche, Höhe geht nach oben', () => {
-    const geometry = sketchGeometry(3000, 300);
-    const ground = sketchPoint(geometry, 0, 0);
-    expect(ground.x).toBeCloseTo(SKETCH_WIDTH / 2, 6);
-    expect(ground.y).toBeCloseTo(SKETCH_GROUND_Y, 6);
-    const high = sketchPoint(geometry, 0, 300);
-    expect(high.y).toBeLessThan(ground.y);
-    const right = sketchPoint(geometry, 1500, 0);
-    expect(right.x).toBeGreaterThan(ground.x);
-    expect(right.y).toBeGreaterThan(ground.y);
-  });
-
-  it('Bogenpfad beginnt mit M und enthält alle Stützstellen', () => {
-    const geometry = sketchGeometry(100, 1);
-    const path = sketchArcPath(geometry, -50, 50, 0, 4);
-    expect(path.startsWith('M')).toBe(true);
-    expect(path.split(' ')).toHaveLength(5);
   });
 });

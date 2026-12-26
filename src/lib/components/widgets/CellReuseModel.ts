@@ -149,19 +149,36 @@ export function cellGroup(
   return reps.findIndex((rep) => sameChannelGroup(q - rep.q, r - rep.r, i, j));
 }
 
+/** Die sechs nächsten Gleichkanalzellen: (i, j), fünfmal um 60° gedreht. */
+export function coChannelCells(i: number, j: number): HexCell[] {
+  const cells: HexCell[] = [{ q: i, r: j }];
+  while (cells.length < CO_CHANNEL_INTERFERERS) {
+    const { q, r } = cells[cells.length - 1];
+    cells.push({ q: -r, r: q + r });
+  }
+  return cells;
+}
+
 /** Mittelpunkt einer Zelle im Bild (spitzes Sechseck, Achsenkoordinaten). */
 export function hexCenter(q: number, r: number, sizePx: number): { x: number; y: number } {
   return { x: sizePx * Math.sqrt(3) * (q + r / 2), y: sizePx * 1.5 * r };
 }
 
+/** Ecke `k` eines spitzen Sechsecks; ihr Abstand zur Mitte ist der Zellradius R. */
+export function hexCorner(
+  cx: number,
+  cy: number,
+  sizePx: number,
+  k: number
+): { x: number; y: number } {
+  const angle = ((60 * k - 30) * Math.PI) / 180;
+  return { x: cx + sizePx * Math.cos(angle), y: cy + sizePx * Math.sin(angle) };
+}
+
 /** Eckpunkte eines spitzen Sechsecks um einen Mittelpunkt. */
 export function hexPoints(cx: number, cy: number, sizePx: number): string {
-  const points: string[] = [];
-  for (let k = 0; k < 6; k++) {
-    const angle = ((60 * k - 30) * Math.PI) / 180;
-    points.push(
-      `${(cx + sizePx * Math.cos(angle)).toFixed(2)},${(cy + sizePx * Math.sin(angle)).toFixed(2)}`
-    );
-  }
-  return points.join(' ');
+  return Array.from({ length: 6 }, (_, k) => {
+    const corner = hexCorner(cx, cy, sizePx, k);
+    return `${corner.x.toFixed(2)},${corner.y.toFixed(2)}`;
+  }).join(' ');
 }

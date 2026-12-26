@@ -7,13 +7,12 @@
  */
 import { describe, it, expect } from 'vitest';
 import {
+  DECIBEL_RULES,
   FACTOR_LIMITS,
   animatedFactor,
   combineFactors,
-  dbAxisMax,
-  dbPosition,
-  decadeValues,
-  linearPosition
+  dbAxisDomain,
+  linearAxisMax
 } from '$lib/components/widgets/LogLinearModel';
 
 describe('LogLinearModel: aus Multiplikation wird Addition', () => {
@@ -41,23 +40,24 @@ describe('LogLinearModel: aus Multiplikation wird Addition', () => {
 
   it('drückt kleine Faktoren auf der linearen Achse an den Rand', () => {
     const pair = combineFactors(100, 1000);
-    expect(linearPosition(pair.a, pair.product)).toBeCloseTo(0.001, 9);
-    expect(linearPosition(pair.product, pair.product)).toBe(1);
-    expect(linearPosition(2 * pair.product, pair.product)).toBe(1);
+    expect(pair.a / linearAxisMax(pair)).toBeCloseTo(0.001, 9);
     // Auf der Dezibel-Achse liegt derselbe Faktor bei 40 % der Länge.
-    expect(dbPosition(pair.dbA, 50)).toBeCloseTo(0.4, 9);
+    const [min, max] = dbAxisDomain(pair);
+    expect((pair.dbA - min) / (max - min)).toBeCloseTo(0.4, 9);
   });
 
-  it('rundet das Achsenende auf volle 10 dB, mindestens aber 10 dB', () => {
-    expect(dbAxisMax(50)).toBe(50);
-    expect(dbAxisMax(41)).toBe(50);
-    expect(dbAxisMax(0)).toBe(10);
-    expect(dbAxisMax(3)).toBe(10);
+  it('hält die 1 und beide Schritte auf der linearen Achse', () => {
+    expect(linearAxisMax(combineFactors(0.1, 0.1))).toBe(1);
+    expect(linearAxisMax(combineFactors(1000, 0.1))).toBe(1000);
+    expect(linearAxisMax(combineFactors(2, 5))).toBe(10);
   });
 
-  it('setzt Dekadenmarken bis zum Produkt', () => {
-    expect(decadeValues(100_000)).toEqual([1, 10, 100, 1000, 10_000, 100_000]);
-    expect(decadeValues(0.5)).toEqual([1]);
+  it('erweitert die Dezibel-Achse auf volle 10 dB, 0 dB eingeschlossen', () => {
+    expect(dbAxisDomain(combineFactors(100, 1000))).toEqual([0, 50]);
+    expect(dbAxisDomain(combineFactors(1, 1))).toEqual([0, 10]);
+    expect(dbAxisDomain(combineFactors(2, 1))).toEqual([0, 10]);
+    expect(dbAxisDomain(combineFactors(0.01, 0.5))).toEqual([-30, 0]);
+    expect(dbAxisDomain(combineFactors(100, 1e-4))).toEqual([-20, 20]);
   });
 
   it('führt den Marker in zwei gleich langen Dezibel-Schritten', () => {
@@ -79,8 +79,13 @@ describe('LogLinearModel: aus Multiplikation wird Addition', () => {
   });
 
   it('nennt sinnvolle Reglergrenzen', () => {
-    expect(FACTOR_LIMITS.a.min).toBe(1);
-    expect(FACTOR_LIMITS.a.max).toBeGreaterThanOrEqual(1000);
+    // −40 bis +40 dB: der Bereich des früheren Verhältnisreglers
+    expect(10 * Math.log10(FACTOR_LIMITS.a.min)).toBeCloseTo(-40, 9);
+    expect(10 * Math.log10(FACTOR_LIMITS.a.max)).toBeCloseTo(40, 9);
+    for (const rule of DECIBEL_RULES) {
+      expect(10 ** (rule.db / 10)).toBeGreaterThan(FACTOR_LIMITS.a.min);
+      expect(10 ** (rule.db / 10)).toBeLessThan(FACTOR_LIMITS.a.max);
+    }
     expect(FACTOR_LIMITS.b.default).toBeLessThanOrEqual(FACTOR_LIMITS.b.max);
   });
 });

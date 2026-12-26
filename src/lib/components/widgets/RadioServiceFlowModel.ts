@@ -1,10 +1,10 @@
 /**
  * Rechen- und Datenmodell des Widgets „Von der Zuweisung zur Zuteilung".
  *
- * Der Weg einer Frequenz führt über vier Ebenen: die völkerrechtliche
+ * Der Weg einer Frequenz führt über fünf Ebenen: die völkerrechtliche
  * Zuweisung an einen Funkdienst (VO Funk Artikel 5), die europäische
- * Harmonisierung, den nationalen Frequenzplan und schließlich die
- * Frequenzzuteilung an einen konkreten Nutzer. Das Widget zeichnet diese
+ * Harmonisierung, die Frequenzverordnung des Bundes, den Frequenzplan der
+ * Bundesnetzagentur und schließlich die Frequenzzuteilung an einen Nutzer. Das Widget zeichnet diese
  * Kette und legt drei Beispielspuren darüber.
  *
  * Es gibt hier wenig zu rechnen — die prüfbaren Größen sind die Breite des
@@ -14,7 +14,10 @@
  * Quellen:
  * - Vollzugsordnung für den Funkdienst (VO Funk), Artikel 1 (Definitionen)
  *   und Artikel 5 (Frequenzzuweisungstabelle, Region 1)
- * - § 90 TKG — Frequenzplan der Bundesnetzagentur
+ * - § 89 TKG — Frequenzverordnung: Zuweisungen für Deutschland, erlassen von
+ *   der Bundesregierung mit Zustimmung des Bundesrates
+ * - Frequenzverordnung (FreqV), Anlage Teil A, Einträge 211, 250, 302 und 303
+ * - § 90 TKG — Frequenzplan der Bundesnetzagentur, auf Grundlage der FreqV
  * - § 91 TKG — Frequenzzuteilung: Allgemeinzuteilung von Amts wegen,
  *   sonst Einzelzuteilung auf Antrag
  * - Amateurfunkgesetz (AFuG) und Amateurfunkverordnung (AFuV) Anlage 1 für
@@ -25,7 +28,8 @@
  */
 
 /** Kennung einer Ebene der Kette. */
-export type FlowStageId = 'zuweisung' | 'harmonisierung' | 'frequenzplan' | 'zuteilung';
+export type FlowStageId =
+  'zuweisung' | 'harmonisierung' | 'verordnung' | 'frequenzplan' | 'zuteilung';
 
 /** Eine Ebene zwischen völkerrechtlichem Vertrag und Betriebserlaubnis. */
 export interface FlowStage {
@@ -40,7 +44,7 @@ export interface FlowStage {
   explanationDE: string;
 }
 
-/** Die vier Ebenen in Lesereihenfolge. */
+/** Die fünf Ebenen in Lesereihenfolge. */
 export const FLOW_STAGES: FlowStage[] = [
   {
     id: 'zuweisung',
@@ -66,12 +70,23 @@ export const FLOW_STAGES: FlowStage[] = [
       'betrieben werden darf.'
   },
   {
+    id: 'verordnung',
+    label: 'Verordnung',
+    actorDE: 'Bundesregierung · Bundesrat',
+    instrumentDE: '§ 89 TKG, Frequenzverordnung',
+    explanationDE:
+      'Die Frequenzverordnung überträgt die Zuweisungen in deutsches Recht. Ihre Tabelle ordnet ' +
+      'jeden Frequenzbereich den Funkdiensten zu, mit primärem oder sekundärem Status und dem ' +
+      'Hinweis auf zivile oder militärische Nutzung. Dabei berücksichtigt sie die VO Funk und die ' +
+      'europäische Harmonisierung. Die Bundesregierung erlässt sie mit Zustimmung des Bundesrates.'
+  },
+  {
     id: 'frequenzplan',
     label: 'Frequenzplan',
     actorDE: 'Bundesnetzagentur',
     instrumentDE: '§ 90 TKG, Frequenzteilpläne',
     explanationDE:
-      'Der nationale Frequenzplan bildet die Zuweisung auf deutsche Verhältnisse ab. Jeder ' +
+      'Der Frequenzplan teilt die Bereiche der Frequenzverordnung in einzelne Nutzungen auf. Jeder ' +
       'Frequenzteilplan nennt die zugewiesenen Funkdienste mit ihrem Status, die zulässigen ' +
       'Funkanwendungen und die Nutzungsbestimmungen — Sendeleistung, Bandbreite, Tastverhältnis, ' +
       'Antennenhöhe. Erst hier wird aus dem Funkdienst eine benannte Anwendung.'
@@ -100,7 +115,7 @@ export const GRANT_LABEL: Record<GrantKind, string> = {
   amateur: 'Zuteilung über Rufzeichen (AFuG/AFuV)'
 };
 
-/** Eine Beispielspur durch alle vier Ebenen. */
+/** Eine Beispielspur durch alle Ebenen. */
 export interface FlowExample {
   id: string;
   /** Kurzname für den Auswahlknopf */
@@ -132,7 +147,7 @@ export const FLOW_EXAMPLES: FlowExample[] = [
     label: '2,4-GHz-ISM (WLAN, Bluetooth)',
     minHz: 2400e6,
     maxHz: 2483.5e6,
-    serviceDE: 'Fester Funkdienst, beweglicher Funkdienst, Funkortung; Amateurfunk sekundär',
+    serviceDE: 'Mobilfunkdienst primär; Ortungsfunk und Amateurfunk sekundär',
     status: 'primaer',
     statusNoteDE:
       'Der Amateurfunkdienst nutzt 2320–2450 MHz sekundär und muss die ISM-Anwendungen dulden.',
@@ -141,7 +156,8 @@ export const FLOW_EXAMPLES: FlowExample[] = [
       zuweisung:
         'VO Funk Art. 5, Fußnote 5.150: ISM-Bereich 2400–2500 MHz, Störungen sind hinzunehmen',
       harmonisierung: 'ECC/EU: Funknetze (WLAN/RLAN) 2400–2483,5 MHz, 100 mW EIRP',
-      frequenzplan: 'Frequenzteilplan „Funkanwendungen geringer Leistung / Funknetze"',
+      verordnung: 'FreqV: Mobilfunkdienst primär; WLAN darf mitnutzen, ohne Schutz vor Störungen',
+      frequenzplan: 'Frequenzteilplan „Funkanwendungen geringer Leistung / Funknetze“',
       zuteilung: 'Allgemeinzuteilung: kein Antrag, kein Störungsschutz, feste Leistungsgrenze'
     },
     source: 'VO Funk Fußnote 5.150; BNetzA-Allgemeinzuteilung für Funknetze im 2,4-GHz-Band'
@@ -161,6 +177,7 @@ export const FLOW_EXAMPLES: FlowExample[] = [
         'VO Funk Art. 5: beweglicher Landfunkdienst in Region 1, nach der WRC-07 neu geordnet',
       harmonisierung:
         'EU-Beschluss zur 800-MHz-Digitalen Dividende, gepaartes Band mit 41 MHz Duplexabstand',
+      verordnung: 'FreqV: 790–862 MHz, Mobilfunkdienst außer mobiler Flugfunkdienst, primär',
       frequenzplan:
         'Frequenzteilplan „Drahtlose Netzzugänge"; Downlink 791–821, Uplink 832–862 MHz',
       zuteilung: 'Einzelzuteilung nach Versteigerung 2010, befristet und mit Versorgungsauflagen'
@@ -181,6 +198,8 @@ export const FLOW_EXAMPLES: FlowExample[] = [
       zuweisung: 'VO Funk Art. 5: AMATEURFUNKDIENST, AMATEURFUNKDIENST ÜBER SATELLITEN (Region 1)',
       harmonisierung:
         'IARU-Region-1-Bandplan ordnet die Betriebsarten — freiwillig, kein Rechtsakt',
+      verordnung:
+        'FreqV: 144–146 MHz, Amateurfunkdienst und Amateurfunkdienst über Satelliten, primär',
       frequenzplan: 'Frequenzteilplan „Amateurfunkdienst", Verweis auf die AFuV',
       zuteilung:
         'AFuV Anlage 1: alle Zeugnisklassen, Zuteilung an das Rufzeichen statt an den Standort'

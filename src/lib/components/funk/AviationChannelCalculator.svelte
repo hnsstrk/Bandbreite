@@ -86,7 +86,7 @@
 
 <WidgetFrame
   title="8,33-kHz-Kanalrechner"
-  description="Frequenzlineal über 100 kHz des Flugfunkbandes: vier 25-kHz-Rasterplätze mit je drei Kanälen im Abstand von 8,33 kHz; der gewählte Kanal ist hervorgehoben."
+  description="Zwei Reihen über derselben Frequenzachse: oben vier Kanäle mit 25 kHz Abstand, darunter zwölf Kanäle mit 8,33 kHz Abstand. Jeder Kasten sitzt um seine wirkliche Mittenfrequenz; der gewählte Kanal ist hervorgehoben."
   stacked
   footnote="Kanalbezeichnungstabelle nach ICAO Annex 10 Volume V; Einführung in Europa nach Durchführungsverordnung (EU) Nr. 1079/2012."
 >
@@ -149,10 +149,12 @@
       </tbody>
     </table>
   {/snippet}
-</WidgetFrame>
 
-<Callout tone="warning" title="Bezeichnung ist nicht Frequenz">
-  Die Freigabe „contact Radar one one eight decimal zero one zero" meint den Kanal 118.010 — der Sender arbeitet dabei
-  auf 118,008 333 MHz. Bezeichnungen mit den Endungen 20, 45, 70 und 95 gibt es nicht; sie wären im Sprechfunk zu leicht
-  mit den vergebenen zu verwechseln.
-</Callout>
+  {#snippet note()}
+    <Callout tone="warning" title="Bezeichnung ist nicht Frequenz">
+      Die Freigabe „contact Radar one one eight decimal zero one zero“ meint den Kanal 118.010 — der Sender arbeitet
+      dabei auf 118,008 333 MHz. Bezeichnungen mit den Endungen 20, 45, 70 und 95 gibt es nicht; sie wären im Sprechfunk
+      zu leicht mit den vergebenen zu verwechseln.
+    </Callout>
+  {/snippet}
+</WidgetFrame>

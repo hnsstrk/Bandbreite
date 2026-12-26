@@ -44,29 +44,30 @@
   <div class="page-content">
     <PageHero
       title={path.title}
-      icon={path.icon}
       lead={path.lead}
-      badge={LEVEL_LABELS[path.level]}
       meta={[
+        { label: 'Stufe', value: LEVEL_LABELS[path.level] },
         { label: 'Schritte', value: `${steps.length}` },
-        { label: 'Dauer', value: `rund ${path.durationMin} Minuten` },
-        { label: 'Erledigt', value: `${progress.done} von ${steps.length}` }
+        { label: 'Dauer', value: `rund ${path.durationMin} Minuten` }
       ]}
-    >
+    />
+
+    <!-- Der Seitenkopf rendert keine Kinder; die Aktionen stehen deshalb hier. -->
+    <div class="path-start">
       <Button variant="primary" icon="play" onclick={handleStartClick}>
         {progress.started ? 'Pfad fortsetzen' : 'Pfad starten'}
       </Button>
       {#if isActive}
         <Button variant="ghost" icon="close" onclick={handleLeaveClick}>Pfad verlassen</Button>
       {/if}
-    </PageHero>
-
-    <LearningMeter
-      done={progress.done}
-      total={steps.length}
-      label={`Fortschritt im Lernpfad ${path.title}`}
-      showCount
-    />
+      <LearningMeter
+        class="path-start__meter"
+        done={progress.done}
+        total={steps.length}
+        label={`Fortschritt im Lernpfad ${path.title}`}
+        showCount
+      />
+    </div>
 
     <section class="page-section" aria-labelledby="schritte">
       <SectionHeader
@@ -101,7 +102,19 @@
   .page-content {
     display: flex;
     flex-direction: column;
-    gap: 1.5rem;
+    gap: 1rem;
+  }
+
+  .path-start {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  .path-start :global(.path-start__meter) {
+    flex: 1 1 14rem;
+    max-width: 28rem;
   }
 
   .page-section {

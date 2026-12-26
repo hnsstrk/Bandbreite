@@ -59,21 +59,9 @@
   </div>
 
   <div class="controls__categories" role="group" aria-label="Nach Thema filtern">
-    <Button
-      size="sm"
-      variant={category === null ? 'primary' : 'ghost'}
-      pressed={category === null}
-      onclick={() => selectCategory(null)}
-    >
-      Alle
-    </Button>
+    <Button size="sm" pressed={category === null} onclick={() => selectCategory(null)}>Alle</Button>
     {#each GLOSSARY_CATEGORIES as item (item.id)}
-      <Button
-        size="sm"
-        variant={category === item.id ? 'primary' : 'ghost'}
-        pressed={category === item.id}
-        onclick={() => selectCategory(item.id)}
-      >
+      <Button size="sm" pressed={category === item.id} onclick={() => selectCategory(item.id)}>
         {item.label}
       </Button>
     {/each}
@@ -102,7 +90,7 @@
   .controls {
     display: flex;
     flex-direction: column;
-    gap: 1rem;
+    gap: 0.625rem;
   }
 
   .controls__label {
@@ -110,15 +98,21 @@
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
     color: var(--color-ink);
-    margin-bottom: 0.25rem;
+  }
+
+  .controls__search {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
   }
 
   .controls__field {
     display: flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.5rem 0.75rem;
-    max-width: 32rem;
+    flex: 0 1 24rem;
+    padding: 0.25rem 0.5rem;
     background-color: var(--color-input);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-control);
@@ -143,7 +137,7 @@
   }
 
   .controls__count {
-    margin: 0.375rem 0 0;
+    margin: 0;
     font-size: var(--font-size-xs);
     color: var(--color-ink-subtle);
   }
@@ -168,17 +162,15 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 2rem;
-    padding: 0.25rem 0.375rem;
+    min-width: 1.5rem;
+    min-height: 1.5rem;
     border-radius: var(--radius-control);
-    font-family: var(--font-mono);
     font-size: var(--font-size-sm);
     text-decoration: none;
   }
 
   .controls__alphabet a {
     color: var(--color-brand-ink);
-    background-color: var(--color-elevated);
   }
 
   .controls__alphabet a:hover {

@@ -1,5 +1,5 @@
 /**
- * Inhalt des Kapitels „HF-Mathematik" (/wissen/mathematik/).
+ * Inhalt der Formelsammlung (/wissen/mathematik/).
  * Behebt F-07/F-12/F-20: Die Seite rechnet nichts mehr selbst – jedes Zahlenbeispiel
  * stammt aus $lib/utils (calculateFSPL, frequencyToWavelength, calculateShannonCapacity,
  * calculateRadioHorizon) bzw. aus RCS_REFERENCE und der dB-Tabelle des Widgets.
@@ -16,6 +16,7 @@ import {
 import { calculateRadioHorizon } from '$lib/data/propagation';
 import {
   RCS_REFERENCE,
+  RCS_SOURCE_NOTE,
   EARTH_RADIUS_MEAN,
   EFFECTIVE_EARTH_RADIUS_FACTOR
 } from '$lib/data/constants';
@@ -85,7 +86,7 @@ const shannonRows = SHANNON_EXAMPLES.map((e) => [
 ]);
 
 const decibelRows = buildDecibelTable().map((row) => [
-  `${row.db > 0 ? '+' : ''}${row.db} dB`,
+  `${row.db > 0 ? '+' : ''}${formatNumber(row.db, 0)} dB`,
   `× ${formatNumber(row.powerRatio, row.powerRatio >= 100 ? 0 : 2)}`,
   `× ${formatNumber(row.voltageRatio, row.voltageRatio >= 100 ? 0 : 2)}`
 ]);
@@ -101,7 +102,7 @@ const rcsRows = RCS_REFERENCE.map((entry) => [entry.nameDE, formatRcs(entry.rcsM
 export const mathematikArticle: KnowledgeArticle = {
   href: '/wissen/mathematik/',
   kicker: 'Wissen · Grundlagen',
-  title: 'HF-Mathematik',
+  title: 'Formelsammlung',
   icon: 'calculator',
   lead: 'Die sechs Formeln, ohne die in der Hochfrequenztechnik nichts geht: Wellenlänge, Freiraumdämpfung, Radargleichung, Shannon-Kapazität, Dezibel und Radiohorizont – mit Herleitung, berechneten Beispielen und Reglern zum Ausprobieren. Davor stehen die beiden Werkzeuge, auf denen alles aufbaut: das Zeigerdiagramm und die Fourier-Reihe.',
   meta: [{ label: 'Lichtgeschwindigkeit', value: `${SPEED_OF_LIGHT_EXACT_DISPLAY} m/s` }],
@@ -142,7 +143,7 @@ export const mathematikArticle: KnowledgeArticle = {
         },
         {
           type: 'table',
-          caption: 'Berechnet mit frequencyToWavelength()',
+          caption: 'Wellenlänge ausgewählter Anwendungen, berechnet mit λ = c / f',
           columns: ['Frequenz', 'Wellenlänge', 'Anwendung'],
           rows: wavelengthRows,
           monoColumns: [1]
@@ -232,7 +233,7 @@ export const mathematikArticle: KnowledgeArticle = {
         },
         {
           type: 'table',
-          caption: 'Berechnet mit calculateFSPL()',
+          caption: 'Freiraumdämpfung ausgewählter Strecken, berechnet nach ITU-R P.525',
           columns: ['Frequenz', 'Distanz', 'FSPL'],
           rows: fsplRows,
           monoColumns: [1, 2]
@@ -289,7 +290,7 @@ export const mathematikArticle: KnowledgeArticle = {
         },
         {
           type: 'table',
-          caption: 'Typische Radarquerschnitte (Skolnik, Tab. 2.2; Quelle: RCS_REFERENCE)',
+          caption: `Typische Radarquerschnitte ${RCS_SOURCE_NOTE}`,
           columns: ['Objekt', 'σ'],
           rows: rcsRows,
           monoColumns: [1]
@@ -335,7 +336,7 @@ export const mathematikArticle: KnowledgeArticle = {
         },
         {
           type: 'table',
-          caption: 'Berechnet mit calculateShannonCapacity() und calculateSpectralEfficiency()',
+          caption: 'Shannon-Kapazität und spektrale Effizienz ausgewählter Standards',
           columns: ['Standard', 'Bandbreite', 'Typ. SNR', 'Shannon-Grenze', 'η'],
           rows: shannonRows,
           monoColumns: [1, 2, 3, 4]
@@ -367,7 +368,10 @@ export const mathematikArticle: KnowledgeArticle = {
           title: 'Warum 10 und 20?',
           html: 'Leistung ist proportional zum Quadrat der Spannung, P ∝ U². Deshalb ist 10·log₁₀(P₂/P₁) = 10·log₁₀((U₂/U₁)²) = 20·log₁₀(U₂/U₁) – derselbe dB-Wert, zwei Faktoren.'
         },
-        { type: 'widget', id: 'decibel' },
+        {
+          type: 'paragraph',
+          html: 'Merkregeln und Pegelkette zum Ausprobieren stehen im Kapitel <a href="/wissen/grundlagen/dezibel/">Dezibel und Pegel</a>, umrechnen lässt sich beides im <a href="/rechner/dezibel/">Pegelrechner</a>.'
+        },
         {
           type: 'definitions',
           items: [
@@ -432,7 +436,7 @@ export const mathematikArticle: KnowledgeArticle = {
           type: 'callout',
           tone: 'info',
           title: '4/3-Erde-Modell',
-          html: 'Die Troposphäre bricht Funkwellen leicht zur Erde hin. Rechnerisch vergrößert man dafür den Erdradius um den Faktor k = 4/3 – die Welle läuft dann wieder geradlinig über einer „flacheren" Erde.'
+          html: 'Die Troposphäre bricht Funkwellen leicht zur Erde hin. Rechnerisch vergrößert man dafür den Erdradius um den Faktor k = 4/3 – die Welle läuft dann wieder geradlinig über einer „flacheren“ Erde.'
         },
         {
           type: 'formula',
@@ -443,7 +447,7 @@ export const mathematikArticle: KnowledgeArticle = {
         },
         {
           type: 'table',
-          caption: 'Berechnet mit calculateRadioHorizon()',
+          caption: 'Geometrischer Horizont und Radiohorizont nach Antennenhöhe',
           columns: ['Antennenhöhe', 'Ohne Refraktion (k = 1)', 'Mit Refraktion (k = 4/3)'],
           rows: horizonRows,
           monoColumns: [1, 2]
@@ -453,9 +457,10 @@ export const mathematikArticle: KnowledgeArticle = {
     }
   ],
   sources: [
-    'H. T. Friis, „A Note on a Simple Transmission Formula", Proc. IRE 34 (1946) – Freiraumdämpfung.',
-    'C. E. Shannon, „A Mathematical Theory of Communication", Bell System Technical Journal 27 (1948).',
+    'H. T. Friis, „A Note on a Simple Transmission Formula“, Proc. IRE 34 (1946) – Freiraumdämpfung.',
+    'C. E. Shannon, „A Mathematical Theory of Communication“, Bell System Technical Journal 27 (1948).',
     'ITU-R P.525 (Freiraumdämpfung), ITU-R P.834 (Refraktion, 4/3-Erde).',
-    'M. I. Skolnik, <em>Introduction to Radar Systems</em>, 3. Aufl. – Radargleichung und RCS-Tabelle.'
+    'M. I. Skolnik, <em>Introduction to Radar Systems</em>, 3. Aufl. – Radargleichung.',
+    'MIT Lincoln Laboratory, <em>Introduction to Radar Systems</em>, Tafel „Examples of Radar Cross Sections“ – Radarquerschnitte.'
   ]
 };

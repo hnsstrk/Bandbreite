@@ -3,7 +3,7 @@
   import ArticleSection from '$lib/components/knowledge/ArticleSection.svelte';
   import BosTimeline from '$lib/components/funk/BosTimeline.svelte';
   import BosComparisonTable from '$lib/components/funk/BosComparisonTable.svelte';
-  import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
+  import ArticleHeading from '$lib/components/knowledge/ArticleHeading.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
   import { LEARNING_GOALS, SECTIONS } from '$lib/content/funktechnik/bos';
   import { tocItems } from '$lib/content/funktechnik/types';
@@ -18,7 +18,7 @@
 </script>
 
 <ArticleLayout
-  title="BOS- und Behördenfunk"
+  title="BOS-Funk"
   icon="radio"
   lead="Vom analogen 4-m- und 2-m-Band zum bundesweiten TETRA-Digitalfunk: wie Polizei, Feuerwehr und Rettungsdienste in Deutschland funken — und was am Notruf 112 heute anders ist."
   meta={[
@@ -39,7 +39,7 @@
   <ArticleSection section={section('grundlagen')} />
 
   <section aria-labelledby="zeitstrahl">
-    <SectionHeader
+    <ArticleHeading
       title="Zeitstrahl analog → digital"
       id="zeitstrahl"
       description="Die Meilensteine vom ersten Sprechfunk bis zum bundesweiten Digitalfunknetz."
@@ -51,7 +51,7 @@
   <ArticleSection section={section('digitalfunk')} />
 
   <section aria-labelledby="vergleich">
-    <SectionHeader
+    <ArticleHeading
       title="Vergleichstabelle"
       id="vergleich"
       description="Analoger BOS-Funk und TETRA-Digitalfunk Merkmal für Merkmal gegenübergestellt."

@@ -1,14 +1,9 @@
 <script lang="ts">
   /**
-   * Inhaltsverzeichnis mit Scroll-Spy.
-   *
-   * Auf breiten Viewports steht es als klebrige Spalte neben dem Text,
-   * auf schmalen klappt es als `<details>` unter den Seitenkopf.
-   * Der aktive Eintrag wird über einen IntersectionObserver bestimmt
-   * und mit `aria-current="location"` ausgezeichnet.
+   * Inhalt eines Kapitels als nummerierte Linkliste am Kapitelanfang. Beim
+   * Lesen übernimmt „Auf dieser Seite" im klebenden Kopf, deshalb verfolgt die
+   * Liste die Rollposition nicht.
    */
-  import { onMount } from 'svelte';
-
   export interface TocItem {
     /** ID des zugehörigen Überschriften-Elements */
     id: string;
@@ -20,138 +15,87 @@
   interface Props {
     items: TocItem[];
     title?: string;
-    sticky?: boolean;
-    /** Breakpoint in Pixeln, ab dem die Spaltenform verwendet wird */
-    compactBelow?: number;
-    class?: string;
   }
 
-  let { items, title = 'Auf dieser Seite', sticky = true, compactBelow = 1280, class: klass = '' }: Props = $props();
+  let { items, title = 'Inhalt' }: Props = $props();
 
   const headingId = $props.id();
 
-  let activeId = $state<string | null>(null);
-  let compact = $state(false);
-
-  onMount(() => {
-    const query = window.matchMedia(`(max-width: ${compactBelow - 1}px)`);
-    const sync = () => (compact = query.matches);
-    sync();
-    query.addEventListener('change', sync);
-
-    const visible = new Set<string>();
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) visible.add(entry.target.id);
-          else visible.delete(entry.target.id);
-        }
-        const firstVisible = items.find((item) => visible.has(item.id));
-        if (firstVisible) activeId = firstVisible.id;
-      },
-      { rootMargin: '-80px 0px -70% 0px', threshold: 0 }
-    );
-
-    for (const item of items) {
-      const element = document.getElementById(item.id);
-      if (element) observer.observe(element);
-    }
-
-    return () => {
-      query.removeEventListener('change', sync);
-      observer.disconnect();
-    };
-  });
+  /** Unterabschnitte hängen am Kapitel davor. */
+  const chapters = $derived(
+    items.reduce<{ item: TocItem; children: TocItem[] }[]>((list, item) => {
+      const last = list.at(-1);
+      if (item.level === 3 && last) last.children.push(item);
+      else list.push({ item, children: [] });
+      return list;
+    }, [])
+  );
 </script>
 
-{#snippet list()}
-  <ol class="ui-toc__list">
-    {#each items as item (item.id)}
-      <li class="ui-toc__entry ui-toc__entry--l{item.level}">
-        <a class="ui-toc__link" href="#{item.id}" aria-current={activeId === item.id ? 'location' : undefined}>
-          {item.label}
-        </a>
+<nav class="toc" aria-labelledby={headingId}>
+  <h2 class="toc__title" id={headingId}>{title}</h2>
+  <ol>
+    {#each chapters as { item, children } (item.id)}
+      <li>
+        <a href="#{item.id}">{item.label}</a>
+        {#if children.length > 0}
+          <ul>
+            {#each children as child (child.id)}
+              <li><a href="#{child.id}">{child.label}</a></li>
+            {/each}
+          </ul>
+        {/if}
       </li>
     {/each}
   </ol>
-{/snippet}
-
-{#if compact}
-  <details class="ui-toc ui-toc--compact {klass}">
-    <summary class="ui-toc__summary">{title}</summary>
-    {@render list()}
-  </details>
-{:else}
-  <nav class="ui-toc {sticky ? 'ui-toc--sticky' : ''} {klass}" aria-labelledby={headingId}>
-    <p class="ui-toc__title" id={headingId}>{title}</p>
-    {@render list()}
-  </nav>
-{/if}
+</nav>
 
 <style>
-  /* Reine Textliste. Die aktive Position wird allein durch die Akzentfarbe
-     markiert — kein Balken, kein Rahmen, keine Fläche. */
-  .ui-toc {
-    font-size: var(--font-size-sm);
-  }
-
-  .ui-toc--sticky {
-    position: sticky;
-    top: 3.5rem;
-    max-height: calc(100vh - 5rem);
-    overflow-y: auto;
-  }
-
-  .ui-toc--compact {
-    border-bottom: 1px solid var(--color-line-subtle);
-    padding-bottom: 0.25rem;
-  }
-
-  .ui-toc__title,
-  .ui-toc__summary {
-    margin: 0 0 0.25rem;
-    font-size: var(--font-size-xs);
+  .toc__title {
+    margin: 0 0 0.375rem;
+    padding-top: 0.625rem;
+    border-top: 1px solid var(--color-line-head);
+    font-size: 1rem;
     font-weight: var(--font-weight-semibold);
-    color: var(--color-ink-subtle);
-  }
-
-  .ui-toc__summary {
-    cursor: pointer;
-    min-height: 1.5rem;
-    display: flex;
-    align-items: center;
-    margin-bottom: 0;
-  }
-
-  .ui-toc--compact[open] .ui-toc__summary {
-    margin-bottom: 0.25rem;
-  }
-
-  .ui-toc__list {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  .ui-toc__entry--l3 {
-    padding-left: 0.75rem;
-  }
-
-  .ui-toc__link {
-    display: block;
-    padding: 0.0625rem 0;
-    color: var(--color-ink-subtle);
-    text-decoration: none;
-    line-height: var(--line-height-normal);
-    transition: color var(--transition-fast);
-  }
-
-  .ui-toc__link:hover {
+    line-height: 1.375rem;
     color: var(--color-ink);
+  }
+
+  ol,
+  ul {
+    margin: 0;
+    padding-left: 1.5rem;
+    line-height: 1.5rem;
+  }
+
+  ol {
+    list-style: decimal;
+  }
+
+  ul {
+    padding-left: 0;
+    list-style: none;
+  }
+
+  li {
+    margin: 0;
+  }
+
+  li::marker {
+    color: var(--color-ink-subtle);
+    font-variant-numeric: tabular-nums;
+  }
+
+  a {
+    color: var(--color-brand);
+    text-underline-offset: 2px;
     text-decoration: underline;
   }
 
-  .ui-toc__link[aria-current='location'] {
-    color: var(--color-brand);
+  @media (pointer: coarse) {
+    a {
+      display: inline-block;
+      padding-block: 0.375rem;
+    }
   }
 </style>

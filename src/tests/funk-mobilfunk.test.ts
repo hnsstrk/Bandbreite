@@ -58,6 +58,10 @@ describe('bandSpan und bandwidthHz', () => {
     expect(bandwidthHz(band('band-n20'))).toBe(30e6);
   });
 
+  it('nennt für ein Band ohne Uplink die Breite des Downlinks', () => {
+    expect(bandwidthHz(band('band-n75'))).toBe(44e6);
+  });
+
   it('nennt bei TDD die gemeinsame Bandbreite', () => {
     expect(bandwidthHz(band('band-n78'))).toBe(500e6);
   });

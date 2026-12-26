@@ -93,7 +93,7 @@ const SUFFIX_STEP_KHZ = 5;
 /** Kilohertz je Megahertz. */
 const KHZ_PER_MHZ = 1000;
 
-/** Kanalbezeichnung in ihre Bestandteile zerlegen: „118.005" → 118 und 5 kHz. */
+/** Kanalbezeichnung in ihre Bestandteile zerlegen: „118.005“ → 118 und 5 kHz. */
 function splitDesignator(designator: string): { mhz: number; khz: number } | undefined {
   const match = designator
     .trim()
@@ -107,8 +107,8 @@ function splitDesignator(designator: string): { mhz: number; khz: number } | und
  * Kanalbezeichnung → tatsächliche Frequenz.
  *
  * Beispiele nach ICAO Annex 10 Vol. V:
- * „118.005" → 118,000000 MHz, „118.010" → 118,008333 MHz,
- * „118.015" → 118,016667 MHz, „118.030" → 118,025000 MHz.
+ * „118.005“ → 118,000000 MHz, „118.010“ → 118,008333 MHz,
+ * „118.015“ → 118,016667 MHz, „118.030“ → 118,025000 MHz.
  * Bezeichnungen mit den Endungen 00/25/50/75 sind 25-kHz-Kanäle; dort stimmen
  * Bezeichnung und Frequenz überein.
  */
@@ -141,7 +141,7 @@ export function aviationChannelFromDesignator(designator: string): AviationChann
   };
 }
 
-/** Bezeichnung normieren: 118 und 5 → „118.005". */
+/** Bezeichnung normieren: 118 und 5 → „118.005“. */
 function formatDesignator(mhzPart: number, khzPart: number): string {
   return `${mhzPart}.${String(khzPart).padStart(3, '0')}`;
 }
@@ -408,7 +408,7 @@ export function aviationBandsByGroup(group: AviationBandGroup | 'alle'): Aviatio
 export interface AviationHfSegment {
   minHz: number;
   maxHz: number;
-  /** Übliche Bandbezeichnung im Betrieb, z. B. „8-MHz-Band". */
+  /** Übliche Bandbezeichnung im Betrieb, z. B. „8-MHz-Band“. */
   labelDE: string;
 }
 

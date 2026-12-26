@@ -1,5 +1,5 @@
 /**
- * Textbausteine und Formeln der Wissensseite „Antennen".
+ * Textbausteine und Formeln der Wissensseite „Antennen“.
  *
  * Wie bei der Modulationsseite stehen die Inhalte als typisierte Daten, damit
  * die Route schlank bleibt und die Texte durchsuchbar sind. Alle Texte sind
@@ -130,7 +130,8 @@ export const ANTENNA_TEXT: Record<string, string[]> = {
       'Leistung entzieht. Diese Beziehung ist der Grund, warum die Freiraumdämpfung mit der ' +
       'Frequenz zunimmt: Nicht der Weg wird verlustreicher, die Empfangsantenne wird bei ' +
       'gleichem Gewinn kleiner.',
-    'Alle Gewinnangaben gelten erst im Fernfeld. Es beginnt näherungsweise bei r = 2 · D² / λ. ' +
+    'Alle Gewinnangaben gelten erst im Fernfeld. Bei Antennen, die größer als eine Wellenlänge ' +
+      'sind, beginnt es näherungsweise bei r = 2 · D² / λ. Bei kleineren zählt der Abstand von zwei Wellenlängen. ' +
       'Für eine 3-Meter-Schüssel bei 10 GHz sind das 600 Meter — jede Messung davor liefert ' +
       'falsche Werte, und auch Sicherheitsabstände sind entsprechend zu bewerten.'
   ],
@@ -176,8 +177,8 @@ export const ANTENNA_FORMULAS: Record<string, FormulaEntry> = {
     ]
   },
   aperture: {
-    formula: 'A_eff = G · λ² / (4π)      r_ff = 2 · D² / λ',
-    alt: 'Wirkfläche gleich Gewinn mal Wellenlänge zum Quadrat durch vier Pi; Fernfeldabstand gleich zwei mal Durchmesser zum Quadrat durch Wellenlänge',
+    formula: 'A_eff = G · λ² / (4π)      r_ff = 2 · D² / λ  (für D ≥ λ)',
+    alt: 'Wirkfläche gleich Gewinn mal Wellenlänge zum Quadrat durch vier Pi; Fernfeldabstand gleich zwei mal Durchmesser zum Quadrat durch Wellenlänge, gültig für Durchmesser ab einer Wellenlänge',
     label: 'Wirkfläche und Beginn des Fernfelds',
     number: '(4)',
     variables: [

@@ -1,1 +1,1 @@
-<p>Weiterleitung zu <a href="/datenbanken/frequenzbaender/">Datenbanken › Frequenzbänder</a> …</p>
+<p>Weiterleitung zu <a href="/datenbanken/frequenzbaender/">Nachschlagen › Frequenzbänder</a> …</p>

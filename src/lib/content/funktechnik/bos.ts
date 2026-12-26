@@ -1,5 +1,5 @@
 /**
- * Textbausteine der Seite „BOS- und Behördenfunk".
+ * Textbausteine der Seite „BOS-Funk“.
  *
  * Grundlage sind ausschließlich öffentlich veröffentlichte Angaben: der
  * Frequenzplan der Bundesnetzagentur, die Veröffentlichungen der Bundesanstalt
@@ -71,7 +71,7 @@ export const SECTIONS: ArticleSection[] = [
       },
       {
         kind: 'p',
-        text: 'Zum analogen Funk gehörten zwei Zusatzverfahren. Das Funkmeldesystem FMS übertrug kurze Datenblöcke — Statusmeldungen wie „Einsatz übernommen" oder „am Einsatzort", die in der Leitstelle automatisch verbucht wurden. Und die Alarmierung lief über Funkmeldeempfänger im 2-m-Band: zunächst mit einer Folge von fünf Tönen, die den richtigen Empfänger ansprachen, später digital mit POCSAG, das statt eines Melderufs eine Textmeldung mit Stichwort und Adresse übertrug.'
+        text: 'Zum analogen Funk gehörten zwei Zusatzverfahren. Das Funkmeldesystem FMS übertrug kurze Datenblöcke — Statusmeldungen wie „Einsatz übernommen“ oder „am Einsatzort“, die in der Leitstelle automatisch verbucht wurden. Und die Alarmierung lief über Funkmeldeempfänger im 2-m-Band: zunächst mit einer Folge von fünf Tönen, die den richtigen Empfänger ansprachen, später digital mit POCSAG, das statt eines Melderufs eine Textmeldung mit Stichwort und Adresse übertrug.'
       },
       {
         kind: 'callout',

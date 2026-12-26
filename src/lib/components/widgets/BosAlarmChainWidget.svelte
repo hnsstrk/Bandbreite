@@ -1,21 +1,21 @@
 <script lang="ts">
   /**
    * Alarmierungskette der BOS: Notruf, Leitstelle, Alarmierung, Einsatzkräfte,
-   * Rückmeldung — als laufende Marke. Umschalter zwischen ZVEI-Tonfolge,
-   * POCSAG-Funkruf und TETRA-Gruppenruf. Rechnung in BosAlarmChainModel.ts.
+   * Rückmeldung als Schrittkette. Darunter die drei Alarmwege mit ihrer
+   * Aussendedauer im selben Zeitmaßstab. Rechnung in BosAlarmChainModel.ts.
    */
+  import { scaleLinear } from 'd3-scale';
   import WidgetFrame from '$lib/components/knowledge/WidgetFrame.svelte';
   import { AnimationLoop } from '$lib/components/knowledge/animationLoop.svelte';
+  import { Axis, INITIAL_WIDTH, Plot, plotFrame, shortNumber } from '$lib/components/plot';
   import Select from '$lib/components/ui/Select.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
   import { formatFixed, formatNumber } from '$lib/utils/formatting';
-  import { wrapLines } from './textWrap';
+  import StepChain from './StepChain.svelte';
   import {
     alertSignalDurationS,
     stepAtProgress,
-    stepFraction,
-    stepStartFraction,
     tetraSlotDurationS,
     ALERT_PATHS,
     CHAIN_STEPS,
@@ -24,24 +24,12 @@
     type AlertVariant
   } from './BosAlarmChainModel';
 
-  const W = 800;
-  const H = 232;
-  const PAD = 12;
-  const TRACK_W = W - 2 * PAD;
-  /** Oberkante und Höhe der Kettenglieder */
-  const BOX_Y = 44;
-  const BOX_H = 58;
-  /** Erste Zeile des Erklärtextes */
-  const TEXT_Y = 150;
-  /** Ein Durchlauf der Marke in ms */
+  /** Ein Durchlauf der Kette in ms */
   const SWEEP_MS = 14_000;
-  const STEP_COLORS = [
-    'var(--color-series-1)',
-    'var(--color-series-5)',
-    'var(--color-series-3)',
-    'var(--color-series-2)',
-    'var(--color-series-4)'
-  ];
+  const ROW_HEIGHT = 46;
+  const BAR_HEIGHT = 14;
+  /** Rechtes Ende der Zeitachse in s; der längste Funkruf dauert 2,19 s. */
+  const MAX_SECONDS = 2.5;
 
   let variant = $state<AlertVariant>('pocsag');
   let rateBps = $state<number>(1200);
@@ -49,15 +37,37 @@
   const loop = new AnimationLoop();
   $effect(() => loop.attach());
 
-  const progress = $derived((loop.elapsedMs % SWEEP_MS) / SWEEP_MS);
-  const cursor = $derived(stepAtProgress(progress));
-  const activeStep = $derived(CHAIN_STEPS[cursor.index]);
+  /** Angeklickter Schritt; ohne Klick führt die Animation */
+  let chosen = $state<number | null>(null);
+  const active = $derived(chosen ?? stepAtProgress((loop.elapsedMs % SWEEP_MS) / SWEEP_MS).index);
+  const chain = CHAIN_STEPS.map((step) => ({
+    id: step.id,
+    label: step.label,
+    detail: step.actorDE,
+    text: step.detailDE
+  }));
+
   const path = $derived(ALERT_PATHS[variant]);
   const signalS = $derived(alertSignalDurationS(variant, rateBps));
-  const markerX = $derived(PAD + progress * TRACK_W);
+  const rows = $derived(
+    Object.values(ALERT_PATHS).map((entry) => ({ ...entry, seconds: alertSignalDurationS(entry.id, rateBps) }))
+  );
 
-  const boxX = (index: number) => PAD + stepStartFraction(index) * TRACK_W;
-  const boxW = (index: number) => stepFraction(index) * TRACK_W;
+  let width = $state(INITIAL_WIDTH);
+  const frame = $derived(
+    plotFrame(width, { height: rows.length * ROW_HEIGHT + 36, left: 4, right: 20, top: 0, bottom: 36 })
+  );
+  const x = $derived(scaleLinear([0, MAX_SECONDS], [frame.left, frame.right]));
+
+  function handleStepSelect(index: number) {
+    chosen = index;
+    if (loop.playing) loop.toggle();
+  }
+
+  function handleToggle() {
+    chosen = null;
+    loop.toggle();
+  }
 
   const seconds = (value: number) => `${formatFixed(value, 2)} s`;
   const variantOptions = Object.values(ALERT_PATHS).map((entry) => ({
@@ -72,68 +82,35 @@
 
 <WidgetFrame
   title="Alarmierungskette: vom Notruf bis zur Rückmeldung"
-  description="Fünf Glieder nebeneinander: Notruf 112, Leitstelle, Alarmierung, Einsatzkräfte und Rückmeldung. Eine laufende Marke wandert durch die Kette; das jeweils erreichte Glied wird hervorgehoben und erklärt."
+  description="Fünf Schritte: Notruf 112, Leitstelle, Alarmierung, Einsatzkräfte und Rückmeldung. Darunter die Aussendedauer der drei Alarmwege als Balken über einer gemeinsamen Zeitachse."
   playable
   playing={loop.playing}
   reducedMotion={loop.reducedMotion}
-  ontoggle={() => loop.toggle()}
-  footnote="Die Breite der Glieder ist schematisch und trägt keine Zeitachse — für die Dauer von Abfrage und Ausrücken gibt es keinen allgemeingültigen Wert. Berechnet ist allein die Aussendedauer des Telegramms (ITU-R M.584-2 für POCSAG, TR BOS für die ZVEI-Tonfolge, ETSI EN 300 392-2 für TETRA; dort ist ein Multirahmen als kleinste Signalisierungseinheit angesetzt — Annahme). Rufaufbau- und Netzlaufzeiten sind nicht enthalten."
+  ontoggle={handleToggle}
+  footnote="Die Schritte haben keinen Zeitmaßstab. Berechnet ist allein die Aussendedauer des Telegramms: POCSAG nach ITU-R M.584-2, ZVEI-Tonfolge nach TR BOS, TETRA nach ETSI EN 300 392-2. Annahme: Ein TETRA-Multirahmen ist die kleinste Signalisierungseinheit. Rufaufbau- und Netzlaufzeiten sind nicht enthalten."
   stacked
+  interactive
 >
-  <svg viewBox="0 0 {W} {H}" aria-hidden="true">
-    <text x={PAD} y="22" class="chart-axis-text">
-      Schematischer Ablauf ohne Zeitmaßstab · Alarmierungsweg: {path.label}
-    </text>
+  <StepChain items={chain} {active} label="Alarmierungskette" onselect={handleStepSelect} />
 
-    {#each CHAIN_STEPS as step, index (step.id)}
-      {@const x = boxX(index)}
-      {@const width = boxW(index)}
-      {@const active = index === cursor.index}
+  <h4>So lange ist der Alarm in der Luft</h4>
+  <Plot {frame} bind:width>
+    <Axis scale={x} side="bottom" values={[0, 0.5, 1, 1.5, 2, 2.5]} format={(value) => `${shortNumber(value)} s`} />
+    {#each rows as row, index (row.id)}
+      {@const top = index * ROW_HEIGHT}
+      <text x={frame.left} y={top + 16} class:chosen={row.id === variant}>{row.label}</text>
       <rect
-        {x}
-        y={BOX_Y}
-        width={width - 4}
-        height={BOX_H}
-        fill={STEP_COLORS[index % STEP_COLORS.length]}
-        opacity={active ? 0.35 : 0.12}
-        stroke={active ? 'var(--color-ink)' : 'var(--color-line)'}
-        stroke-width={active ? 2 : 1}
-        rx="2"
+        x={frame.left}
+        y={top + 24}
+        width={x(row.seconds) - frame.left}
+        height={BAR_HEIGHT}
+        fill={row.id === variant ? 'var(--color-brand)' : 'var(--color-rest)'}
       />
-      <text x={x + 10} y={BOX_Y + 22} class="chart-axis-text" font-weight={active ? 600 : 400}>
-        {step.label}
+      <text x={x(row.seconds) + 6} y={top + 36} class="value" class:chosen={row.id === variant}>
+        {seconds(row.seconds)}
       </text>
-      <text x={x + 10} y={BOX_Y + 40} class="chart-legend-text">{step.actorDE}</text>
-      {#if index < CHAIN_STEPS.length - 1}
-        <path d="M{x + width - 6},{BOX_Y + BOX_H / 2} l-7,-5 v10 Z" fill="var(--color-ink-subtle)" />
-      {/if}
     {/each}
-
-    <!-- Laufende Marke -->
-    <line
-      x1={markerX}
-      y1={BOX_Y - 10}
-      x2={markerX}
-      y2={BOX_Y + BOX_H + 10}
-      stroke="var(--color-marker)"
-      stroke-width="2"
-    />
-    <circle cx={markerX} cy={BOX_Y + BOX_H / 2} r="7" fill="var(--color-marker)" />
-
-    <!-- Erklärtext des erreichten Glieds -->
-    <text x={PAD} y={TEXT_Y - 18} class="chart-axis-text" font-weight="600">
-      {activeStep.label} — {activeStep.actorDE}
-    </text>
-    {#each wrapLines(activeStep.detailDE, 108, 3) as line, lineIndex (lineIndex)}
-      <text x={PAD} y={TEXT_Y + lineIndex * 17} class="chart-legend-text">{line}</text>
-    {/each}
-
-    <!-- Aussendedauer des Alarmierungstelegramms -->
-    <line x1={PAD} y1={H - 34} x2={W - PAD} y2={H - 34} class="chart-axis-line" />
-    <text x={PAD} y={H - 14} class="chart-legend-text">
-      Aussendedauer des Telegramms: {seconds(signalS)} · {path.carrierDE}
-    </text>
-  </svg>
+  </Plot>
 
   {#snippet dataTable()}
     <table>
@@ -175,10 +152,12 @@
       value={seconds(signalS)}
       hint={path.payloadDE}
       emphasis="hero"
-      tone="success"
       copyable={false}
     />
     <ResultCard label="Träger" value={path.carrierDE} copyable={false} />
+  {/snippet}
+
+  {#snippet note()}
     <Callout tone="info" title={path.label} source={path.source}>
       {path.noteDE}
     </Callout>
@@ -189,3 +168,21 @@
     </Callout>
   {/snippet}
 </WidgetFrame>
+
+<style>
+  h4 {
+    margin: 0.75rem 0 0.25rem;
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-ink);
+  }
+
+  .value {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .chosen {
+    font-weight: 600;
+    fill: var(--color-ink);
+  }
+</style>

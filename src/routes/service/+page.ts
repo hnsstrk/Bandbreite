@@ -1,4 +1,6 @@
-import { pageMeta } from '$lib/data/navigation';
+import { redirect } from '@sveltejs/kit';
 
-/** Titel und Beschreibung stammen aus der Navigations-Registry. */
-export const load = () => pageMeta('/service/');
+/** Der Service-Hub ist entfallen, seine beiden Seiten stehen im Fuß. */
+export function load() {
+  redirect(308, '/service/quellen/');
+}

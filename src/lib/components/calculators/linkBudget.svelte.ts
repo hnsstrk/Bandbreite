@@ -6,12 +6,16 @@
  * zusätzlich inline in der Seite.
  */
 
-import { DEFAULT_EARTH_SPACE_ELEVATION_DEG } from '$lib/data/constants';
+import {
+  DEFAULT_EARTH_SPACE_ELEVATION_DEG,
+  EARTH_SPACE_PATH_THRESHOLD_KM
+} from '$lib/data/constants';
 import { LINK_BUDGET_PRESETS, type LinkBudgetPreset } from '$lib/data/presets';
 import { DISTANCE_UNITS, FREQUENCY_UNITS, getDistanceFactor } from '$lib/data/units';
-import type { ParamSpecs } from '$lib/utils/urlState.svelte';
+import { frequencyToWavelength } from '$lib/utils/calculations';
+import { defaultValues, type ParamSpecs, type ParamValues } from '$lib/utils/urlState.svelte';
 
-export type { PresetChip } from './presetChips.svelte';
+export type { PresetChip } from './presetChipsLogic.svelte';
 
 /** Vollständiger Zustand einer Streckenbilanz. */
 export interface LinkBudgetData {
@@ -59,8 +63,12 @@ export const LINK_FREQUENCY_MAX_HZ = 1e11;
 export const ELEVATION_MIN_DEG = 5;
 export const ELEVATION_MAX_DEG = 90;
 
+/**
+ * Startwerte: 19 dBm + 2 dBi − 1 dB = 20 dBm EIRP, die EU-Grenze bei 2,4 GHz
+ * (Durchführungsbeschluss (EU) 2025/105, Anhang: 100 mW EIRP).
+ */
 export const LINK_BUDGET_PARAMS = {
-  pt: { default: 20, min: TX_POWER_MIN_DBM, max: TX_POWER_MAX_DBM },
+  pt: { default: 19, min: TX_POWER_MIN_DBM, max: TX_POWER_MAX_DBM },
   gt: { default: 2, min: GAIN_MIN_DBI, max: GAIN_MAX_DBI },
   lt: { default: 1, min: CABLE_LOSS_MIN_DB, max: CABLE_LOSS_MAX_DB },
   d: { default: 1000, min: PATH_LENGTH_MIN_M, max: PATH_LENGTH_MAX_M },
@@ -92,6 +100,40 @@ export function presetDistanceM(preset: LinkBudgetPreset): number {
 export function presetFrequencyHz(preset: LinkBudgetPreset): number {
   const factor = FREQUENCY_UNITS.find((unit) => unit.id === preset.freqUnit)?.factor ?? 1;
   return preset.freq * factor;
+}
+
+/**
+ * Vollständiger Parametersatz einer Vorgabe. Was die Vorgabe nicht nennt, steht
+ * auf dem Startwert: keine sonstigen Verluste, Atmosphäre aus. Sonst rechnete
+ * eine Vorgabe mit Resten der vorherigen Eingabe.
+ */
+export function presetParams(preset: LinkBudgetPreset): ParamValues<typeof LINK_BUDGET_PARAMS> {
+  const distanceM = presetDistanceM(preset);
+  // Strecken jenseits jeder terrestrischen Sichtverbindung sind Erde–Raum-Pfade
+  const isEarthSpace = distanceM / 1000 >= EARTH_SPACE_PATH_THRESHOLD_KM;
+  return {
+    ...defaultValues(LINK_BUDGET_PARAMS),
+    pt: preset.txPower,
+    gt: preset.txGain,
+    lt: preset.txLoss,
+    d: distanceM,
+    f: presetFrequencyHz(preset),
+    gr: preset.rxGain,
+    lr: preset.rxLoss,
+    s: preset.rxSens,
+    fade: preset.fade,
+    path: isEarthSpace ? 'earth-space' : 'terrestrial'
+  };
+}
+
+/**
+ * Lässt die Freiraumformel eine Aussage zu? ITU-R P.341-7 knüpft sie an einen
+ * Abstand, der viel größer als die Wellenlänge ist. Unterhalb einer Wellenlänge
+ * ist das Ergebnis sicher unbrauchbar; die Seite zeigt dann keine Bewertung.
+ */
+export function isFreeSpaceModelValid(distanceM: number, frequencyHz: number): boolean {
+  if (!(distanceM > 0) || !(frequencyHz > 0)) return false;
+  return distanceM >= frequencyToWavelength(frequencyHz);
 }
 
 export const PATH_TYPE_OPTIONS = [

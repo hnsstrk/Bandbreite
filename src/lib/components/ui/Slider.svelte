@@ -4,9 +4,10 @@
    *
    * Der Regler arbeitet intern immer auf einer festen Positionsskala
    * (0 … SLIDER_RESOLUTION); die Abbildung auf den physikalischen Wert
-   * liegt in `numberInput.svelte.ts` und ist dort getestet.
+   * liegt in `numberInputLogic.svelte.ts` und ist dort getestet.
    */
   import { formatLocaleNumber } from '$lib/utils/formatting';
+  import MathText from './MathText.svelte';
   import {
     SLIDER_RESOLUTION,
     positionToValue,
@@ -14,7 +15,7 @@
     roundToStep,
     clampToRange,
     type ScaleMode
-  } from './numberInput.svelte';
+  } from './numberInputLogic.svelte';
 
   interface Props {
     label: string;
@@ -75,7 +76,7 @@
 
 <div class="ui-slider {klass}">
   <div class="ui-slider__top">
-    <label class="ui-slider__label {hideLabel ? 'sr-only' : ''}" for={fieldId}>{label}</label>
+    <label class="ui-slider__label {hideLabel ? 'sr-only' : ''}" for={fieldId}><MathText text={label} /></label>
     <output class="ui-slider__value" for={fieldId} aria-live="off">{display}</output>
   </div>
   <input
@@ -90,20 +91,20 @@
     aria-describedby={hint ? hintId : undefined}
     oninput={handleInput}
   />
-  {#if ticks.length > 0}
+  {#if ticks.length === 0}
+    <div class="ui-slider__ends" aria-hidden="true"><span>{format(min)}</span><span>{format(max)}</span></div>
+  {:else}
     <div class="ui-slider__ticks" aria-hidden="true">
       {#each ticks as tick (tick.at)}
-        <span
-          class="ui-slider__tick"
-          style="left: {(valueToPosition(tick.at, min, max, scale) / SLIDER_RESOLUTION) * 100}%"
-        >
+        {@const percent = (valueToPosition(tick.at, min, max, scale) / SLIDER_RESOLUTION) * 100}
+        <span class="ui-slider__tick" style="left: {percent}%; transform: translateX(-{percent}%)">
           {tick.label}
         </span>
       {/each}
     </div>
   {/if}
   {#if hint}
-    <p class="ui-slider__hint" id={hintId}>{hint}</p>
+    <p class="ui-slider__hint" id={hintId}><MathText text={hint} /></p>
   {/if}
 </div>
 
@@ -111,7 +112,7 @@
   .ui-slider {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.125rem;
     min-width: 0;
   }
 
@@ -123,28 +124,40 @@
   }
 
   .ui-slider__label {
-    font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-sm);
+    line-height: 1.125rem;
     color: var(--color-ink-muted);
   }
 
   .ui-slider__value {
-    font-family: var(--font-mono);
+    flex: none;
     font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
     font-variant-numeric: tabular-nums;
     color: var(--color-ink);
+  }
+
+  .ui-slider__ends,
+  .ui-slider__ticks {
+    font-size: var(--font-size-xs);
+    line-height: 1rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-ink-subtle);
+  }
+
+  .ui-slider__ends {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
   }
 
   .ui-slider__ticks {
     position: relative;
     height: 1rem;
-    font-size: var(--text-2xs);
-    color: var(--color-ink-faint);
   }
 
   .ui-slider__tick {
     position: absolute;
-    transform: translateX(-50%);
     white-space: nowrap;
   }
 

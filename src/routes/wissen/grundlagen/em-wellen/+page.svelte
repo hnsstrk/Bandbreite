@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Kapitel „Elektromagnetische Wellen":
+   * Kapitel „Elektromagnetische Wellen“:
    * Inhalte in $lib/content/grundlagen/em-wellen.ts.
    */
   import ArticleLayout from '$lib/components/knowledge/ArticleLayout.svelte';

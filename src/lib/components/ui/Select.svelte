@@ -6,6 +6,8 @@
    * nachgebaute Listbox schlägt. Gruppierung entsteht automatisch
    * über `option.group`.
    */
+  import MathText from './MathText.svelte';
+
   export interface SelectOption {
     value: string;
     label: string;
@@ -77,7 +79,7 @@
 
 <div class="ui-field {inline ? 'ui-field--inline' : ''} {klass}">
   {#if label}
-    <label class="ui-field__label" for={fieldId}>{label}</label>
+    <label class="ui-field__label" for={fieldId}><MathText text={label} /></label>
   {/if}
   <select
     id={fieldId}
@@ -109,7 +111,7 @@
   {#if error}
     <p class="ui-field__message ui-field__message--error" id={messageId} role="alert">{error}</p>
   {:else if hint}
-    <p class="ui-field__message" id={messageId}>{hint}</p>
+    <p class="ui-field__message" id={messageId}><MathText text={hint} /></p>
   {/if}
 </div>
 
@@ -117,7 +119,7 @@
   .ui-field {
     display: flex;
     flex-direction: column;
-    gap: 0.3rem;
+    gap: 0.25rem;
     min-width: 0;
   }
 
@@ -130,8 +132,7 @@
 
   .ui-field__label {
     font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-ink-muted);
+    color: var(--color-ink-subtle);
   }
 
   .ui-select {
@@ -147,15 +148,15 @@
   }
 
   .ui-select--sm {
-    min-height: 1.75rem;
+    min-height: 1.875rem;
     padding: 0.125rem 0.375rem;
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
   }
 
   .ui-select--md {
-    min-height: 2rem;
+    min-height: 2.25rem;
     padding: 0.25rem 0.5rem;
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-base);
   }
 
   .ui-select:hover:not(:disabled) {
@@ -175,5 +176,12 @@
 
   .ui-field__message--error {
     color: var(--color-danger-ink);
+  }
+
+  @media (max-width: 767px) {
+    .ui-select {
+      min-height: 2.5rem;
+      font-size: 16px; /* verhindert den iOS-Zoom beim Fokussieren */
+    }
   }
 </style>

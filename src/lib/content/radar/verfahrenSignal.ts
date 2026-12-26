@@ -1,5 +1,5 @@
 /**
- * Signalverarbeitungs- und Systemabschnitte des Kapitels „Radarverfahren".
+ * Signalverarbeitungs- und Systemabschnitte des Kapitels „Radarverfahren“.
  * Ausgelagert, damit keine Datei über 300 Zeilen wächst.
  */
 import type { ArticleSection } from '../types';
@@ -95,7 +95,7 @@ export const RADAR_SIGNAL_SECTIONS: ArticleSection[] = [
         type: 'callout',
         tone: 'info',
         title: 'Kohärenz als gemeinsame Voraussetzung',
-        html: 'Doppler-Auswertung, MTI, Pulskompression und SAR setzen voraus, dass die Phase von Impuls zu Impuls bekannt bleibt. Ein kohärentes Radar leitet Sende- und Empfangsoszillator aus derselben Referenz ab; „coherent on receive"-Anlagen merken sich stattdessen die Phase jedes Sendeimpulses.'
+        html: 'Doppler-Auswertung, MTI, Pulskompression und SAR setzen voraus, dass die Phase von Impuls zu Impuls bekannt bleibt. Ein kohärentes Radar leitet Sende- und Empfangsoszillator aus derselben Referenz ab; „coherent on receive“-Anlagen merken sich stattdessen die Phase jedes Sendeimpulses.'
       }
     ]
   }

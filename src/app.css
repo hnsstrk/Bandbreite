@@ -9,9 +9,8 @@
    Tailwind-Utility zur Verfügung
    (z. B. --color-surface → bg-surface).
 
-   Die alten --color-*-Namen bleiben als Aliase
-   erhalten, damit bestehende Komponenten
-   unverändert weiterlaufen.
+   Alte --color-*-Namen stehen nur noch als Alias
+   da, solange eine Komponente sie verwendet.
    ============================================ */
 
 /* --------------------------------------------
@@ -35,24 +34,22 @@
   --color-elevated: #f1f5f9;
   --color-sunken: #f1f5f9;
   --color-input: #ffffff;
-  --color-overlay: #ffffff;
 
   /* ----------------------------------------
      Text (kontrastgeprüft gegen --color-surface)
      ---------------------------------------- */
   --color-ink: #0f172a; /* 17,9:1 */
   --color-ink-muted: #475569; /*  7,5:1 */
-  --color-ink-subtle: #64748b; /*  4,8:1 */
-  --color-ink-faint: #6b7a90; /*  4,5:1 — war #94a3b8 (2,6:1) */
-  --color-ink-inverse: #ffffff;
+  --color-ink-subtle: #5b6b82;
+  --color-ink-faint: #5b6b82;
 
   /* ----------------------------------------
      Rahmen (UI-Grenzen brauchen 3:1, WCAG 1.4.11)
      ---------------------------------------- */
   --color-line: #cbd5e1; /* war #e2e8f0 (1,2:1) */
   --color-line-subtle: #e2e8f0;
-  --color-line-strong: #94a3b8; /* 3,0:1 — Rahmen von Bedienelementen */
-  --color-focus-ring: #1d4ed8; /* 6,9:1 gegen --color-base */
+  --color-line-strong: #7b8aa1;
+  --color-focus-ring: #2563eb;
 
   /* ----------------------------------------
      Marke
@@ -63,10 +60,6 @@
   --color-brand-ink: #1e3a8a;
   --color-brand-on: #ffffff; /* Text auf gefüllter Markenfläche */
   --color-on-solid: #ffffff; /* Text auf jeder gefüllten Semantikfläche */
-  --color-accent-primary-alpha: rgb(37 99 235 / 0.12);
-
-  --color-secondary: #16a34a;
-  --color-secondary-hover: #15803d;
 
   /* ----------------------------------------
      Semantik — je ein Solid-, ein Flächen- und
@@ -96,60 +89,45 @@
   --color-hover: #e2e8f0;
 
   /* ----------------------------------------
-     Datenserien (kategorial, beide Themes geprüft)
+     Datenblatt: Bandzellen, Leitband, Kopflinie
      ---------------------------------------- */
-  --color-series-1: #3b82f6;
-  --color-series-2: #22c55e;
-  --color-series-3: #f97316;
-  --color-series-4: #a855f7;
-  --color-series-5: #06b6d4;
-  --color-series-6: #ef4444;
-  --color-series-7: #eab308;
-  --color-series-8: #94a3b8;
-  --color-series-9: #ec4899;
-  /* Gesättigte Varianten derselben Serien — für Flächen mit heller Schrift */
+  --color-band: #e2e8f0; /* Bandzelle im Diagramm */
+  --color-lead: #334155; /* Leitband (ITU) und aktive Bandzelle */
+  --color-on-lead: #ffffff;
+  --color-line-head: #0f172a; /* Kopflinie über Abschnitt, Widget, Tabelle */
+
+  /* ----------------------------------------
+     Datenserien. Neue Diagramme nehmen höchstens
+     1 bis 3 (Blau, Petrol, Violett) und für den Rest
+     `--color-rest`; Orange gehört allein der Marke.
+     4, 6, 7 und 8 bestehen nur, solange einzelne
+     Diagramme sie noch verwenden.
+     ---------------------------------------- */
+  --color-series-1: #2563eb;
+  --color-series-2: #0d9488;
+  --color-series-3: #9d1c9b;
+  --color-series-4: #475569;
+  --color-series-6: #b91c1c;
+  --color-series-7: #a16207;
+  --color-series-8: #8494ab;
+  /* Gesättigte Variante für Flächen mit heller Schrift */
   --color-series-1-solid: #2563eb;
-  --color-series-2-solid: #16a34a;
-  --color-series-3-solid: #ea580c;
-  --color-series-4-solid: #9333ea;
-  --color-series-5-solid: #0891b2;
-  --color-series-6-solid: #dc2626;
-  --color-series-7-solid: #ca8a04;
-  --color-series-8-solid: #64748b;
-  --color-series-9-solid: #db2777;
-  --color-marker: #fbbf24; /* aktueller Arbeitspunkt */
+  --color-marker: #c2410c;
+  --color-marker-on: #ffffff; /* Schrift auf der Marke */
+  --color-rest: #8494ab; /* alles, was keine eigene Farbe braucht */
   --color-grid: #e2e8f0;
   --color-axis: #64748b;
 
-  /* ----------------------------------------
-     Szenenfarben der Illustrationen
-     (Himmel, Boden, Erde in den Ausbreitungs-Szenen).
-     Keine Datenfarben — sie stehen hier, damit auch die Szenen ohne
-     Hex-Werte in der Komponente auskommen.
-     ---------------------------------------- */
-  --color-scene-sky-day-top: #87ceeb;
-  --color-scene-sky-day-bottom: #4a90c2;
-  --color-scene-sky-night-top: #1e3a5f;
-  --color-scene-sky-night-bottom: #0a1929;
-  --color-scene-ground-top: #8b4513;
-  --color-scene-ground-bottom: #654321;
-  --color-scene-horizon-top: #7dd3fc;
-  --color-scene-horizon-bottom: #bae6fd;
-  --color-scene-night-top: #0f172a;
-  --color-scene-night-bottom: #1e3a5f;
-  --color-scene-earth-top: #16a34a;
-  --color-scene-earth-bottom: #15803d;
-  --color-scene-earth-edge: #166534;
+  /* Geordnete Reihe (Frequenz, Temperatur, Ordnung): Blaustufen von klein nach groß */
+  --color-step-1: #8fb2f7;
+  --color-step-2: #5d8bee;
+  --color-step-3: #2f62da;
+  --color-step-4: #173a94;
 
-  /* Kategorie-Textfarben — lesbar auf --color-surface (>= 4,5:1),
-     als Beschriftung neben den Serienfarben gedacht. */
-  --color-cat-blue: #2563eb;
-  --color-cat-green: #15803d;
-  --color-cat-orange: #c2410c;
-  --color-cat-violet: #7c3aed;
-  --color-cat-pink: #be185d;
-  --color-cat-cyan: #0e7490; /* zu --color-series-5 */
-  --color-cat-red: #b91c1c; /* zu --color-series-6 */
+  /* Ausbreitungsart — immer mit dem Wort daneben */
+  --color-ground-wave: #0d9488;
+  --color-sky-wave: #9d1c9b;
+  --color-line-of-sight: #475569;
 
   /* ----------------------------------------
      Typografie
@@ -159,7 +137,23 @@
     sans-serif;
   --font-mono:
     ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
-  --text-2xs: 0.6875rem; /* Chart- und Achsenbeschriftung */
+  /* Schriftskala: 28 Seitentitel · 20 Abschnitt · 16 Unterabschnitt · 15 Text ·
+     13 Bedienung und Fußnote · 12 Diagramm und Feldname · 11 graue Nebenangabe */
+  --text-2xs: 0.6875rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.125rem;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1rem;
+  --text-lg--line-height: 1.375rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.625rem;
+  --text-2xl: 1.25rem;
+  --text-2xl--line-height: 1.625rem;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2.125rem;
 
   /* ----------------------------------------
      Radien — Datenblatt-Stil: 2 px, höchstens 4 px.
@@ -167,24 +161,7 @@
      Reglerknöpfe, nicht für Flächen.
      ---------------------------------------- */
   --radius-control: 0.125rem;
-  --radius-card: 0.25rem;
   --radius-pill: 9999px;
-
-  /* ----------------------------------------
-     Schatten — es gibt keine. Tiefe entsteht
-     ausschließlich über 1-px-Linien.
-     ---------------------------------------- */
-  --shadow-card: none;
-  --shadow-popover: none;
-
-  /* ----------------------------------------
-     Layout-Breiten — keine. Jede Seite nutzt die
-     volle Viewportbreite, begrenzt nur durch
-     `--page-gutter`.
-     ---------------------------------------- */
-  --container-prose: none;
-  --container-page: none;
-  --container-wide: none;
 }
 
 /* ============================================
@@ -201,8 +178,6 @@
   --color-bg-base: var(--color-base);
   --color-bg-surface: var(--color-surface);
   --color-bg-elevated: var(--color-elevated);
-  --color-bg-input: var(--color-input);
-  --color-bg-code: var(--color-sunken);
   --color-bg-muted: var(--color-elevated);
   --color-bg-subtle: var(--color-base);
   --color-bg-hover: var(--color-hover);
@@ -210,77 +185,33 @@
   /* ---- Legacy-Aliase: Text ---- */
   --color-text-primary: var(--color-ink);
   --color-text-secondary: var(--color-ink-muted);
-  --color-text-tertiary: var(--color-ink-subtle);
   --color-text-muted: var(--color-ink-subtle);
-  --color-text-disabled: var(--color-ink-faint);
-  --color-text-inverse: var(--color-ink-inverse);
   --color-text-accent: var(--color-brand);
 
   /* ---- Legacy-Aliase: Rahmen ---- */
   --color-border-default: var(--color-line);
-  --color-border-subtle: var(--color-line-subtle);
-  --color-border-strong: var(--color-line-strong);
   --color-border-focus: var(--color-focus-ring);
   --color-focus: var(--color-focus-ring);
-
-  /* ---- Legacy-Aliase: Akzente ---- */
-  --color-accent-primary: var(--color-brand);
-  --color-accent-primary-hover: var(--color-brand-hover);
-  --color-accent-secondary: var(--color-secondary);
-  --color-accent-secondary-hover: var(--color-secondary-hover);
-
-  /* ---- Legacy-Aliase: Semantik ---- */
-  --color-error: var(--color-danger);
-  --color-success-bg: var(--color-success-soft);
-  --color-warning-bg: var(--color-warning-soft);
-  --color-error-bg: var(--color-danger-soft);
-  --color-info-bg: var(--color-info-soft);
-
-  /* ---- Legacy-Aliase: Charts ---- */
-  --color-chart-blue: var(--color-series-1);
-  --color-chart-green: var(--color-series-2);
-  --color-chart-orange: var(--color-series-3);
-  --color-chart-purple: var(--color-series-4);
-  --color-chart-cyan: var(--color-series-5);
-  --color-chart-red: var(--color-series-6);
-  --color-chart-gray: var(--color-series-8);
-  --color-chart-amber: var(--color-marker);
-  --color-chart-grid: var(--color-grid);
-  --color-chart-axis: var(--color-axis);
-  --color-chart-bg: var(--color-base);
-  --color-chart-text: var(--color-ink);
-  --color-chart-text-secondary: var(--color-ink-muted);
-  --color-chart-tooltip-bg: var(--color-surface);
-  --color-chart-tooltip-border: var(--color-line);
 
   /* ---- Schatten: keine (überschreibt auch die Tailwind-Defaults) ---- */
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: none;
 
-  /* ---- Spacing (Datenblatt: eng) ---- */
-  --spacing-xs: 0.25rem;
-  --spacing-sm: 0.5rem;
-  --spacing-md: 0.75rem;
-  --spacing-lg: 1rem;
-  --spacing-xl: 1.25rem;
-  --spacing-2xl: 1.5rem;
-
   /* ---- Radien (Legacy-Namen): 2 px, höchstens 4 px ---- */
   --radius-sm: 0.125rem;
   --radius-md: 0.125rem;
   --radius-lg: 0.25rem;
   --radius-xl: 0.25rem;
-  --radius-full: 9999px;
 
-  /* ---- Typografie-Skala: h1 1,5 · h2 1,25 · h3 1,05 · Body 0,9375 ---- */
+  /* ---- Schriftskala unter den alten Namen (siehe @theme) ---- */
   --font-size-xs: 0.75rem;
-  --font-size-sm: 0.875rem;
+  --font-size-sm: 0.8125rem;
   --font-size-base: 0.9375rem;
-  --font-size-lg: 1.05rem;
-  --font-size-xl: 1.125rem;
+  --font-size-lg: 1rem;
+  --font-size-xl: 1.25rem;
   --font-size-2xl: 1.25rem;
-  --font-size-3xl: 1.5rem;
+  --font-size-3xl: 1.75rem;
 
   --line-height-tight: 1.25;
   --line-height-normal: 1.5;
@@ -289,21 +220,11 @@
   --font-weight-normal: 400;
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
-  --font-weight-bold: 700;
+  --font-weight-heading: 650;
 
   /* ---- Bewegung ---- */
   --transition-fast: 150ms ease;
   --transition-normal: 200ms ease;
-  --transition-slow: 300ms ease;
-  --duration-fast: 120ms;
-  --duration-base: 200ms;
-  --easing-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
-
-  /* ---- Chart-Dimensionen ---- */
-  --chart-min-width: 800px;
-  --chart-height-sm: 400px;
-  --chart-height-md: 500px;
-  --chart-height-lg: 600px;
 
   /* ---- Layout ---- */
   --page-gutter: 0.75rem;
@@ -323,34 +244,28 @@
   /* Flächen */
   --color-base: #0f172a;
   --color-surface: #1e293b;
-  --color-elevated: #334155;
-  --color-sunken: #1e293b;
-  --color-input: #334155;
-  --color-overlay: #1e293b;
+  --color-elevated: #28364b;
+  --color-sunken: #28364b;
+  --color-input: #1e293b;
 
   /* Text */
   --color-ink: #f1f5f9;
   --color-ink-muted: #cbd5e1;
-  --color-ink-subtle: #94a3b8;
-  --color-ink-faint: #8496ae;
-  --color-ink-inverse: #0f172a;
+  --color-ink-subtle: #a3b1c4;
+  --color-ink-faint: #a3b1c4;
 
   /* Rahmen */
-  --color-line: #3f4f68;
-  --color-line-subtle: #1e293b;
-  --color-line-strong: #64748b;
+  --color-line: #475569;
+  --color-line-subtle: #33425a;
+  --color-line-strong: #7d8da5;
   --color-focus-ring: #93c5fd;
 
   /* Marke */
-  --color-brand: #3b82f6;
-  --color-brand-hover: #60a5fa;
+  --color-brand: #4b8df8;
+  --color-brand-hover: #7fb0fb;
   --color-brand-soft: #1e3a8a;
-  --color-brand-ink: #bfdbfe;
-  --color-brand-on: #ffffff;
-  --color-accent-primary-alpha: rgb(96 165 250 / 0.16);
-
-  --color-secondary: #4ade80;
-  --color-secondary-hover: #86efac;
+  --color-brand-ink: #dbeafe;
+  --color-brand-on: #0f172a;
 
   /* Semantik */
   --color-success: #4ade80;
@@ -369,44 +284,39 @@
   --color-info-soft: #1e3a8a;
   --color-info-ink: #bfdbfe;
 
-  --color-neutral-soft: #334155;
+  --color-neutral-soft: #28364b;
   --color-neutral-ink: #e2e8f0;
-  --color-hover: #475569;
+  --color-hover: #334155;
+
+  /* Datenblatt */
+  --color-band: #334155;
+  --color-lead: #cbd5e1;
+  --color-on-lead: #0f172a;
+  --color-line-head: #cbd5e1;
 
   /* Datenserien */
-  --color-grid: #334155;
+  --color-series-1: #4b8df8;
+  --color-series-3: #e066c2;
+  --color-series-4: #cbd5e1;
+  --color-series-6: #f87171;
+  --color-series-7: #d4a72c;
+  --color-series-8: #64748b;
+  --color-marker: #f0702a;
+  --color-marker-on: #0f172a;
+  --color-rest: #64748b;
+  --color-step-1: #3a68cf;
+  --color-step-2: #5f90f5;
+  --color-step-3: #93b6fa;
+  --color-step-4: #cbdcfe;
+  --color-sky-wave: #e066c2;
+  --color-line-of-sight: #cbd5e1;
+  --color-grid: #33425a;
   --color-axis: #94a3b8;
-
-  /* Szenenfarben der Illustrationen */
-  --color-scene-sky-day-top: #3b6a94;
-  --color-scene-sky-day-bottom: #24486b;
-  --color-scene-sky-night-top: #0f1f36;
-  --color-scene-sky-night-bottom: #05101c;
-  --color-scene-ground-top: #5c2f0d;
-  --color-scene-ground-bottom: #3d2113;
-  --color-scene-horizon-top: #38618c;
-  --color-scene-horizon-bottom: #4a7ba7;
-  --color-scene-night-top: #020617;
-  --color-scene-night-bottom: #0f2440;
-  --color-scene-earth-top: #15803d;
-  --color-scene-earth-bottom: #14532d;
-  --color-scene-earth-edge: #052e16;
-
-  /* Kategorie-Textfarben */
-  --color-cat-blue: #60a5fa;
-  --color-cat-green: #4ade80;
-  --color-cat-orange: #fdba74;
-  --color-cat-violet: #c4b5fd;
-  --color-cat-pink: #f9a8d4;
-  --color-cat-cyan: #67e8f9;
-  --color-cat-red: #fca5a5;
 
   /* Schatten: auch im Dunkelmodus keine — nur Linien. */
   --shadow-sm: none;
   --shadow-md: none;
   --shadow-lg: none;
-  --shadow-card: none;
-  --shadow-popover: none;
 }
 
 /* ============================================
@@ -439,22 +349,8 @@ body {
    Layout-Container
    ============================================ */
 
-/* Seitenbreite = Viewportbreite. Begrenzt wird nur durch den Seitenrand.
-   `--container-page` ist `none`; die Klasse bleibt als Andockpunkt bestehen. */
-.page-container {
-  width: 100%;
-  max-width: none;
-  margin-inline: 0;
-  padding-inline: var(--page-gutter);
-}
-
-/* Historische Variante — deckungsgleich, da es keine Breitenbegrenzung mehr gibt. */
-.page-container--wide {
-  max-width: none;
-}
-
-/* Fließtext ohne Lesebreite: ausdrückliche Entscheidung des Besitzers,
-   der Text füllt die Spalte neben dem Inhaltsverzeichnis. */
+/* Typografie der Textspalte im Artikelraster (`knowledge/ArticleBand.svelte`). Die
+   Zeilenlänge begrenzt das Raster: sieben von zwölf Spalten ab 900 px Artikelbreite. */
 .prose {
   max-width: none;
   color: var(--color-ink-muted);
@@ -470,7 +366,7 @@ body {
   margin-top: 1.5rem;
   margin-bottom: 0.5rem;
   font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-heading);
   line-height: var(--line-height-tight);
   color: var(--color-ink);
   scroll-margin-top: 3.5rem;
@@ -545,7 +441,7 @@ body {
   font-size: var(--font-size-sm);
   background-color: var(--color-sunken);
   color: var(--color-ink);
-  padding: var(--spacing-md);
+  padding: 0.75rem;
   border-radius: var(--radius-md);
   overflow-x: auto;
 }
@@ -557,7 +453,7 @@ body {
 
 .prose blockquote {
   border-left: 3px solid var(--color-line-strong);
-  padding-left: var(--spacing-md);
+  padding-left: 0.75rem;
   color: var(--color-ink-subtle);
   font-style: italic;
 }
@@ -587,59 +483,6 @@ body {
   margin-block: 1rem;
 }
 
-/* Zweispaltiger Fließtext auf sehr breiten Monitoren (Entscheidung des
-   Besitzers, Bericht 74). `ArticleSection` bündelt zusammenhängende Absätze
-   und Listen in `.prose-columns`; ab 96 rem (1536 px) laufen sie in zwei
-   Spalten mit schmaler Spaltenlinie. Tabellen, Widgets, Formelblöcke, Karten,
-   Definitionslisten und Überschriften bleiben einspaltig über die volle
-   Breite — sie stehen außerhalb des Wrappers. Unter 96 rem und auf
-   Mobilgeräten gibt es keine Spalten. */
-.prose-columns {
-  display: flex;
-  flex-direction: column;
-  gap: 0.625rem;
-}
-
-@media (min-width: 96rem) {
-  .prose-columns {
-    display: block;
-    column-count: 2;
-    column-gap: 2rem;
-    column-rule: 1px solid var(--color-line);
-    orphans: 2;
-    widows: 2;
-  }
-
-  .prose-columns > * + * {
-    margin-top: 0.625rem;
-  }
-
-  /* Nichts, was als Einheit gelesen wird, darf über die Spaltengrenze
-     zerfallen. */
-  .prose-columns li,
-  .prose-columns .ui-callout,
-  .prose-columns .ui-formula,
-  .prose-columns table,
-  .prose-columns figure {
-    break-inside: avoid;
-  }
-
-  /* Sicherheitsnetz: Überschriften im Textfluss überspannen beide Spalten. */
-  .prose-columns :is(h2, h3, h4) {
-    column-span: all;
-  }
-}
-
-/* Früher der Ausbruch aus der Lesebreite. Ohne Lesebreite ist jeder Block
-   ohnehin so breit wie seine Spalte — die Klasse bleibt wirkungsneutral. */
-.bleed {
-  width: 100%;
-  max-width: none;
-  position: static;
-  left: auto;
-  transform: none;
-}
-
 /* Tabellen und andere breite Blöcke scrollen in sich selbst. */
 .table-scroll {
   position: relative; /* fängt absolut positionierte sr-only-Elemente ein */
@@ -648,113 +491,69 @@ body {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Nachschlagetabelle über die volle Spaltenbreite. `is-current` hebt die Zeile hervor,
+   um die es gerade geht. */
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-base);
+}
+
+.data-table th,
+.data-table td {
+  padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+  border-bottom: 1px solid var(--color-line-subtle);
+  text-align: left;
+  vertical-align: top;
+  color: var(--color-ink-muted);
+  font-weight: var(--font-weight-normal);
+  font-variant-numeric: tabular-nums;
+}
+
+.data-table thead th {
+  border-bottom-color: var(--color-line-strong);
+  font-size: var(--font-size-xs);
+  color: var(--color-ink-subtle);
+}
+
+.data-table tbody th {
+  color: var(--color-ink);
+}
+
+.data-table .is-current :is(th, td) {
+  background: var(--color-brand-soft);
+  color: var(--color-brand-ink);
+}
+
+.data-table a {
+  color: var(--color-brand);
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 /* ============================================
    Typography Utility Classes
    ============================================ */
 
 .text-heading-1 {
   font-size: var(--font-size-3xl);
-  font-weight: var(--font-weight-semibold);
+  font-weight: var(--font-weight-heading);
   line-height: var(--line-height-tight);
   color: var(--color-ink);
-}
-
-.text-heading-2 {
-  font-size: var(--font-size-xl);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-tight);
-  color: var(--color-ink);
-}
-
-.text-heading-3 {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-semibold);
-  line-height: var(--line-height-tight);
-  color: var(--color-ink);
-}
-
-.text-body {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-normal);
-  line-height: var(--line-height-normal);
-  color: var(--color-ink);
-}
-
-.text-body-secondary {
-  font-size: var(--font-size-base);
-  font-weight: var(--font-weight-normal);
-  line-height: var(--line-height-normal);
-  color: var(--color-ink-muted);
-}
-
-.text-small {
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-normal);
-  line-height: var(--line-height-normal);
-  color: var(--color-ink-muted);
-}
-
-.text-caption {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-normal);
-  line-height: var(--line-height-normal);
-  color: var(--color-ink-subtle);
-}
-
-.text-label {
-  font-size: var(--font-size-xs);
-  font-weight: var(--font-weight-medium);
-  line-height: var(--line-height-normal);
-  color: var(--color-ink-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-}
-
-/* Tabellenziffern für Messwerte */
-.tabular-nums-token {
-  font-variant-numeric: tabular-nums;
 }
 
 /* ============================================
    Component Utility Classes
    ============================================ */
 
-/* Karten — Datenblatt: 1-px-Linie, 2 px Radius, enges Polster, kein Schatten. */
-.card,
-.card-compact {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-card);
-  padding: 0.75rem;
-  box-shadow: none;
-  transition: border-color var(--transition-fast);
-}
-
-/* Verschachtelte Karten rendern flach: eine Linie in einer Linie ist Zierrat.
-   Gilt für die Utility-Klasse wie für die Card-Komponente (`.ui-card`). */
-.card .card,
-.card .card-compact,
-.card .ui-card,
-.card-compact .card,
-.card-compact .ui-card,
-.ui-card .card,
-.ui-card .card-compact,
-.ui-card .ui-card {
-  border: 0;
-  border-radius: 0;
-  padding: 0;
-  background-color: transparent;
-  box-shadow: none;
-}
-
 /* Input Fields */
 .input-field {
   background-color: var(--color-input);
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-sm);
-  min-height: 2rem;
+  min-height: 2.25rem;
   padding: 0.25rem 0.5rem;
-  font-size: var(--font-size-sm);
+  font-size: var(--font-size-base);
   color: var(--color-ink);
   transition:
     border-color var(--transition-fast),
@@ -769,142 +568,15 @@ body {
   color: var(--color-ink-faint);
 }
 
-/* Select Fields */
-.select-field {
-  background-color: var(--color-input);
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-sm);
-  min-height: 2rem;
-  padding: 0.25rem 0.5rem;
-  font-size: var(--font-size-sm);
-  color: var(--color-ink);
-  cursor: pointer;
-  transition:
-    border-color var(--transition-fast),
-    box-shadow var(--transition-fast);
-}
-
-.select-field:focus {
-  border-color: var(--color-focus-ring);
-}
-
-/* Buttons — flach, 1-px-Rahmen, 2 px Radius, Höhe 2 rem. */
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.375rem;
-  min-height: 2rem;
-  padding: 0.25rem 0.625rem;
-  font-size: var(--font-size-sm);
-  font-weight: var(--font-weight-medium);
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  cursor: pointer;
-  transition:
-    background-color var(--transition-fast),
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.btn-primary {
-  background-color: var(--color-brand);
-  color: var(--color-brand-on);
-  border-color: var(--color-brand);
-}
-
-.btn-primary:hover {
-  background-color: var(--color-brand-hover);
-  border-color: var(--color-brand-hover);
-}
-
-.btn-secondary {
-  background-color: transparent;
-  color: var(--color-ink);
-  border-color: var(--color-line-strong);
-}
-
-.btn-secondary:hover {
-  border-color: var(--color-brand);
-  color: var(--color-brand);
-}
-
-.btn-ghost {
-  background-color: transparent;
-  color: var(--color-ink-muted);
-  border-color: transparent;
-}
-
-.btn-ghost:hover {
-  color: var(--color-brand);
-  text-decoration: underline;
-}
-
-/* Quick Action Buttons (Presets) */
-.btn-preset {
-  padding: 0.125rem 0.5rem;
-  font-size: var(--font-size-xs);
-  background-color: transparent;
-  color: var(--color-ink-muted);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  transition:
-    border-color var(--transition-fast),
-    color var(--transition-fast);
-}
-
-.btn-preset:hover {
-  border-color: var(--color-brand);
-  color: var(--color-brand);
-}
-
-/* Result Displays */
-.result-box {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  padding: 0.5rem 0.75rem;
-  text-align: left;
-}
-
-.result-label {
-  font-size: var(--font-size-sm);
-  color: var(--color-ink-subtle);
-  margin-bottom: var(--spacing-xs);
-}
-
-.result-value {
-  font-size: var(--font-size-2xl);
-  font-weight: var(--font-weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
-
-.result-unit {
-  font-size: var(--font-size-lg);
-  font-weight: var(--font-weight-normal);
-  color: var(--color-ink-subtle);
-}
-
-/* Formula Display */
-.formula-box {
-  background-color: var(--color-surface);
-  border: 1px solid var(--color-line);
-  border-radius: var(--radius-sm);
-  padding: 0.5rem 0.75rem;
-  margin-bottom: 0.75rem;
-  font-family: var(--font-mono);
-  font-size: var(--font-size-sm);
-  color: var(--color-ink);
-  text-align: left;
-}
-
 /* Chip Buttons (Quick Presets) */
 .btn-chip {
-  padding: 0.125rem 0.5rem;
-  font-size: var(--font-size-xs);
-  background-color: transparent;
-  color: var(--color-ink-muted);
-  border: 1px solid var(--color-line);
+  min-height: 1.875rem;
+  padding: 0.125rem 0.625rem;
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-medium);
+  background-color: var(--color-surface);
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-sm);
   cursor: pointer;
   transition:
@@ -917,12 +589,12 @@ body {
   color: var(--color-brand);
 }
 
-/* Aktiver Chip-Zustand — bisher hat ihn jede Komponente selbst erfunden. */
-.btn-chip[aria-pressed='true'],
-.btn-preset[aria-pressed='true'] {
-  background-color: var(--color-brand);
+/* Gewählt: hellblaue Fläche mit blauem Rand, nie gefüllt. */
+.btn-chip[aria-pressed='true'] {
+  background-color: var(--color-brand-soft);
   border-color: var(--color-brand);
-  color: var(--color-brand-on);
+  color: var(--color-brand-ink);
+  font-weight: var(--font-weight-semibold);
 }
 
 /* Checkbox */
@@ -936,42 +608,6 @@ body {
   accent-color: var(--color-brand);
 }
 
-/* Radio — wurde bisher als Klasse benutzt, ohne dass sie existierte. */
-.radio {
-  width: 1rem;
-  height: 1rem;
-  accent-color: var(--color-brand);
-  cursor: pointer;
-}
-
-/* Fehlende Flächenklassen, die bereits im Markup verwendet werden. */
-.bg-surface-secondary {
-  background-color: var(--color-elevated);
-}
-
-.bg-surface-tertiary {
-  background-color: var(--color-sunken);
-}
-
-/* Text Utilities */
-.text-primary {
-  color: var(--color-ink);
-}
-
-.text-secondary {
-  color: var(--color-ink-muted);
-}
-
-.text-muted {
-  color: var(--color-ink-subtle);
-}
-
-/* Dividers */
-.divider {
-  border-top: 1px solid var(--color-line);
-  margin: var(--spacing-md) 0;
-}
-
 /* ============================================
    Range-Slider (beide Themes)
    ============================================ */
@@ -980,45 +616,45 @@ input[type='range'] {
   -webkit-appearance: none;
   appearance: none;
   width: 100%;
-  height: 1.25rem;
+  height: 1.5rem;
   background: transparent;
   cursor: pointer;
   accent-color: var(--color-brand);
+  --range-thumb-width: 0.75rem;
+  --range-thumb-height: 1.125rem;
 }
 
 input[type='range']::-webkit-slider-runnable-track {
   height: 0.25rem;
   border-radius: 0;
   background-color: var(--color-elevated);
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-line-strong);
 }
 
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 0.875rem;
-  height: 0.875rem;
-  margin-top: -0.375rem;
+  width: var(--range-thumb-width);
+  height: var(--range-thumb-height);
+  margin-top: calc(0.0625rem - var(--range-thumb-height) / 2);
+  border: 0;
   border-radius: var(--radius-sm);
   background-color: var(--color-brand);
-  border: 1px solid var(--color-brand);
-  box-shadow: none;
 }
 
 input[type='range']::-moz-range-track {
   height: 0.25rem;
   border-radius: 0;
   background-color: var(--color-elevated);
-  border: 1px solid var(--color-line);
+  border: 1px solid var(--color-line-strong);
 }
 
 input[type='range']::-moz-range-thumb {
-  width: 0.875rem;
-  height: 0.875rem;
+  width: var(--range-thumb-width);
+  height: var(--range-thumb-height);
+  border: 0;
   border-radius: var(--radius-sm);
   background-color: var(--color-brand);
-  border: 1px solid var(--color-brand);
-  box-shadow: none;
 }
 
 input[type='range']:disabled {
@@ -1028,33 +664,13 @@ input[type='range']:disabled {
 
 /* ============================================
    Chart Utility Classes
+   ============================================
+   Nur noch für `widgets/LeoPassWidget.svelte`.
    ============================================ */
-
-/* Der Container scrollt, nicht die Seite. Die Mindestbreite
-   liegt am inneren Element — sonst wächst die ganze Seite mit. */
-.chart-container {
-  width: 100%;
-  max-width: 100%;
-  overflow-x: auto;
-  position: relative;
-  -webkit-overflow-scrolling: touch;
-}
-
-.chart-container > svg,
-.chart-container > .chart-inner {
-  display: block;
-  min-width: var(--chart-min-width);
-  width: 100%;
-}
-
-.chart-background {
-  fill: var(--color-base);
-}
 
 .chart-grid-line {
   stroke: var(--color-grid);
-  stroke-width: 0.5;
-  stroke-dasharray: 4, 4;
+  stroke-width: 1;
 }
 
 .chart-axis-line {
@@ -1064,132 +680,37 @@ input[type='range']:disabled {
 
 .chart-axis-text {
   fill: var(--color-ink-muted);
-  font-size: 11px;
-}
-
-.chart-axis-label {
-  fill: var(--color-ink);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.chart-title {
-  fill: var(--color-ink);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 12px;
 }
 
 .chart-legend-text {
   fill: var(--color-ink-subtle);
-  font-size: 10px;
-}
-
-.chart-legend-title {
-  fill: var(--color-ink-muted);
-  font-size: 12px;
-  font-weight: 500;
-}
-
-/* Chart Marker Styles */
-.chart-marker-primary {
-  fill: var(--color-marker);
-}
-
-.chart-marker-crosshair {
-  stroke: var(--color-marker);
-  stroke-width: 1.5;
-  stroke-dasharray: 8, 4;
-  opacity: 0.8;
-}
-
-/* Chart Tooltip */
-.chart-tooltip {
-  fill: var(--color-surface);
-  stroke: var(--color-line);
-  stroke-width: 1;
-  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.1));
-}
-
-.chart-tooltip-text {
-  fill: var(--color-ink);
   font-size: 11px;
-}
-
-/* ============================================
-   Status Indicator Classes
-   ============================================ */
-
-.status-success {
-  color: var(--color-success-ink);
-}
-
-.status-warning {
-  color: var(--color-warning-ink);
-}
-
-.status-error {
-  color: var(--color-danger-ink);
-}
-
-.status-info {
-  color: var(--color-info-ink);
-}
-
-.bg-status-success {
-  background-color: var(--color-success-soft);
-  color: var(--color-success-ink);
-}
-
-.bg-status-warning {
-  background-color: var(--color-warning-soft);
-  color: var(--color-warning-ink);
-}
-
-.bg-status-error {
-  background-color: var(--color-danger-soft);
-  color: var(--color-danger-ink);
-}
-
-.bg-status-info {
-  background-color: var(--color-info-soft);
-  color: var(--color-info-ink);
-}
-
-/* Trennlinie zwischen gestapelten Zeilen — ersetzt Karten in Listen. */
-.divider-list > * + * {
-  border-top: 1px solid var(--color-line-subtle);
 }
 
 /* ============================================
    Responsive Adjustments
    ============================================ */
 
-/* Medium screens (md: 768px - 1023px) */
-@media (max-width: 1023px) {
-  :root {
-    --chart-min-width: 700px;
-  }
-}
-
 /* Small screens (sm: 640px - 767px) */
 @media (max-width: 767px) {
   :root {
-    --chart-min-width: 600px;
-    --font-size-3xl: 1.375rem;
-    --font-size-2xl: 1.125rem;
-    --font-size-xl: 1.05rem;
+    --font-size-3xl: 1.5rem;
   }
 
   /* Touch-Ziele: kompakt, aber noch gut treffbar. */
-  .btn,
-  .btn-preset,
   .btn-chip {
-    min-height: 2.25rem;
+    min-height: 2.5rem;
   }
 
-  .input-field,
-  .select-field {
-    min-height: 2.25rem;
+  input[type='range'] {
+    height: 2.75rem;
+    --range-thumb-width: 1rem;
+    --range-thumb-height: 1.5rem;
+  }
+
+  .input-field {
+    min-height: 2.5rem;
     font-size: 16px; /* Verhindert iOS-Zoom beim Fokussieren */
   }
 
@@ -1197,194 +718,23 @@ input[type='range']:disabled {
     width: 1.25rem;
     height: 1.25rem;
   }
-
-  .result-box {
-    padding: var(--spacing-sm) var(--spacing-md);
-  }
-
-  .result-value {
-    font-size: var(--font-size-xl);
-  }
-
-  .table-container {
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-}
-
-/* Extra small screens (xs: < 640px) */
-@media (max-width: 639px) {
-  :root {
-    --chart-min-width: 500px;
-    --spacing-lg: 0.875rem;
-    --spacing-xl: 1rem;
-  }
-
-  .text-heading-1 {
-    font-size: 1.375rem;
-  }
-
-  .text-heading-2 {
-    font-size: 1.125rem;
-  }
-
-  .text-heading-3 {
-    font-size: 1.05rem;
-  }
-
-  .btn-mobile-full {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .preset-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: var(--spacing-sm);
-  }
 }
 
 /* ============================================
    Touch-Friendly Utilities
    ============================================ */
 
-.touch-target {
-  min-height: 44px;
-  min-width: 44px;
-}
-
-/* Auf Touch-Geräten nur den Hintergrundwechsel zurücknehmen,
-   nicht alle Farben — sonst verliert der Primärbutton seine Fläche. */
+/* Auf Touch-Geräten bleibt der Hover-Zustand nach dem Tippen stehen: neutral halten. */
 @media (hover: none) {
-  .btn-secondary:hover,
-  .btn-ghost:hover {
-    background-color: transparent;
-  }
-
-  .btn-preset:hover,
   .btn-chip:hover {
     background-color: var(--color-elevated);
     border-color: var(--color-line);
     color: var(--color-ink-muted);
   }
 
-  .btn:active,
-  .btn-preset:active,
   .btn-chip:active {
     transform: scale(0.98);
     opacity: 0.9;
-  }
-}
-
-/* ============================================
-   Safe Area Insets (for notched devices)
-   ============================================ */
-
-@supports (padding: env(safe-area-inset-bottom)) {
-  .safe-area-bottom {
-    padding-bottom: env(safe-area-inset-bottom);
-  }
-
-  .safe-area-top {
-    padding-top: env(safe-area-inset-top);
-  }
-}
-
-/* ============================================
-   Mobile Navigation
-   ============================================ */
-
-.mobile-nav {
-  position: fixed;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  background-color: var(--color-surface);
-  border-top: 1px solid var(--color-line);
-  padding: var(--spacing-sm) var(--spacing-md);
-  padding-bottom: calc(var(--spacing-sm) + env(safe-area-inset-bottom, 0));
-  z-index: 50;
-  display: none;
-}
-
-@media (max-width: 767px) {
-  .mobile-nav {
-    display: flex;
-    justify-content: space-around;
-    align-items: center;
-  }
-
-  .mobile-nav-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.5rem;
-    color: var(--color-ink-muted);
-    text-decoration: none;
-    font-size: 0.75rem;
-    min-width: 64px;
-    min-height: 44px;
-    border-radius: var(--radius-sm);
-    transition:
-      color var(--transition-fast),
-      background-color var(--transition-fast);
-  }
-
-  .mobile-nav-item:hover,
-  .mobile-nav-item.active {
-    color: var(--color-brand);
-    background-color: var(--color-elevated);
-  }
-
-  .mobile-nav-item svg {
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-
-  .main-content-with-mobile-nav {
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0));
-  }
-}
-
-/* ============================================
-   Table Mobile Optimization
-   ============================================ */
-
-@media (max-width: 767px) {
-  .table-responsive {
-    display: block;
-    width: 100%;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-
-  .table-responsive table {
-    min-width: 500px;
-  }
-
-  .table-stack tr {
-    display: block;
-    margin-bottom: 1rem;
-    border: 1px solid var(--color-line);
-    border-radius: var(--radius-md);
-  }
-
-  .table-stack td {
-    display: flex;
-    justify-content: space-between;
-    padding: 0.5rem 1rem;
-    border-bottom: 1px solid var(--color-line-subtle);
-  }
-
-  .table-stack td::before {
-    content: attr(data-label);
-    font-weight: 500;
-    color: var(--color-ink-subtle);
-  }
-
-  .table-stack td:last-child {
-    border-bottom: none;
   }
 }
 
@@ -1431,10 +781,5 @@ input[type='range']:disabled {
   body {
     background-color: white;
     color: black;
-  }
-
-  .card {
-    box-shadow: none;
-    border: 1px solid #ccc;
   }
 }

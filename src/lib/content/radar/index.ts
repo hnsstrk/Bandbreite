@@ -1,5 +1,5 @@
 /**
- * Kapitel-Hub „Radartechnik" (/wissen/radar/).
+ * Kapitel-Hub „Radartechnik“ (/wissen/radar/).
  *
  * Der Hub trägt die Lernziele des Gesamtkapitels, ordnet das Thema ein und
  * führt in die drei Unterkapitel. Die Kacheln entstehen aus der Navigations-
@@ -7,9 +7,10 @@
  */
 import type { KnowledgeArticle } from '../types';
 import { getHubChildren } from '$lib/data/navigation';
-import { formatFrequency, formatNumber } from '$lib/utils/formatting';
+import { formatNumber } from '$lib/utils/formatting';
 import { calculateRoundTripTime } from '$lib/utils/radar';
 import { SSR_INTERROGATION_HZ, SSR_REPLY_HZ } from '$lib/components/widgets/SsrModel';
+import { megahertz } from './tables';
 
 /** Ein Kilometer Zielentfernung als Merkgröße für die Laufzeit. */
 const ONE_KILOMETRE_M = 1000;
@@ -69,9 +70,9 @@ export const radarHubArticle: KnowledgeArticle = {
           title: 'Zwei Familien',
           html:
             'Ein <strong>Primärradar</strong> wertet das passive Echo aus und braucht dafür Leistung nach dem R⁴-Gesetz. Ein <strong>Sekundärradar</strong> fragt einen Transponder an Bord: Abfrage auf ' +
-            formatFrequency(SSR_INTERROGATION_HZ, 0) +
+            megahertz(SSR_INTERROGATION_HZ) +
             ', Antwort auf ' +
-            formatFrequency(SSR_REPLY_HZ, 0) +
+            megahertz(SSR_REPLY_HZ) +
             ' — mit Daten statt bloßer Ortsmarke.'
         }
       ]
@@ -100,7 +101,7 @@ export const radarHubArticle: KnowledgeArticle = {
           type: 'callout',
           tone: 'tip',
           title: 'Verwandte Kapitel',
-          html: 'Die Antennenseite des Radars steht in <a href="/wissen/antennen/">Antennen</a>, die Formeln in <a href="/wissen/mathematik/">HF-Mathematik</a>, die Frequenzzuweisungen in der <a href="/datenbanken/frequenzbaender/">Frequenzband-Datenbank</a>.'
+          html: 'Die Antennenseite des Radars steht in <a href="/wissen/antennen/">Antennen</a>, die Formeln in <a href="/wissen/mathematik/">Formelsammlung</a>, die Frequenzzuweisungen in der <a href="/datenbanken/frequenzbaender/">Frequenzband-Datenbank</a>.'
         }
       ]
     }

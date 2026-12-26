@@ -1,13 +1,14 @@
 /**
- * Bereiche, Presets und Geometrie des Antennengewinn-Rechners.
+ * Bereiche, Vorgaben und Richtdiagramm des Antennengewinn-Rechners.
  *
  * Gerechnet wird nicht hier: Gewinn, Öffnungswinkel, Wirkfläche, Fernfeld und
  * die Umkehrung stehen in `$lib/utils/antennaMath` bzw. `$lib/data/antennas`.
  */
 
-import { DISTANCE_UNITS, FREQUENCY_UNITS } from '$lib/data/units';
+import { FREQUENCY_UNITS } from '$lib/data/units';
+import { circularAperturePattern, fieldToDb } from '$lib/utils/antennaMath';
 import type { ParamSpecs } from '$lib/utils/urlState.svelte';
-import type { PresetChip } from './presetChips.svelte';
+import type { PresetChip } from './presetChipsLogic.svelte';
 
 /** Spiegeldurchmesser: 5 cm bis 100 m, logarithmisch. */
 export const DIAMETER_MIN_M = 0.05;
@@ -39,9 +40,6 @@ export const DIAMETER_UNITS = [
 export const GAIN_FREQUENCY_UNITS = FREQUENCY_UNITS.filter(
   (unit) => unit.id !== 'Hz' && unit.id !== 'THz'
 );
-
-/** Einheiten der Fernfeldangabe. */
-export const FAR_FIELD_UNITS = DISTANCE_UNITS.filter((unit) => unit.id === 'm' || unit.id === 'km');
 
 export const ANTENNA_GAIN_PARAMS = {
   d: { default: 0.6, min: DIAMETER_MIN_M, max: DIAMETER_MAX_M },
@@ -111,42 +109,44 @@ export const ANTENNA_PRESETS: AntennaPreset[] = [
 
 /** Frequenz-Presets der Eingabe (Werte in Hertz). */
 export const GAIN_FREQUENCY_PRESETS = [
-  { label: '1,4 GHz', value: 1.4e9, hint: 'Wasserstofflinie, Radioastronomie' },
-  { label: '2,4 GHz', value: 2.4e9, hint: 'WLAN und ISM' },
-  { label: '5,8 GHz', value: 5.8e9, hint: 'WLAN 5 und Richtfunk' },
-  { label: '8,4 GHz', value: 8.4e9, hint: 'X-Band, Raumfahrt' },
-  { label: '11 GHz', value: 11e9, hint: 'Ku-Band, Satellitenfernsehen' },
-  { label: '24 GHz', value: 24e9, hint: 'K-Band, Richtfunk' }
+  { id: '1-4ghz', label: '1,4 GHz', value: 1.4e9, hint: 'Wasserstofflinie, Radioastronomie' },
+  { id: '2-4ghz', label: '2,4 GHz', value: 2.4e9, hint: 'WLAN und ISM' },
+  { id: '5-8ghz', label: '5,8 GHz', value: 5.8e9, hint: 'WLAN 5 und Richtfunk' },
+  { id: '8-4ghz', label: '8,4 GHz', value: 8.4e9, hint: 'X-Band, Raumfahrt' },
+  { id: '11ghz', label: '11 GHz', value: 11e9, hint: 'Ku-Band, Satellitenfernsehen' },
+  { id: '24ghz', label: '24 GHz', value: 24e9, hint: 'K-Band, Richtfunk' }
 ];
 
-/**
- * Zeichenmaße des Schüssel-Risses. Der Riss ist schematisch: die Keulenbreite
- * wird auf einen sichtbaren Bereich abgebildet, der Zahlenwert steht daneben.
- */
-export const DISH_VIEW_WIDTH = 420;
-export const DISH_VIEW_HEIGHT = 210;
+/** Der gezeichnete Winkelbereich reicht so viele Halbwertsbreiten nach jeder Seite. */
+const SPAN_IN_BEAMWIDTHS = 5;
+/** Das Modell der Kreisapertur gilt nur vor dem Spiegel. */
+const FRONT_DEG = 90;
+/** Nullstellen reichen bis hierher; das Diagramm schneidet darüber ab. */
+const NULL_FLOOR_DB = -80;
+/** Eine gerade Zahl von Schritten trifft die Hauptrichtung genau. */
+const PATTERN_STEPS = 720;
 
-/** Kleinster und größter gezeichneter halber Öffnungswinkel in Grad. */
-export const DISH_MIN_DRAWN_HALF_ANGLE_DEG = 2;
-export const DISH_MAX_DRAWN_HALF_ANGLE_DEG = 32;
+export interface GainPattern {
+  /** Gezeichneter Bereich in Grad nach jeder Seite der Hauptrichtung */
+  halfSpanDeg: number;
+  /** Gewinn in dBi über dem Winkel gegen die Hauptrichtung */
+  points: { deg: number; gainDbi: number }[];
+}
 
 /**
- * Bildet den halben Öffnungswinkel auf den zeichenbaren Bereich ab.
- * Sehr schmale Keulen (Bruchteile eines Grades) wären sonst unsichtbar.
- *
- * @param halfAngleDeg tatsächlicher halber Öffnungswinkel in Grad
- * @returns gezeichneter halber Winkel in Grad und ob überzeichnet wurde
+ * Richtdiagramm des Spiegels als Gewinn über dem Winkel. Schmale Keulen füllen
+ * denselben Anteil der Zeichenfläche wie breite, weil der Bereich mit der
+ * Halbwertsbreite wächst.
  */
-export function drawnHalfAngleDeg(halfAngleDeg: number): {
-  deg: number;
-  exaggerated: boolean;
-} {
-  if (!Number.isFinite(halfAngleDeg) || halfAngleDeg <= 0) {
-    return { deg: DISH_MIN_DRAWN_HALF_ANGLE_DEG, exaggerated: true };
-  }
-  const clamped = Math.min(
-    DISH_MAX_DRAWN_HALF_ANGLE_DEG,
-    Math.max(DISH_MIN_DRAWN_HALF_ANGLE_DEG, halfAngleDeg)
-  );
-  return { deg: clamped, exaggerated: Math.abs(clamped - halfAngleDeg) > 0.05 };
+export function gainPattern(gainDbi: number, beamwidthDeg: number): GainPattern {
+  const width = Math.min(beamwidthDeg, 2 * FRONT_DEG);
+  const halfSpanDeg = Math.min(FRONT_DEG, width * SPAN_IN_BEAMWIDTHS);
+  const points = Array.from({ length: PATTERN_STEPS + 1 }, (_, i) => {
+    const deg = halfSpanDeg * ((2 * i) / PATTERN_STEPS - 1);
+    return {
+      deg,
+      gainDbi: gainDbi + fieldToDb(circularAperturePattern(deg, width), NULL_FLOOR_DB)
+    };
+  });
+  return { halfSpanDeg, points };
 }

@@ -1,157 +1,167 @@
 <script lang="ts">
   /**
-   * Vereinfachtes Linienspektrum des modulierten Signals.
-   *
-   * Gezeichnet werden der Träger, die Seitenbandlinien und — als
-   * halbtransparenter Balken — die nach Carson belegte Bandbreite.
+   * Spektrum des Modulationslabors über der Ablage vom Träger. Digitale
+   * Verfahren: Leistungsdichte in dB mit Nullstellen im Abstand der Symbolrate.
+   * AM, FM und PM: Linien im Abstand der Nachrichtenfrequenz. Grau das Rauschen.
    */
-  import type { SpectrumLine } from '$lib/utils/modulationMath';
-  import { formatFrequency } from '$lib/utils/formatting';
+  import { scaleLinear } from 'd3-scale';
+  import {
+    Axis,
+    Dimension,
+    INITIAL_WIDTH,
+    Marks,
+    Plot,
+    SERIES,
+    Series,
+    plotFrame,
+    shortFrequency,
+    shortNumber
+  } from '$lib/components/plot';
+  import {
+    SPECTRUM_FLOOR_DB,
+    spectrumLines,
+    type ModulationKind,
+    type WaveformParams
+  } from '$lib/utils/modulationMath';
+  import { isDigital, labBandwidthHz, noiseLineAmplitude, symbolDensityDb, type LabKind } from './ModulationLabModel';
 
   interface Props {
-    lines: SpectrumLine[];
-    /** Trägerfrequenz in Hertz (Mitte der Achse) */
-    carrierHz: number;
-    /** Belegte Bandbreite in Hertz */
-    bandwidthHz: number;
-    /** Balken der belegten Bandbreite einzeichnen */
-    showBandwidth?: boolean;
+    kind: LabKind;
+    params: WaveformParams;
+    snrDb: number;
   }
 
-  let { lines, carrierHz, bandwidthHz, showBandwidth = true }: Props = $props();
+  /** Darunter ist zwischen den Linien nur Platz für den Namen (px). */
+  const DETAIL_WIDTH = 400;
 
-  const VIEW_WIDTH = 720;
-  const VIEW_HEIGHT = 240;
-  const PAD_LEFT = 44;
-  const PAD_RIGHT = 20;
-  const BASELINE_Y = 196;
-  const TOP_Y = 30;
-  /** Reserve am Rand der Frequenzachse. */
-  const SPAN_MARGIN = 1.25;
+  let { kind, params, snrDb }: Props = $props();
 
-  const plotWidth = VIEW_WIDTH - PAD_LEFT - PAD_RIGHT;
-  const plotHeight = BASELINE_Y - TOP_Y;
+  const KHZ = 1000;
+  const HEIGHT = 340;
+  const SAMPLES = 481;
+  /** Sichtbare Nullstellen je Seite */
+  const LOBES = 3;
+  /** Oberes Ende der Pegelachse in dB: Platz für die Trägerlinie der ASK */
+  const TOP_DB = 5;
+  /** Ab dieser Höhe in px passt das Wort „Rauschen" in den grauen Streifen. */
+  const NOISE_LABEL_ROOM = 18;
 
-  const spanHz = $derived.by(() => {
-    const fromLines = lines.reduce((max, line) => Math.max(max, Math.abs(line.offsetHz)), 0);
-    const fromBandwidth = showBandwidth ? bandwidthHz / 2 : 0;
-    const span = Math.max(fromLines, fromBandwidth, 1) * SPAN_MARGIN;
-    return span;
+  const digital = $derived(isDigital(kind));
+  const bandwidthHz = $derived(labBandwidthHz(kind, params));
+  const reachHz = $derived(
+    digital
+      ? (kind === 'fsk' ? params.deviationHz : 0) + LOBES * params.messageHz
+      : Math.max(bandwidthHz * 0.75, 2 * params.messageHz)
+  );
+
+  let width = $state(INITIAL_WIDTH / 2);
+  const frame = $derived(plotFrame(width, { height: HEIGHT, left: 44, right: 14, bottom: 74 }));
+  const x = $derived(scaleLinear([-reachHz / KHZ, reachHz / KHZ], [frame.left, frame.right]));
+  const y = $derived(scaleLinear(digital ? [SPECTRUM_FLOOR_DB, TOP_DB] : [0, 1.05], [frame.bottom, frame.top]));
+
+  const density = $derived(
+    digital
+      ? [
+          {
+            id: 'density',
+            color: SERIES[0],
+            points: Array.from({ length: SAMPLES }, (_, k) => {
+              const offset = -reachHz + (2 * reachHz * k) / (SAMPLES - 1);
+              return { x: offset / KHZ, y: symbolDensityDb(kind, offset, params) };
+            })
+          }
+        ]
+      : []
+  );
+  const lines = $derived(
+    digital ? [] : spectrumLines(kind as ModulationKind, params).filter((line) => Math.abs(line.offsetHz) < reachHz)
+  );
+  const noiseTop = $derived(
+    y(digital ? Math.max(-snrDb, SPECTRUM_FLOOR_DB) : Math.min(1, noiseLineAmplitude(kind, snrDb, params)))
+  );
+
+  const marks = $derived.by(() => {
+    if (kind === 'ask') return [{ id: 'carrier', x: x(0), y: y(0), text: 'Träger', color: SERIES[0] }];
+    if (kind !== 'am') return [];
+    return [
+      { id: 'carrier', x: x(0), y: y(1), text: 'Träger', color: SERIES[0] },
+      {
+        id: 'sideband',
+        x: x(params.messageHz / KHZ),
+        y: y(params.amDepth / 2),
+        text: 'Seitenband',
+        detail: frame.right - frame.left < DETAIL_WIDTH ? undefined : `m/2 = ${shortNumber(params.amDepth / 2)}`,
+        color: SERIES[0]
+      }
+    ];
   });
-
-  function xAt(offsetHz: number): number {
-    const relative = (offsetHz + spanHz) / (2 * spanHz);
-    return PAD_LEFT + relative * plotWidth;
-  }
-
-  function yAt(amplitude: number): number {
-    return BASELINE_Y - Math.min(1, Math.max(0, amplitude)) * plotHeight;
-  }
-
-  const carrierX = $derived(xAt(0));
-  const bandLeft = $derived(xAt(-bandwidthHz / 2));
-  const bandRight = $derived(xAt(bandwidthHz / 2));
-
-  /** Beschriftungen der Frequenzachse: Träger und beide Bandgrenzen. */
-  const ticks = $derived([
-    { x: xAt(-spanHz / SPAN_MARGIN), label: formatFrequency(carrierHz - spanHz / SPAN_MARGIN) },
-    { x: carrierX, label: formatFrequency(carrierHz) },
-    { x: xAt(spanHz / SPAN_MARGIN), label: formatFrequency(carrierHz + spanHz / SPAN_MARGIN) }
-  ]);
+  /** Beschriftete Ablagen: digital die Nullstellen, sonst runde Werte */
+  const values = $derived(
+    digital && kind !== 'fsk'
+      ? Array.from({ length: 2 * LOBES + 1 }, (_, k) => ((k - LOBES) * params.messageHz) / KHZ)
+      : undefined
+  );
 </script>
 
-<svg viewBox="0 0 {VIEW_WIDTH} {VIEW_HEIGHT}" class="spectrum" aria-hidden="true">
-  {#if showBandwidth && bandwidthHz > 0}
-    <rect
-      x={bandLeft}
-      y={TOP_Y - 12}
-      width={Math.max(0, bandRight - bandLeft)}
-      height={BASELINE_Y - TOP_Y + 12}
-      class="band"
-    />
-    <text x={(bandLeft + bandRight) / 2} y={TOP_Y - 18} class="band-label">
-      B = {formatFrequency(bandwidthHz)}
-    </text>
+<Plot {frame} bind:width>
+  <Axis
+    scale={y}
+    side="left"
+    format={(v) => shortNumber(v)}
+    title={digital ? 'Spektrum: Leistungsdichte in dB' : 'Spektrum: Amplitude der Linien'}
+  />
+  <rect
+    x={frame.left}
+    y={noiseTop}
+    width={frame.right - frame.left}
+    height={Math.max(0, frame.bottom - noiseTop)}
+    class="noise"
+  />
+  <Axis
+    scale={x}
+    side="bottom"
+    format={(v) => shortNumber(v)}
+    title="Ablage vom Träger in kHz"
+    grid={digital}
+    {values}
+  />
+  <Series {x} {y} lines={density} />
+  {#if kind === 'ask'}<line x1={x(0)} x2={x(0)} y1={y(0)} y2={frame.bottom} class="line" />{/if}
+  {#each lines as line (line.offsetHz)}
+    {@const at = x(line.offsetHz / KHZ)}
+    <line x1={at} x2={at} y1={frame.bottom} y2={y(line.amplitude)} class="line" />
+    <circle cx={at} cy={y(line.amplitude)} r="3" class="tip" />
+  {/each}
+  {#if frame.bottom - noiseTop > NOISE_LABEL_ROOM}
+    <text x={frame.left + 6} y={frame.bottom - 6} class="noise-name">Rauschen</text>
   {/if}
-
-  <line x1={PAD_LEFT} y1={BASELINE_Y} x2={VIEW_WIDTH - PAD_RIGHT} y2={BASELINE_Y} class="axis" />
-  <line x1={PAD_LEFT} y1={TOP_Y} x2={PAD_LEFT} y2={BASELINE_Y} class="axis" />
-
-  {#each lines as line (line.label)}
-    <line
-      x1={xAt(line.offsetHz)}
-      y1={BASELINE_Y}
-      x2={xAt(line.offsetHz)}
-      y2={yAt(line.amplitude)}
-      class={line.offsetHz === 0 ? 'stem stem--carrier' : 'stem'}
-    />
-    <circle
-      cx={xAt(line.offsetHz)}
-      cy={yAt(line.amplitude)}
-      r="3"
-      class={line.offsetHz === 0 ? 'dot dot--carrier' : 'dot'}
-    />
-  {/each}
-
-  {#each ticks as tick (tick.label)}
-    <line x1={tick.x} y1={BASELINE_Y} x2={tick.x} y2={BASELINE_Y + 5} class="axis" />
-    <text x={tick.x} y={BASELINE_Y + 20} class="tick">{tick.label}</text>
-  {/each}
-
-  <text x={PAD_LEFT + 6} y={TOP_Y - 4} class="axis-label">Amplitude ↑</text>
-  <text x={VIEW_WIDTH - PAD_RIGHT} y={VIEW_HEIGHT - 6} class="axis-label" text-anchor="end"> Frequenz → </text>
-</svg>
+  <Dimension
+    from={x(-bandwidthHz / 2 / KHZ)}
+    to={x(bandwidthHz / 2 / KHZ)}
+    at={frame.bottom + 64}
+    label="B = {shortFrequency(bandwidthHz)}"
+  />
+  <Marks items={marks} />
+</Plot>
 
 <style>
-  .spectrum {
-    display: block;
-    width: 100%;
-    height: auto;
+  .noise {
+    fill: var(--color-rest);
+    fill-opacity: 0.22;
   }
 
-  .axis {
-    stroke: var(--color-axis);
-    stroke-width: 1;
+  .noise-name {
+    stroke: var(--color-surface);
+    stroke-width: 3;
+    paint-order: stroke;
   }
 
-  .stem {
+  .line {
     stroke: var(--color-series-1);
     stroke-width: 2;
   }
 
-  .stem--carrier {
-    stroke: var(--color-series-3);
-    stroke-width: 2.6;
-  }
-
-  .dot {
+  .tip {
     fill: var(--color-series-1);
-  }
-
-  .dot--carrier {
-    fill: var(--color-series-3);
-  }
-
-  .band {
-    fill: var(--color-brand);
-    opacity: 0.12;
-  }
-
-  .band-label {
-    fill: var(--color-brand-ink);
-    font-size: var(--text-2xs);
-    font-weight: var(--font-weight-semibold);
-    text-anchor: middle;
-  }
-
-  .tick {
-    fill: var(--color-ink-subtle);
-    font-size: var(--text-2xs);
-    text-anchor: middle;
-  }
-
-  .axis-label {
-    fill: var(--color-ink-subtle);
-    font-size: var(--text-2xs);
   }
 </style>

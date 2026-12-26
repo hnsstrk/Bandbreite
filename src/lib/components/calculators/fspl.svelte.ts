@@ -8,6 +8,7 @@
 
 import { DISTANCE_UNITS, FREQUENCY_UNITS } from '$lib/data/units';
 import { DISTANCE_PRESETS_METERS, FSPL_FREQUENCY_PRESETS } from '$lib/data/presets';
+import { shortFrequency } from '$lib/components/plot/format';
 import type { ParamSpecs } from '$lib/utils/urlState.svelte';
 
 /** Reglergrenzen der Frequenz: 1 kHz bis 300 GHz, logarithmisch. */
@@ -34,14 +35,16 @@ export const FSPL_PARAMS = {
 } satisfies ParamSpecs;
 
 /** Frequenz-Presets als Chips: Wert in Hertz plus Kurzbeschreibung. */
-export const FREQUENCY_PRESETS = FSPL_FREQUENCY_PRESETS.map((preset) => ({
-  label: preset.label,
+export const FREQUENCY_CHIPS = FSPL_FREQUENCY_PRESETS.map((preset) => ({
+  id: preset.label,
+  label: shortFrequency(preset.hz),
   value: preset.hz,
   hint: preset.descriptionDE ?? preset.description
 }));
 
 /** Distanz-Presets als Chips: Wert in Metern. */
-export const DISTANCE_PRESETS = DISTANCE_PRESETS_METERS.map((meters) => ({
+export const DISTANCE_CHIPS = DISTANCE_PRESETS_METERS.map((meters) => ({
+  id: String(meters),
   label: meters >= 1000 ? `${meters / 1000} km` : `${meters} m`,
   value: meters as number
 }));

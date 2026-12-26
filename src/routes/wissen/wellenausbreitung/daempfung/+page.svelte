@@ -1,8 +1,6 @@
 <script lang="ts">
-  import AtmosphericInputs from '$lib/components/converters/AtmosphericInputs.svelte';
   import AttenuationChart from '$lib/components/charts/AttenuationChart.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
-  import Card from '$lib/components/ui/Card.svelte';
   import PageHero from '$lib/components/ui/PageHero.svelte';
   import RelatedTopics from '$lib/components/ui/RelatedTopics.svelte';
   import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
@@ -53,17 +51,16 @@
     ]}
   />
 
-  <AtmosphericInputs />
-
-  <Card padding="md">
-    <AttenuationChart />
-  </Card>
+  <AttenuationChart />
 
   <section class="info" aria-labelledby="absorptionsspitzen">
     <SectionHeader title="Absorptionsspitzen" level={2} id="absorptionsspitzen" />
     <div class="info__grid">
       {#each PEAKS as peak (peak.id)}
-        <Card title={peak.title} level={3} tone="sunken">{peak.text}</Card>
+        <div>
+          <h3>{peak.title}</h3>
+          <p>{peak.text}</p>
+        </div>
       {/each}
     </div>
   </section>
@@ -77,7 +74,10 @@
     />
     <div class="info__grid">
       {#each PRACTICE as item (item.id)}
-        <Card title={item.title} level={3} tone="sunken">{item.text}</Card>
+        <div>
+          <h3>{item.title}</h3>
+          <p>{item.text}</p>
+        </div>
       {/each}
     </div>
   </section>
@@ -106,6 +106,18 @@
   .info__grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-    gap: 1rem;
+    gap: 0.75rem 1.5rem;
+  }
+
+  h3 {
+    margin: 0 0 0.25rem;
+    font-size: var(--font-size-base);
+    font-weight: var(--font-weight-semibold);
+    color: var(--color-ink);
+  }
+
+  .info__grid p {
+    margin: 0;
+    color: var(--color-ink-muted);
   }
 </style>

@@ -11,7 +11,7 @@
     isTypingTarget,
     type PaletteGroup,
     type PaletteItem
-  } from './commandPalette.svelte';
+  } from './commandPaletteLogic.svelte';
 
   interface Props {
     open?: boolean;

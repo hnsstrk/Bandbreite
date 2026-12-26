@@ -1,5 +1,8 @@
 /**
- * Rechenmodell des Widgets „Modus-S-Antwort im Bitfeld" (DF17).
+ * Rechenmodell des Widgets zum langen Modus-S-Rahmen am Beispiel DF17.
+ *
+ * DF17 ist keine Antwort, sondern eine unaufgeforderte Aussendung („extended
+ * squitter"). Der Rahmen ist derselbe wie bei einer langen Modus-S-Antwort.
  *
  * Die Zeitkonstanten des Antwortrahmens stammen aus `SsrModel.ts`
  * (Preambel, Bitdauer, Rahmenlängen) — hier kommt nur die Feldaufteilung des
@@ -10,6 +13,8 @@
  *   vier Impulsen bei 0; 1,0; 3,5 und 4,5 µs, Impulsbreite 0,5 µs, Datenblock
  *   ab 8 µs mit 1 Mbit/s in Pulslagemodulation, 56 oder 112 Bit.
  * - ICAO Annex 10, Vol. IV, §3.1.2.3.2: Feldaufteilung DF, CA, AA, ME, PI.
+ * - ICAO Annex 10, Vol. IV, §3.1.2.3.2.1.4: Feld PI — Parität mit überlagertem
+ *   Abfragekennungscode, bei DF11, DF17 und DF18.
  * - RTCA DO-260B / EUROCAE ED-102A: ADS-B über DF17 (Extended Squitter).
  */
 import {
@@ -43,7 +48,7 @@ export interface ModeSField {
   purposeDE: string;
 }
 
-/** Feldaufteilung der 112 Bit einer DF17-Antwort. */
+/** Feldaufteilung der 112 Bit einer DF17-Aussendung. */
 export const DF17_FIELDS: ModeSField[] = [
   {
     id: 'df',
@@ -52,7 +57,7 @@ export const DF17_FIELDS: ModeSField[] = [
     startBit: 1,
     bits: 5,
     purposeDE:
-      'Formatkennung der Antwort. DF17 (binär 10001) kennzeichnet die unaufgefordert ausgesendete ADS-B-Nachricht; DF11 ist die Allrufantwort.'
+      'Formatkennung des Rahmens. DF17 (binär 10001) kennzeichnet die unaufgefordert ausgesendete ADS-B-Nachricht; DF11 ist die Allrufantwort.'
   },
   {
     id: 'ca',
@@ -88,7 +93,62 @@ export const DF17_FIELDS: ModeSField[] = [
     startBit: 89,
     bits: 24,
     purposeDE:
-      'Prüfsumme über die Nachricht, in die bei adressierten Formaten die ICAO-Adresse eingerechnet ist. Wer nicht gemeint ist, bekommt beim Prüfen Unsinn heraus.'
+      'Prüfsumme über die Nachricht. Der überlagerte Abfragekennungscode ist bei DF17 null, deshalb kann jeder Empfänger sie prüfen. Bei adressierten Formaten steht hier stattdessen das Feld AP mit eingerechneter ICAO-Adresse.'
+  }
+];
+
+/**
+ * Feldaufteilung der 56 Bit einer kurzen Antwort am Beispiel DF5: Kennung auf
+ * selektive Abfrage (ICAO Annex 10, Vol. IV, §3.1.2.6.7).
+ */
+export const DF5_FIELDS: ModeSField[] = [
+  {
+    id: 'df',
+    label: 'DF',
+    nameDE: 'Downlink-Format',
+    startBit: 1,
+    bits: 5,
+    purposeDE: 'Formatkennung des Rahmens, hier 5 (binär 00101).'
+  },
+  {
+    id: 'fs',
+    label: 'FS',
+    nameDE: 'Flugstatus',
+    startBit: 6,
+    bits: 3,
+    purposeDE: 'Am Boden oder in der Luft, Alarm und Kennungsimpuls.'
+  },
+  {
+    id: 'dr',
+    label: 'DR',
+    nameDE: 'Downlink-Anforderung',
+    startBit: 9,
+    bits: 5,
+    purposeDE: 'Meldet, dass weitere Daten zum Abruf bereitliegen.'
+  },
+  {
+    id: 'um',
+    label: 'UM',
+    nameDE: 'Betriebsmeldung',
+    startBit: 14,
+    bits: 6,
+    purposeDE: 'Verwaltungsangaben für die abfragende Station.'
+  },
+  {
+    id: 'id',
+    label: 'ID',
+    nameDE: 'Kennung',
+    startBit: 20,
+    bits: 13,
+    purposeDE: 'Der Squawk-Code, wie im Modus A.'
+  },
+  {
+    id: 'ap',
+    label: 'AP',
+    nameDE: 'Adresse und Parität',
+    startBit: 33,
+    bits: 24,
+    purposeDE: 'Prüfsumme, mit der ICAO-Adresse des Luftfahrzeugs verrechnet.'
   }
 ];
 
@@ -143,9 +203,4 @@ export function ppmPulseOffsetUs(bit: 0 | 1): number {
 export function toBinary(value: number, bits: number): string {
   if (!Number.isFinite(value) || value < 0 || bits <= 0) return '';
   return (value >>> 0).toString(2).padStart(bits, '0').slice(-bits);
-}
-
-/** Anzahl der Adressen, die 24 Bit hergeben. */
-export function addressSpace(bits: number = MODE_S_ADDRESS_BITS): number {
-  return 2 ** bits;
 }

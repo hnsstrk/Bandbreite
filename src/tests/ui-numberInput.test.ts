@@ -22,7 +22,7 @@ import {
   validateValue,
   valueToPosition,
   type UnitOption
-} from '../lib/components/ui/numberInput.svelte';
+} from '../lib/components/ui/numberInputLogic.svelte';
 
 describe('canUseLogScale', () => {
   it('erlaubt logarithmische Skalen nur bei positivem, aufsteigendem Bereich', () => {
@@ -226,11 +226,23 @@ describe('formatFieldValue', () => {
 
   it('kürzt überflüssige Nachkommastellen und schreibt deutsch', () => {
     expect(formatFieldValue(2.5)).toBe('2,5');
-    expect(formatFieldValue(1234.5678)).toBe('1234,57');
+    expect(formatFieldValue(1234.5678)).toBe('1234,568');
+  });
+
+  it('hält Funkkanäle in MHz auf das Kilohertz genau', () => {
+    expect(formatFieldValue(156.525)).toBe('156,525');
+    expect(formatFieldValue(220.352)).toBe('220,352');
+    expect(formatFieldValue(118.005)).toBe('118,005');
+    expect(formatFieldValue(446)).toBe('446');
   });
 
   it('setzt im Eingabefeld bewusst keinen Tausendertrenner', () => {
     expect(formatFieldValue(1234567)).toBe('1234567');
+  });
+
+  it('behält im Eingabefeld das Vorzeichen der Tastatur', () => {
+    expect(formatFieldValue(-110.5)).toBe('-110,5');
+    expect(formatFieldValue(-1e20)).toBe('-1,000e+20');
   });
 
   it('weicht bei extremen Größenordnungen auf die Exponentialform aus', () => {

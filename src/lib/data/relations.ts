@@ -1,5 +1,5 @@
 /**
- * Beziehungsmodell für „Verwandte Themen".
+ * Beziehungsmodell für „Verwandte Themen“.
  *
  * Ersetzt die handgeschriebenen Linkblöcke am Ende einzelner Seiten. Jede
  * Seite nennt 3–6 Verweise, davon mindestens einer in einen anderen Bereich
@@ -29,27 +29,14 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
     { id: 'spektrum', reason: 'Das Spektrum-Dashboard öffnen' },
     { id: 'rechner', reason: 'Direkt rechnen statt lesen' },
     { id: 'wissen', reason: 'Die Physik dahinter nachlesen' },
-    { id: 'datenbanken', reason: 'Bänder, Dienste und Sender nachschlagen' },
+    { id: 'datenbanken', reason: 'Bänder, Dienste, Sender und Formeln nachschlagen' },
     { id: 'service.sitemap', reason: 'Alle Seiten auf einen Blick' }
   ],
   spektrum: [
     { id: 'datenbanken.frequenzbaender', reason: 'Alle Bänder im Detail nachschlagen' },
     { id: 'konverter.frequenz', reason: 'Frequenz und Wellenlänge umrechnen' },
-    { id: 'spektrum.anwendungen', reason: 'Sehen, wer welches Band nutzt' },
+    { id: 'datenbanken.funkdienste', reason: 'Sehen, wer welches Band nutzt' },
     { id: 'wissen.wellenausbreitung', reason: 'Verstehen, wie die Wellen laufen' }
-  ],
-  'spektrum.anwendungen': [
-    { id: 'datenbanken.funkdienste', reason: 'Zuweisungen filtern und durchsuchen' },
-    { id: 'datenbanken.frequenzbaender', reason: 'Das zugehörige Band nachschlagen' },
-    { id: 'wissen.funktechnik.funkdienste', reason: 'Die Systematik dahinter lesen' },
-    { id: 'spektrum', reason: 'Zurück zur Spektrumsübersicht' },
-    { id: 'wissen.wellenausbreitung', reason: 'Warum ein Dienst dieses Band nutzt' }
-  ],
-  'spektrum.sendeleistungen': [
-    { id: 'rechner.link-budget', reason: 'Eigene Leistungsbilanz rechnen' },
-    { id: 'datenbanken.sender', reason: 'Konkrete Sender mit Leistungsangabe' },
-    { id: 'rechner.fspl', reason: 'Wie viel Leistung der Weg kostet' },
-    { id: 'wissen.mathematik', reason: 'Dezibel und Pegel nachschlagen' }
   ],
   'wissen.wellenausbreitung.daempfung': [
     { id: 'rechner.link-budget', reason: 'Dämpfung in die Bilanz übernehmen' },
@@ -66,7 +53,7 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
   rechner: [
     { id: 'wissen.mathematik', reason: 'Die Formeln hinter den Rechnern' },
     { id: 'rechner.dezibel', reason: 'Pegel und Verhältnisse umrechnen' },
-    { id: 'konverter', reason: 'Einheiten umrechnen' },
+    { id: 'konverter.frequenz', reason: 'Frequenz und Wellenlänge umrechnen' },
     { id: 'spektrum', reason: 'Frequenz im Spektrum einordnen' },
     { id: 'datenbanken.frequenzbaender', reason: 'Passendes Band suchen' }
   ],
@@ -80,7 +67,7 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
     { id: 'rechner.fspl', reason: 'Den Pfadverlust einzeln betrachten' },
     { id: 'rechner.fresnel', reason: 'Hindernisfreiheit prüfen' },
     { id: 'wissen.antennen', reason: 'Antennengewinn richtig ansetzen' },
-    { id: 'spektrum.sendeleistungen', reason: 'Typische Sendeleistungen vergleichen' }
+    { id: 'datenbanken.funkdienste', reason: 'Typische Sendeleistungen vergleichen' }
   ],
   'rechner.radar': [
     { id: 'wissen.radar', reason: 'Radargrundlagen und Verfahren' },
@@ -125,13 +112,8 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
     { id: 'wissen.mathematik', reason: 'Herleitung der Pegelrechnung' },
     { id: 'rechner.link-budget', reason: 'Die Kette als vollständige Bilanz' },
     { id: 'rechner.antennengewinn', reason: 'dBi und dBd im Zusammenhang' },
-    { id: 'spektrum.sendeleistungen', reason: 'Typische Sendeleistungen vergleichen' },
+    { id: 'datenbanken.funkdienste', reason: 'Typische Sendeleistungen vergleichen' },
     { id: 'wissen.glossar', reason: 'dBm, dBW und dBµV nachschlagen' }
-  ],
-  konverter: [
-    { id: 'konverter.frequenz', reason: 'Frequenz und Wellenlänge umrechnen' },
-    { id: 'spektrum', reason: 'Frequenz im Spektrum einordnen' },
-    { id: 'rechner', reason: 'Weiter zu den Rechnern' }
   ],
   'konverter.frequenz': [
     { id: 'spektrum', reason: 'Frequenz im Spektrum einordnen' },
@@ -148,10 +130,10 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
   ],
   'wissen.lernpfade': [
     { id: 'wissen.grundlagen', reason: 'Der erste Pfad beginnt bei den Grundlagen' },
-    { id: 'spektrum', reason: 'Einstieg des Pfads „Vom Spektrum zur Funkverbindung"' },
+    { id: 'spektrum', reason: 'Einstieg des Pfads „Vom Spektrum zur Funkverbindung“' },
     { id: 'rechner', reason: 'Die Rechner, die in den Pfaden vorkommen' },
-    { id: 'wissen.funktechnik', reason: 'Ziel des Pfads „Funkdienste kennenlernen"' },
-    { id: 'wissen.radar', reason: 'Ziel des Pfads „Radar verstehen"' },
+    { id: 'wissen.funktechnik', reason: 'Ziel des Pfads „Funkdienste kennenlernen“' },
+    { id: 'wissen.radar', reason: 'Ziel des Pfads „Radar verstehen“' },
     { id: 'wissen.glossar', reason: 'Begriffe unterwegs nachschlagen' }
   ],
   'wissen.grundlagen': [
@@ -180,7 +162,7 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
     { id: 'rechner.link-budget', reason: 'EIRP in eine vollständige Bilanz stellen' },
     { id: 'rechner.antennengewinn', reason: 'Gewinn, Fläche und Öffnungswinkel umrechnen' },
     { id: 'wissen.grundlagen.dezibel', reason: 'Die Pegelrechnung dahinter' },
-    { id: 'spektrum.sendeleistungen', reason: 'Typische Sendeleistungen im Vergleich' },
+    { id: 'datenbanken.funkdienste', reason: 'Typische Sendeleistungen im Vergleich' },
     { id: 'wissen.antennen', reason: 'Woher der Antennengewinn kommt' }
   ],
   'wissen.wellenausbreitung': [
@@ -193,7 +175,6 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
   'wissen.funktechnik': [
     { id: 'datenbanken.funkdienste', reason: 'Die Zuweisungen als Datenbank' },
     { id: 'datenbanken.frequenzbaender', reason: 'Bänder der Dienste nachschlagen' },
-    { id: 'spektrum.anwendungen', reason: 'Dienste im Spektrum sehen' },
     { id: 'wissen.modulation', reason: 'Wie die Dienste übertragen' },
     { id: 'wissen.wellenausbreitung', reason: 'Physik hinter den Funkdiensten' },
     { id: 'wissen.funktechnik.notfrequenzen', reason: 'Not- und Sicherheitsfunk nachschlagen' }
@@ -201,7 +182,6 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
   'wissen.funktechnik.funkdienste': [
     { id: 'datenbanken.funkdienste', reason: 'Zuweisungen filtern und durchsuchen' },
     { id: 'datenbanken.frequenzbaender', reason: 'Bandgrenzen nachschlagen' },
-    { id: 'spektrum.anwendungen', reason: 'Dienste im Spektrum sehen' },
     { id: 'wissen.funktechnik.amateurfunk', reason: 'Ein Dienst im Detail' },
     { id: 'wissen.funktechnik.notfrequenzen', reason: 'Geschützte Frequenzen der Sicherheit' },
     { id: 'service.quellen', reason: 'Herkunft und Stand der Zuweisungen' }
@@ -227,7 +207,7 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
   ],
   'wissen.funktechnik.rundfunk': [
     { id: 'datenbanken.sender', reason: 'Reale Sender nachschlagen' },
-    { id: 'spektrum.sendeleistungen', reason: 'Sendeleistungen vergleichen' },
+    { id: 'datenbanken.funkdienste', reason: 'Sendeleistungen vergleichen' },
     { id: 'wissen.modulation', reason: 'AM, FM und DAB im Vergleich' },
     { id: 'datenbanken.frequenzbaender', reason: 'Rundfunkbänder im Detail' },
     { id: 'wissen.wellenausbreitung.ionosphaere', reason: 'Warum Kurzwelle nachts weiter reicht' },
@@ -272,7 +252,6 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
     { id: 'wissen.funktechnik.funkdienste', reason: 'Warum diese Frequenzen geschützt sind' },
     { id: 'datenbanken.funkdienste', reason: 'Umgebende Zuweisungen nachschlagen' },
     { id: 'datenbanken.sender', reason: 'Zeitzeichen- und Bakensender' },
-    { id: 'spektrum.anwendungen', reason: 'Die Frequenzen im Spektrum sehen' },
     { id: 'service.quellen', reason: 'Welche Regelwerke gelten' }
   ],
   'wissen.modulation': [
@@ -345,7 +324,6 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
     { id: 'datenbanken.funkdienste', reason: 'Dienste in diesem Bereich' }
   ],
   'datenbanken.funkdienste': [
-    { id: 'spektrum.anwendungen', reason: 'Dienste grafisch im Spektrum' },
     { id: 'wissen.funktechnik.funkdienste', reason: 'Systematik der Zuweisungen' },
     { id: 'datenbanken.frequenzbaender', reason: 'Zugehörige Bänder' },
     { id: 'wissen.funktechnik.mobilfunk', reason: 'Mobilfunkbänder im Zusammenhang' },
@@ -353,7 +331,7 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
     { id: 'service.quellen', reason: 'Herkunft und Stand der Daten' }
   ],
   'datenbanken.sender': [
-    { id: 'spektrum.sendeleistungen', reason: 'Leistungen im Spektrum' },
+    { id: 'datenbanken.funkdienste', reason: 'Leistungen im Spektrum' },
     { id: 'wissen.funktechnik.rundfunk', reason: 'Rundfunksysteme verstehen' },
     { id: 'datenbanken.frequenzbaender', reason: 'Band des Senders nachschlagen' },
     { id: 'datenbanken.historie', reason: 'Historische Sender einordnen' }
@@ -365,21 +343,15 @@ export const RELATIONS: Record<string, RelatedRef[]> = {
   ],
   'service.sitemap': [
     { id: 'spektrum', reason: 'Zum Spektrum-Dashboard' },
-    { id: 'wissen', reason: 'Zum Nachschlagewerk' },
+    { id: 'wissen', reason: 'Zu den Lehrtexten' },
     { id: 'rechner', reason: 'Zu den Rechnern' },
-    { id: 'datenbanken', reason: 'Zu den Datenbanken' }
+    { id: 'datenbanken', reason: 'Zum Nachschlagen' }
   ],
   'service.quellen': [
     { id: 'wissen.funktechnik.funkdienste', reason: 'Wie die Regelwerke zusammenspielen' },
     { id: 'datenbanken.funkdienste', reason: 'Die Daten selbst durchsuchen' },
     { id: 'datenbanken.frequenzbaender', reason: 'Bandschemata nach ITU, IEEE und NATO' },
     { id: 'service.sitemap', reason: 'Alle Seiten auf einen Blick' }
-  ],
-  service: [
-    { id: 'service.sitemap', reason: 'Alle Seiten auf einen Blick' },
-    { id: 'service.quellen', reason: 'Quellenlage und Stand der Daten' },
-    { id: 'spektrum', reason: 'Zurück zum Spektrum' },
-    { id: 'wissen', reason: 'Zum Nachschlagewerk' }
   ]
 };
 

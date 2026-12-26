@@ -1,11 +1,13 @@
 <script lang="ts">
   /**
-   * Kanonischer Renderer eines Wissen-Kapitels (Bericht 05, §4.3):
+   * Kanonischer Renderer eines Wissen-Kapitels im Zwölf-Spalten-Raster:
    *
-   *   [ TableOfContents 13rem, klebrig ] [ Inhalt: volle Spaltenbreite ]
+   *   Kopf       PageHero
+   *   7 | 5      Lernziele | Inhalt
+   *   Abschnitte Text | Rand, Widgets über alle zwölf (`articleColumns.ts`)
+   *   7 | 5      Quellen | Verwandte Themen
    *
-   * Ab < 1280 px wandert das Inhaltsverzeichnis als <details> unter den Hero.
-   * Kopf: PageHero + LearningGoals; Fuß: Quellen, Prev/Next, RelatedTopics.
+   * Beim Lesen führt „Auf dieser Seite" im klebenden Kopf durch die Abschnitte.
    *
    * Zwei Betriebsarten:
    *
@@ -13,18 +15,22 @@
    *    Inhaltsverzeichnis und Quellen entstehen aus den Daten.
    * 2. **Direktes Markup** — `title`, `lead`, `toc`, `goals`, `href` und ein
    *    Kind-Snippet. Dafür brauchen die Kapitel, die eigene Widgets zwischen
-   *    die Abschnitte setzen, keine eigene Rastergeometrie mehr.
+   *    die Abschnitte setzen, keine eigene Rastergeometrie; sie nehmen
+   *    `ArticleHeading` und `ArticleBand`.
    */
   import type { Snippet } from 'svelte';
+  import { goto } from '$app/navigation';
   import { page } from '$app/state';
   import type { KnowledgeArticle } from '$lib/content/types';
-  import { parseWidgetParam, widgetAnchorId } from '$lib/data/widgets';
+  import { parseWidgetParam, widgetAnchorId, widgetDetour } from '$lib/data/widgets';
   import type { TocItem } from '$lib/components/ui/TableOfContents.svelte';
   import type { IconName } from '$lib/components/ui/icons';
   import PageHero from '$lib/components/ui/PageHero.svelte';
   import LearningGoals from '$lib/components/ui/LearningGoals.svelte';
   import TableOfContents from '$lib/components/ui/TableOfContents.svelte';
   import RelatedTopics from '$lib/components/ui/RelatedTopics.svelte';
+  import ArticleBand from './ArticleBand.svelte';
+  import ArticleHeading from './ArticleHeading.svelte';
   import ArticleSection from './ArticleSection.svelte';
   import ArticlePagination from './ArticlePagination.svelte';
 
@@ -80,6 +86,9 @@
    * Fokus hineinsetzen. Der Effekt läuft nur im Browser — beim Prerendern
    * gibt es keine Suchparameter. Das kurze Aufleuchten des Rahmens besorgt
    * der Baustein selbst (`ArticleBlock`).
+   *
+   * Ist das Widget inzwischen in ein anderes Kapitel umgezogen, führt der alte
+   * Link dorthin weiter; `replaceState` hält „Zurück" im Browser brauchbar.
    */
   $effect(() => {
     const id = parseWidgetParam(page.url.searchParams);
@@ -87,7 +96,11 @@
     if (!id || !root) return;
 
     const target = root.querySelector<HTMLElement>(`#${CSS.escape(widgetAnchorId(id))}`);
-    if (!target) return;
+    if (!target) {
+      const detour = widgetDetour(page.url);
+      if (detour) void goto(detour, { replaceState: true });
+      return;
+    }
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
@@ -108,111 +121,98 @@
   );
 </script>
 
+{#snippet contents()}
+  <TableOfContents items={tocItems} />
+{/snippet}
+
+{#snippet related()}
+  <RelatedTopics href={pageHref} />
+{/snippet}
+
 <article class="article" bind:this={articleEl}>
   <PageHero kicker={heroKicker} title={heroTitle} lead={heroLead} icon={heroIcon} meta={heroMeta} />
 
-  <div class="article__grid">
-    <aside class="article__aside">
-      <TableOfContents items={tocItems} />
-    </aside>
+  {#if articleGoals.length > 0}
+    <ArticleBand side={contents}>
+      <LearningGoals goals={articleGoals} />
+    </ArticleBand>
+  {:else if tocItems.length > 0}
+    <ArticleBand>{@render contents()}</ArticleBand>
+  {/if}
 
-    <div class="article__body" class:article__body--flow={!article}>
-      {#if articleGoals.length > 0}
-        <LearningGoals goals={articleGoals} class="article__goals" />
-      {/if}
+  {#if article}
+    {#each article.sections as section (section.id)}
+      <ArticleSection {section} level={2} />
+    {/each}
+  {:else if children}
+    <div class="article__flow">{@render children()}</div>
+  {/if}
 
-      {#if article}
-        {#each article.sections as section (section.id)}
-          <ArticleSection {section} level={2} />
-        {/each}
-      {:else if children}
-        {@render children()}
-      {/if}
+  {#if pageHref && pagination}
+    <ArticlePagination href={pageHref} />
+  {/if}
 
-      {#if articleSources.length > 0}
-        <section class="article__sources prose" aria-labelledby="quellen-heading">
-          <h2 id="quellen-heading">Quellen</h2>
-          <ul>
-            {#each articleSources as source (source)}
-              <li>{@html source}</li>
-            {/each}
-          </ul>
-        </section>
-      {/if}
-
-      {#if pageHref}
-        {#if pagination}
-          <ArticlePagination href={pageHref} />
-        {/if}
-        <RelatedTopics href={pageHref} />
-      {/if}
-    </div>
-  </div>
+  {#if articleSources.length > 0}
+    <section class="article__end" aria-labelledby="quellen-heading">
+      <ArticleBand side={pageHref ? related : undefined}>
+        <ArticleHeading title="Quellen" id="quellen-heading" />
+        <ul class="article__sources">
+          {#each articleSources as source (source)}
+            <li>{@html source}</li>
+          {/each}
+        </ul>
+      </ArticleBand>
+    </section>
+  {:else if pageHref}
+    {@render related()}
+  {/if}
 </article>
 
 <style>
-  /* Keine äußere Karte, kein zusätzlicher Seitenrand: der Artikel füllt die
-     Spalte, die das Layout ihm gibt. */
   .article {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 0;
+    container: article / inline-size;
+    font-size: var(--font-size-base);
   }
 
-  .article__grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0.75rem;
-    align-items: start;
+  /* Markup-Betrieb: Abschnitte mit eigenem Inhalt, etwa Tabellen und Rechner. */
+  .article__flow > :global(section:not(.article-section)) {
+    margin-top: 2.5rem;
   }
 
-  @media (min-width: 1280px) {
-    .article__grid {
-      grid-template-columns: 13rem minmax(0, 1fr);
-      gap: 1.5rem;
-    }
+  .article__flow > :global(section > :where(:not(:first-child))) {
+    margin-top: 0.75rem;
   }
 
-  .article__aside {
-    min-width: 0;
+  .article__flow > :global(.ui-callout) {
+    margin-block: 1.5rem 0;
   }
 
-  .article__body {
-    min-width: 0;
+  .article__end {
+    margin-top: 1.5rem;
   }
 
-  /* Markup-Betrieb: die Abschnitte kommen als Kinder und bringen keine
-	   eigene Rastergeometrie mit. */
-  .article__body--flow {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .article__body--flow > :global(section) {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    scroll-margin-top: 3.5rem;
-  }
-
-  /* Den Abstand setzt hier der Flex-Zwischenraum, nicht der Abschnitt selbst. */
-  .article__body--flow > :global(.article-section) {
+  .article__end :global(.related) {
     margin-top: 0;
   }
 
-  /* Keine Lesebreite mehr — der Inhalt füllt die Spalte neben dem
-     Inhaltsverzeichnis (ausdrückliche Entscheidung des Besitzers). */
-  .article__body :global(.article__goals) {
-    max-width: none;
-  }
-
   .article__sources {
-    margin-top: 1.25rem;
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    font-size: var(--font-size-sm);
   }
 
-  .article__sources h2 {
-    font-size: var(--font-size-lg);
+  .article__sources li {
+    margin: 0;
+    padding: 0.375rem 0;
+    border-bottom: 1px solid var(--color-line-subtle);
+    line-height: 1.25rem;
+  }
+
+  @container article (min-width: 900px) {
+    .article__flow > :global(.ui-callout),
+    .article__flow > :global(section > .ui-callout) {
+      width: calc((100% - 1.5rem) * 7 / 12);
+    }
   }
 </style>

@@ -14,13 +14,23 @@
  */
 
 import { powerRatioToDb } from '$lib/utils/decibel';
-import { clamp, safeDivide, safeLog } from '$lib/utils/handlers';
+import { clamp } from '$lib/utils/handlers';
 
-/** Grenzen und Vorgabewerte der beiden Faktoren. */
+/** Grenzen und Vorgabewerte der beiden Faktoren: −40 bis +40 dB. */
 export const FACTOR_LIMITS = {
-  a: { min: 1, max: 1000, default: 100 },
-  b: { min: 1, max: 1000, default: 1000 }
+  a: { min: 1e-4, max: 1e4, default: 100 },
+  b: { min: 1e-4, max: 1e4, default: 1000 }
 } as const;
+
+/** Merkregeln als Knöpfe; sie setzen den Faktor A. */
+export const DECIBEL_RULES = [
+  { db: 3, label: '+3 dB', hint: 'doppelte Leistung' },
+  { db: 6, label: '+6 dB', hint: 'vierfache Leistung, doppelte Spannung' },
+  { db: 10, label: '+10 dB', hint: 'zehnfache Leistung' },
+  { db: 20, label: '+20 dB', hint: 'hundertfache Leistung' },
+  { db: -3, label: '−3 dB', hint: 'halbe Leistung' },
+  { db: -10, label: '−10 dB', hint: 'ein Zehntel der Leistung' }
+] as const;
 
 /** Zwei Faktoren, ihr Produkt und die zugehörigen Pegel. */
 export interface FactorPair {
@@ -44,33 +54,26 @@ export function combineFactors(a: number, b: number): FactorPair {
   return { a, b, product, dbA, dbB, dbProduct: powerRatioToDb(product) };
 }
 
-/**
- * Lage eines Werts auf der **linearen** Achse, 0 … 1, bezogen auf das Produkt
- * als Achsenende. Kleine Faktoren rutschen dabei praktisch auf den Nullpunkt —
- * genau das macht die lineare Darstellung unbrauchbar.
- */
-export function linearPosition(value: number, maxValue: number): number {
-  return clamp(safeDivide(value, maxValue, 0), 0, 1);
+/** Ende der linearen Achse: der größte vorkommende Wert, mindestens die 1. */
+export function linearAxisMax(pair: FactorPair): number {
+  return Math.max(1, pair.a, pair.product);
 }
 
-/** Lage eines Pegels auf der Dezibel-Achse, 0 … 1. */
-export function dbPosition(db: number, maxDb: number): number {
-  return clamp(safeDivide(db, maxDb, 0), 0, 1);
-}
+/** Schrittweite, auf die die Dezibel-Achse gerundet wird */
+const DB_AXIS_STEP = 10;
 
 /**
- * Achsenende der Dezibel-Achse: auf volle 10 dB aufgerundet, mindestens 10 dB.
- * So bleibt die Achse beim Schieben der Regler ruhig.
+ * Bereich der Dezibel-Achse: 0 dB und beide Schritte, auf volle 10 dB
+ * erweitert. So bleibt die Achse beim Schieben der Regler ruhig.
  */
-export function dbAxisMax(dbProduct: number): number {
-  return Math.max(10, Math.ceil(safeDivide(dbProduct, 10, 0)) * 10);
-}
-
-/** Dekadenmarken (1, 10, 100 …) bis zum Produkt, für beide Achsen. */
-export function decadeValues(maxValue: number): number[] {
-  if (maxValue < 1) return [1];
-  const last = Math.floor(safeLog(maxValue, 10, 0));
-  return Array.from({ length: last + 1 }, (_, exponent) => 10 ** exponent);
+export function dbAxisDomain(pair: FactorPair): [number, number] {
+  const min = Math.min(0, pair.dbA, pair.dbProduct);
+  const max = Math.max(0, pair.dbA, pair.dbProduct);
+  // Rundungsreste der Logarithmen sollen keine leere Dekade anhängen.
+  const down = Math.floor(min / DB_AXIS_STEP + 1e-9) * DB_AXIS_STEP;
+  // `+ 0` macht aus −0 eine 0.
+  const up = Math.ceil(max / DB_AXIS_STEP - 1e-9) * DB_AXIS_STEP + 0;
+  return up - down >= DB_AXIS_STEP ? [down, up] : [down, down + DB_AXIS_STEP];
 }
 
 /**

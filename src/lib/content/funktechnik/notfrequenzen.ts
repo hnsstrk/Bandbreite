@@ -1,5 +1,5 @@
 /**
- * Textbausteine der Seite „Not- und Sicherheitsfrequenzen“.
+ * Textbausteine der Seite „Notfrequenzen“.
  *
  * Die Seite ist eine Lernhilfe. Verbindlich sind ausschließlich die amtlichen
  * Veröffentlichungen: Nachrichten für Seefahrer, das Luftfahrthandbuch AIP,

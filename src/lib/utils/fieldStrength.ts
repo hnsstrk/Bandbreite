@@ -3,7 +3,7 @@
  *
  * Die eine Stelle für den Weg „Sendeleistung → EIRP/ERP → Leistungsdichte →
  * Feldstärke → Empfangsleistung". Reine Funktionen ohne DOM-Bezug; das Widget
- * `widgets/FieldStrengthWidget.svelte` und das Kapitel
+ * `widgets/InverseSquareWidget.svelte` und das Kapitel
  * `/wissen/grundlagen/leistung-und-pegel/` greifen beide hierauf zu.
  *
  * Alle Beziehungen gelten für den **freien Raum im Fernfeld** einer Antenne
@@ -201,7 +201,7 @@ export function computeFieldStrength(input: FieldStrengthInput): FieldStrengthRe
   };
 }
 
-/** Grenzen und Vorgabewerte des Feldstärke-Widgets. */
+/** Sinnvolle Bereiche der Eingaben, Grundlage der Regler im Kapitel. */
 export const FIELD_STRENGTH_LIMITS = {
   txPowerW: { min: 0.001, max: 100_000, default: 10 },
   gainDbi: { min: 0, max: 50, default: 12 },
@@ -209,5 +209,5 @@ export const FIELD_STRENGTH_LIMITS = {
   frequencyHz: { min: 1e6, max: 40e9, default: 900e6 }
 } as const;
 
-/** Vergleichspunkte des Balkendiagramms (Abstände in Metern). */
+/** Vergleichsabstände der Wertetabelle in Metern. */
 export const FIELD_STRENGTH_DISTANCES_M = [1, 10, 100, 1000, 10_000] as const;

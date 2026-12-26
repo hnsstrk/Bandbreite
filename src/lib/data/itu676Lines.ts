@@ -1,6 +1,6 @@
 /**
  * Spektroskopische Linienparameter für ITU-R P.676-13 (08/2022), Annex 1
- * „Attenuation by atmospheric gases and related effects".
+ * „Attenuation by atmospheric gases and related effects“.
  *
  * Tabelle 1: 44 Sauerstofflinien (O₂), Koeffizienten a₁ … a₆
  * Tabelle 2: 35 Wasserdampflinien (H₂O), Koeffizienten b₁ … b₆

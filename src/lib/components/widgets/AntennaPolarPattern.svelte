@@ -1,14 +1,16 @@
 <script lang="ts">
   /**
    * Polardiagramm-Generator: Bauform wählen, Muster ansehen, Kennwerte
-   * ablesen. Die Muster sind analytisch (Dipol, Kurzdipol, Gruppenfaktor)
+   * ablesen. Dipole zeigen ihre beiden Hauptebenen nebeneinander, Richtantennen
+   * und Gruppen neben dem Polardiagramm den Pegel über dem Winkel. Die Muster sind analytisch (Dipol, Kurzdipol, Gruppenfaktor)
    * oder parametrisiert (Yagi und Parabol als Gaußkeule aus dem Gewinn).
    */
   import { untrack } from 'svelte';
   import ChartFrame from '$lib/components/charts/ChartFrame.svelte';
   import Button from '$lib/components/ui/Button.svelte';
   import Slider from '$lib/components/ui/Slider.svelte';
-  import Badge from '$lib/components/ui/Badge.svelte';
+  import ResultCard from '$lib/components/ui/ResultCard.svelte';
+  import AntennaCutPlot from './AntennaCutPlot.svelte';
   import AntennaPolarPlot from './AntennaPolarPlot.svelte';
   import { formatNumber } from '$lib/utils/formatting';
   import {
@@ -17,6 +19,7 @@
     beamwidthFromGainDeg,
     dbiToDbd,
     frontToBackRatioDb,
+    gratingLobeSpacingWavelengths,
     halfPowerBeamwidthDeg,
     mainLobeAngleDeg,
     samplePattern,
@@ -32,7 +35,8 @@
     ARRAY_MIN_SPACING,
     ARRAY_MIN_STEER_DEG,
     PATTERN_CHOICES,
-    PATTERN_STEP_DEG
+    PATTERN_STEP_DEG,
+    PATTERN_VIEWS
   } from './AntennaPatternOptions';
 
   interface Props {
@@ -51,6 +55,13 @@
 
   const choice = $derived(PATTERN_CHOICES.find((entry) => entry.id === type) ?? PATTERN_CHOICES[0]);
   const adjustable = $derived(choice.gainMinDbi !== undefined);
+  /** Dipole und Kugelstrahler: zweite Ebene statt Winkelkurve */
+  const twoPlanes = $derived(!adjustable && type !== 'array');
+  /** Quer zum Draht strahlt ein Dipol in alle Richtungen gleich. */
+  const roundSamples = samplePattern({ type: 'isotrop' }, PATTERN_STEP_DEG);
+  /** Ab dieser Breite stehen die Bilder nebeneinander. */
+  const SIDE_BY_SIDE = 640;
+  const POLAR_MAX = 440;
 
   function selectType(next: PatternType) {
     type = next;
@@ -103,91 +114,125 @@
 
   <p class="hint">{choice.hint}</p>
 
-  <div class="controls">
-    {#if adjustable}
-      <Slider
-        label="Gewinn"
-        bind:value={gainDbi}
-        min={choice.gainMinDbi ?? 0}
-        max={choice.gainMaxDbi ?? 20}
-        step={0.5}
-        format={(value) => `${formatNumber(value, 1)} dBi`}
-        unitSymbol="dBi"
-        hint="Die Halbwertsbreite folgt daraus über θ ≈ √(41253 / G)."
-      />
-    {/if}
-    {#if type === 'array'}
-      <Slider
-        label="Elementzahl N"
-        bind:value={elementCount}
-        min={ARRAY_MIN_ELEMENTS}
-        max={ARRAY_MAX_ELEMENTS}
-        step={1}
-        format={(value) => formatNumber(value, 0)}
-      />
-      <Slider
-        label="Elementabstand d/λ"
-        bind:value={spacing}
-        min={ARRAY_MIN_SPACING}
-        max={ARRAY_MAX_SPACING}
-        step={0.05}
-        format={(value) => `${formatNumber(value, 2)} λ`}
-        hint="Ab d > λ/2 entstehen zusätzliche Hauptkeulen (Grating Lobes)."
-      />
-      <Slider
-        label="Schwenkwinkel"
-        bind:value={steerDeg}
-        min={ARRAY_MIN_STEER_DEG}
-        max={ARRAY_MAX_STEER_DEG}
-        step={1}
-        format={(value) => `${formatNumber(value, 0)}°`}
-        unitSymbol="Grad"
-      />
-    {/if}
-    <div class="scale" role="group" aria-label="Skala der radialen Achse">
-      <span class="scale-label">Skala</span>
-      <Button
-        size="sm"
-        variant={scale === 'db' ? 'primary' : 'secondary'}
-        pressed={scale === 'db'}
-        onclick={() => (scale = 'db')}>dB</Button
-      >
-      <Button
-        size="sm"
-        variant={scale === 'linear' ? 'primary' : 'secondary'}
-        pressed={scale === 'linear'}
-        onclick={() => (scale = 'linear')}>linear</Button
-      >
-    </div>
-  </div>
-
-  <div class="readout">
-    <Badge tone="brand" srPrefix="Gewinn">
-      {formatNumber(gainEstimateDbi, 1)} dBi = {formatNumber(dbiToDbd(gainEstimateDbi), 1)} dBd
-    </Badge>
-    <Badge tone="info" srPrefix="Halbwertsbreite">
-      {omnidirectional ? 'Rundstrahler' : `Halbwertsbreite ${formatNumber(beamwidth, 1)}°`}
-    </Badge>
-    <Badge tone="neutral" srPrefix="Vor-Rück-Verhältnis">
-      V/R {formatNumber(frontToBack, 1)} dB
-    </Badge>
-    <Badge tone="neutral" srPrefix="Hauptstrahlrichtung">
-      Hauptkeule bei {formatNumber(mainLobe, 0)}°
-    </Badge>
-  </div>
-
   <ChartFrame
     {description}
-    minWidth={320}
-    footnote="Schnitt durch eine Ebene. Yagi und Parabol sind als Gaußkeule mit Rückkeule genähert, die Gruppe über den Gruppenfaktor berechnet."
+    minWidth={0}
+    footnote="Yagi und Parabol: Gaußkeule mit Rückkeule, Breite aus dem Gewinn. Nebenkeulen: gleichmäßig ausgeleuchtete Kreisapertur. Gruppe: Gruppenfaktor ohne Einzelstrahler."
   >
-    <AntennaPolarPlot
-      {samples}
-      {scale}
-      floorDb={PATTERN_FLOOR_DB}
-      mainLobeDeg={mainLobe}
-      beamwidthDeg={omnidirectional ? undefined : beamwidth}
-    />
+    {#snippet readout()}
+      <ResultCard
+        label="Halbwertsbreite"
+        value={omnidirectional ? 'keine, rundum gleich' : `${formatNumber(beamwidth, 1)}°`}
+        emphasis="hero"
+        copyable={false}
+      />
+      <ResultCard
+        label="Gewinn"
+        value={formatNumber(gainEstimateDbi, 1)}
+        unit="dBi"
+        secondary={`= ${formatNumber(dbiToDbd(gainEstimateDbi), 1)} dBd`}
+      />
+      <ResultCard label="Vor-Rück-Verhältnis" value={formatNumber(frontToBack, 1)} unit="dB" />
+      <ResultCard
+        label="Hauptrichtung"
+        value={omnidirectional ? 'keine' : `${formatNumber(mainLobe, 0)}°`}
+        copyable={false}
+      />
+    {/snippet}
+    {#snippet controls()}
+      {#if adjustable}
+        <Slider
+          label="Gewinn"
+          bind:value={gainDbi}
+          min={choice.gainMinDbi ?? 0}
+          max={choice.gainMaxDbi ?? 20}
+          step={0.5}
+          format={(value) => `${formatNumber(value, 1)} dBi`}
+          unitSymbol="dBi"
+          hint="Die Halbwertsbreite folgt daraus über θ ≈ √(41253 / G)."
+        />
+      {/if}
+      {#if type === 'array'}
+        <Slider
+          label="Elementzahl N"
+          bind:value={elementCount}
+          min={ARRAY_MIN_ELEMENTS}
+          max={ARRAY_MAX_ELEMENTS}
+          step={1}
+          format={(value) => formatNumber(value, 0)}
+        />
+        <Slider
+          label="Elementabstand d/λ"
+          bind:value={spacing}
+          min={ARRAY_MIN_SPACING}
+          max={ARRAY_MAX_SPACING}
+          step={0.05}
+          format={(value) => `${formatNumber(value, 2)} λ`}
+          hint={`Bei diesem Schwenkwinkel entstehen ab d = ${formatNumber(gratingLobeSpacingWavelengths(steerDeg), 2)} λ zusätzliche Hauptkeulen (Gitterkeulen).`}
+        />
+        <Slider
+          label="Schwenkwinkel"
+          bind:value={steerDeg}
+          min={ARRAY_MIN_STEER_DEG}
+          max={ARRAY_MAX_STEER_DEG}
+          step={1}
+          format={(value) => `${formatNumber(value, 0)}°`}
+          unitSymbol="Grad"
+        />
+      {/if}
+      <div class="scale" role="group" aria-label="Skala der radialen Achse">
+        <span class="scale-label">Skala</span>
+        <Button
+          size="sm"
+          variant={scale === 'db' ? 'primary' : 'secondary'}
+          pressed={scale === 'db'}
+          onclick={() => (scale = 'db')}>dB</Button
+        >
+        <Button
+          size="sm"
+          variant={scale === 'linear' ? 'primary' : 'secondary'}
+          pressed={scale === 'linear'}
+          onclick={() => (scale = 'linear')}>linear</Button
+        >
+      </div>
+    {/snippet}
+    {#snippet children(stageWidth)}
+      {@const usable = Math.max(280, stageWidth - 24)}
+      {@const wide = stageWidth >= SIDE_BY_SIDE && type !== 'isotrop'}
+      {@const polarWidth = wide ? Math.min(POLAR_MAX, (usable - 32) / 2) : usable}
+      <div class="planes" class:planes--wide={wide} style:--polar="{polarWidth}px">
+        <AntennaPolarPlot
+          width={polarWidth}
+          title={PATTERN_VIEWS[type].title}
+          {samples}
+          {scale}
+          source={PATTERN_VIEWS[type].source}
+          floorDb={PATTERN_FLOOR_DB}
+          mainLobeDeg={mainLobe}
+          beamwidthDeg={omnidirectional ? undefined : beamwidth}
+        />
+        {#if type === 'isotrop'}
+          <!-- Der Kugelstrahler sieht in jeder Ebene gleich aus. -->
+        {:else if twoPlanes}
+          <AntennaPolarPlot
+            width={polarWidth}
+            title="H-Ebene: Draht von der Stirnseite"
+            samples={roundSamples}
+            {scale}
+            source="draht-stirn"
+            floorDb={PATTERN_FLOOR_DB}
+          />
+        {:else}
+          <AntennaCutPlot
+            width={wide ? usable - polarWidth - 32 : usable}
+            height={wide ? 400 : 300}
+            {config}
+            mainLobeDeg={mainLobe}
+            beamwidthDeg={beamwidth}
+          />
+        {/if}
+      </div>
+    {/snippet}
     {#snippet dataTable()}
       <table>
         <caption>Kennwerte des dargestellten Richtdiagramms</caption>
@@ -219,11 +264,15 @@
     gap: 0.5rem;
   }
 
-  .controls {
+  .planes {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
-    gap: 0.75rem 1.5rem;
-    align-items: end;
+    gap: 1rem 2rem;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .planes--wide {
+    grid-template-columns: var(--polar) auto;
   }
 
   .scale {
@@ -236,12 +285,6 @@
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-medium);
     color: var(--color-ink);
-  }
-
-  .readout {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
   }
 
   .hint {

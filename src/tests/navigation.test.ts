@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
+  FOOTER_NODES,
+  NAV_AREAS,
   NAV_TREE,
-  NAV_GROUPS,
   SITE_URL,
   flattenNav,
   findNode,
@@ -11,7 +12,9 @@ import {
   getSiblings,
   getHubChildren,
   getLiveNodes,
+  getNavTrail,
   getParent,
+  groupNodes,
   isActivePath,
   normalizeHref,
   resolveDynamicSegmentLabel
@@ -20,6 +23,7 @@ import { humanizeSegment } from '$lib/utils/slug';
 import { RELATIONS, getRelatedTopics } from '$lib/data/relations';
 // Der Import meldet nebenbei den Segment-Resolver der Lernpfade an.
 import { LEARNING_PATHS, learningPathHref } from '$lib/data/learningPaths';
+import type { KnowledgeArticle } from '$lib/content/types';
 
 const allNodes = flattenNav();
 
@@ -52,15 +56,13 @@ describe('NAV_TREE Struktur', () => {
     }
   });
 
-  it('enthält die Portalseite und die fünf Hauptbereiche', () => {
-    expect(NAV_TREE.map((n) => n.id)).toEqual([
-      'start',
-      'spektrum',
-      'rechner',
-      'konverter',
-      'wissen',
-      'datenbanken',
-      'service'
+  it('enthält die Portalseite und die vier Bereiche', () => {
+    expect(NAV_TREE[0].id).toBe('start');
+    expect(NAV_AREAS.map((n) => n.label)).toEqual([
+      'Spektrum',
+      'Nachschlagen',
+      'Rechnen',
+      'Verstehen'
     ]);
   });
 
@@ -89,7 +91,7 @@ describe('normalizeHref', () => {
 
 describe('findNode', () => {
   it('findet Knoten mit und ohne Trailing Slash', () => {
-    expect(findNode('/rechner/fspl/')?.label).toBe('Freiraumdämpfung (FSPL)');
+    expect(findNode('/rechner/fspl/')?.label).toBe('Freiraumdämpfung');
     expect(findNode('/rechner/fspl')?.id).toBe('rechner.fspl');
     expect(findNode('/gibt-es-nicht/')).toBeUndefined();
   });
@@ -105,7 +107,7 @@ describe('findNode', () => {
 describe('getBreadcrumbs', () => {
   it('löst Labels aus dem Navigationsbaum auf', () => {
     expect(getBreadcrumbs('/wissen/wellenausbreitung/daempfung/').map((b) => b.label)).toEqual([
-      'Wissen',
+      'Verstehen',
       'Wellenausbreitung',
       'Atmosphärische Dämpfung'
     ]);
@@ -135,7 +137,7 @@ describe('getBreadcrumbs', () => {
   it('benennt dynamische Lernpfad-Segmente über den Resolver', () => {
     for (const path of LEARNING_PATHS) {
       const crumbs = getBreadcrumbs(learningPathHref(path.id));
-      expect(crumbs.map((b) => b.label)).toEqual(['Wissen', 'Lernpfade', path.title]);
+      expect(crumbs.map((b) => b.label)).toEqual(['Verstehen', 'Lernpfade', path.title]);
       expect(crumbs.at(-1)?.label).not.toBe(humanizeSegment(path.id));
     }
   });
@@ -185,40 +187,64 @@ describe('Umzug nach Wissen › Wellenausbreitung', () => {
     expect(findNode('/spektrum/ionosphaere/')).toBeUndefined();
     expect(findNode('/spektrum/daempfung/')).toBeUndefined();
   });
-
-  it('zeigt die beiden Kapitel im Mega-Menü nur unter Wissen', () => {
-    const spalten = NAV_GROUPS.flatMap((group) => group.columns);
-    const treffer = spalten.filter((column) =>
-      column.itemIds.some((id) => id.endsWith('.ionosphaere') || id.endsWith('.daempfung'))
-    );
-    expect(treffer).toHaveLength(1);
-    expect(treffer[0].label).toBe('Wellenausbreitung');
-  });
 });
 
 describe('isActivePath', () => {
   it('erkennt aktive Zweige', () => {
-    expect(isActivePath('/wissen/', '/wissen/mathematik/')).toBe(true);
+    expect(isActivePath('/wissen/', '/wissen/radar/verfahren/')).toBe(true);
+    // Die Formelsammlung gehört zu „Nachschlagen", obwohl sie unter /wissen/ liegt.
+    expect(isActivePath('/datenbanken/', '/wissen/mathematik/')).toBe(true);
+    expect(isActivePath('/wissen/', '/wissen/mathematik/')).toBe(false);
     expect(isActivePath('/wissen/mathematik/', '/wissen/mathematik/')).toBe(true);
     expect(isActivePath('/rechner/', '/wissen/mathematik/')).toBe(false);
   });
 });
 
-describe('NAV_GROUPS', () => {
-  it('referenziert ausschließlich existierende Knoten-IDs', () => {
-    const ids = new Set(allNodes.map((n) => n.id));
-    for (const group of NAV_GROUPS) {
-      for (const column of group.columns) {
-        for (const itemId of column.itemIds) {
-          expect(ids.has(itemId)).toBe(true);
-        }
-      }
-    }
+describe('Bereiche und Gruppen', () => {
+  it('ordnet Seiten ohne Umzug der Adresse ein', () => {
+    expect(getNavTrail('/konverter/frequenz/').map((n) => n.id)).toEqual([
+      'rechner',
+      'konverter.frequenz'
+    ]);
+    expect(getNavTrail('/wissen/glossar/')[0].id).toBe('datenbanken');
   });
 
-  it('verweist mit jeder Gruppe auf einen vorhandenen Hub', () => {
-    for (const group of NAV_GROUPS) {
-      if (group.href) expect(findNode(group.href)).toBeDefined();
+  it('gliedert die Rechner in vier Gruppen und behält jede Seite', () => {
+    const pages = getHubChildren('/rechner/');
+    const groups = groupNodes(pages);
+    expect(groups.map((group) => group.label)).toEqual([
+      'Umrechnen',
+      'Funkstrecke',
+      'Antenne und Radar',
+      'Signal und Material'
+    ]);
+    expect(groups.flatMap((group) => group.nodes)).toEqual(pages);
+  });
+
+  it('kennt die weitergeleiteten Adressen nicht mehr als Seiten', () => {
+    const moved = [
+      '/konverter/',
+      '/service/',
+      '/spektrum/anwendungen/',
+      '/spektrum/sendeleistungen/'
+    ];
+    for (const href of moved) expect(findNode(href), href).toBeUndefined();
+  });
+
+  it('nennt ein Kapitel im Menü wie in seiner Überschrift', () => {
+    const modules = import.meta.glob('/src/lib/content/**/*.ts', { eager: true }) as Record<
+      string,
+      Record<string, unknown>
+    >;
+    const articles = Object.values(modules)
+      .flatMap((module) => Object.values(module))
+      .filter(
+        (value): value is KnowledgeArticle =>
+          typeof value === 'object' && value !== null && 'sections' in value && 'href' in value
+      );
+    expect(articles.length).toBeGreaterThan(10);
+    for (const article of articles) {
+      expect(article.title, article.href).toBe(findNode(article.href)?.label);
     }
   });
 });
@@ -263,21 +289,13 @@ describe('Ausgeblendete Knoten (hidden)', () => {
   });
 
   it('hält sie aus Hub-Kacheln, Kapitelnavigation und Live-Liste heraus', () => {
-    expect(getHubChildren('/service/').some((n) => n.href === '/suche/')).toBe(false);
+    expect(NAV_AREAS.some((n) => n.href === '/suche/')).toBe(false);
     expect(getSiblings('/service/sitemap/').some((n) => n.href === '/suche/')).toBe(false);
     expect(getLiveNodes().some((n) => n.href === '/suche/')).toBe(false);
   });
 
-  it('zeigt die übrigen Service-Seiten weiterhin als Kacheln', () => {
-    expect(getHubChildren('/service/').map((n) => n.id)).toEqual([
-      'service.sitemap',
-      'service.quellen'
-    ]);
-  });
-
-  it('nennt sie im Mega-Menü nicht', () => {
-    const ids = NAV_GROUPS.flatMap((group) => group.columns.flatMap((column) => column.itemIds));
-    expect(ids).not.toContain('suche');
+  it('führt Quellen und Sitemap im Fuß', () => {
+    expect(FOOTER_NODES.map((n) => n.id).sort()).toEqual(['service.quellen', 'service.sitemap']);
   });
 
   it('behält sie in der Sitemap, die den ganzen Baum rendert', () => {

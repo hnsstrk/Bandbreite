@@ -2,7 +2,7 @@
   import ArticleLayout from '$lib/components/knowledge/ArticleLayout.svelte';
   import ArticleSection from '$lib/components/knowledge/ArticleSection.svelte';
   import EmergencyTable from '$lib/components/funk/EmergencyTable.svelte';
-  import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
+  import ArticleHeading from '$lib/components/knowledge/ArticleHeading.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
   import { LEARNING_GOALS, SECTIONS } from '$lib/content/funktechnik/notfrequenzen';
   import { tocItems } from '$lib/content/funktechnik/types';
@@ -14,7 +14,7 @@
 </script>
 
 <ArticleLayout
-  title="Not- und Sicherheitsfrequenzen"
+  title="Notfrequenzen"
   icon="warning"
   lead="Not-, Anruf- und Sicherheitsfrequenzen von See-, Flug- und Landfunk — als Nachschlagehilfe zum Lernen, ausdrücklich nicht als Betriebsdokument."
   meta={[
@@ -34,7 +34,7 @@
   <ArticleSection section={section('grundidee')} />
 
   <section aria-labelledby="frequenztabelle">
-    <SectionHeader
+    <ArticleHeading
       title="Frequenztabelle"
       id="frequenztabelle"
       description="Nach Bereich und Zweck filtern oder im Volltext suchen; sortiert nach Frequenz."

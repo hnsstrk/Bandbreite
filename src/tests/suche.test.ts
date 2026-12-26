@@ -19,7 +19,7 @@ import {
   allResultsItem,
   ALL_RESULTS_ID,
   buildGroups
-} from '$lib/components/layout/commandPalette.svelte';
+} from '$lib/components/layout/commandPaletteLogic.svelte';
 import { findNode } from '$lib/data/navigation';
 
 describe('resultGroups', () => {

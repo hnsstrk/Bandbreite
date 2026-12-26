@@ -1,185 +1,189 @@
 <script lang="ts">
-  /**
-   * Radar-Reichweiten-Rechner nach der Radargleichung (Skolnik Gl. 1.7).
-   *
-   * Eingaben, Ergebnisse und Puls-/Dopplerparameter liegen in eigenen
-   * Unterkomponenten; die Bereichs- und Preset-Definitionen in
-   * `radarRange.svelte.ts`. Der Zustand steht in der Adresszeile.
-   */
-  import { browser } from '$app/environment';
-  import { page } from '$app/state';
+  /** Radar-Reichweite nach der Radargleichung (Skolnik, Gl. 1.7), dazu Echo, Doppler und Puls. */
+  import ChartFrame from '$lib/components/charts/ChartFrame.svelte';
+  import RadarRangeChart from '$lib/components/charts/RadarRangeChart.svelte';
+  import { DOUBLING_POWER_FACTOR } from '$lib/components/charts/radarRangeData';
+  import { shortFrequency, shortLength } from '$lib/components/plot';
+  import { formatSquareMeters } from '$lib/components/widgets/RcsComparisonModel';
+  import { getDistanceFactor } from '$lib/data/units';
+  import { gainLinearFromDbi } from '$lib/utils/antennaMath';
   import { frequencyToWavelength } from '$lib/utils/calculations';
-  import { calculateRadarMaxRange, type RadarParameters } from '$lib/utils/radar';
+  import { dbmToWatt } from '$lib/utils/conversions';
+  import { dbToPowerRatio } from '$lib/utils/decibel';
   import {
-    UrlStateSync,
-    buildShareLink,
-    defaultValues,
-    hasNonDefaults,
-    readParams,
-    syncParamsOnNavigate
-  } from '$lib/utils/urlState.svelte';
-  import Callout from '$lib/components/ui/Callout.svelte';
-  import FormulaBlock from '$lib/components/ui/FormulaBlock.svelte';
-  import CalculatorActions from './CalculatorActions.svelte';
+    formatDistance,
+    formatFixed,
+    formatLocaleNumber,
+    formatNumber,
+    formatPowerDb,
+    formatPowerDbm,
+    formatPowerWatts
+  } from '$lib/utils/formatting';
+  import { calculateRadarMaxRange, calculateRadarReceivedPowerDbm } from '$lib/utils/radar';
+  import CalculatorSection from './CalculatorSection.svelte';
+  import CalculatorShell from './CalculatorShell.svelte';
+  import PresetChips from './PresetChips.svelte';
   import RadarPulseParameters from './RadarPulseParameters.svelte';
   import RadarRangeInputs from './RadarRangeInputs.svelte';
-  import RadarRangeResults from './RadarRangeResults.svelte';
-  import { RADAR_PARAMS, type PresetChip } from './radarRange.svelte';
+  import { CalculatorState } from './calculatorState.svelte';
+  import {
+    POWER_SAMPLE_RANGES_M,
+    RADAR_FREQUENCY_PRESETS,
+    RADAR_PARAMS,
+    RCS_PRESETS,
+    TX_POWER_MAX_W,
+    TX_POWER_MIN_W
+  } from './radarRange.svelte';
 
-  const initial = browser ? readParams(page.url.searchParams, RADAR_PARAMS) : defaultValues(RADAR_PARAMS);
+  /** Leistungen der Wertetabelle in Watt */
+  const TABLE_POWERS_W = [1e-3, 1, 1e3, 1e6];
 
-  let frequencyHz = $state(initial.f);
-  let frequencyUnit = $state('GHz');
-  let txPowerW = $state(initial.pt);
-  let antennaGainDbi = $state(initial.g);
-  let rcsM2 = $state(initial.rcs);
-  let rxSensitivityDbm = $state(initial.smin);
-  let systemLossDb = $state(initial.l);
-  let rcsPresetId = $state<string | null>(null);
+  const calc = new CalculatorState(RADAR_PARAMS);
+  let chosenTarget = $state<string | null>(null);
 
-  const sync = new UrlStateSync(RADAR_PARAMS);
-
-  // Gleiche Route, andere Parameter: Zustand aus der URL nachziehen.
-  syncParamsOnNavigate(RADAR_PARAMS, sync, (next) => {
-    frequencyHz = next.f;
-    txPowerW = next.pt;
-    antennaGainDbi = next.g;
-    rcsM2 = next.rcs;
-    rxSensitivityDbm = next.smin;
-    systemLossDb = next.l;
-    rcsPresetId = null;
-  });
-
-  let values = $derived({
-    f: frequencyHz,
-    pt: txPowerW,
-    g: antennaGainDbi,
-    rcs: rcsM2,
-    smin: rxSensitivityDbm,
-    l: systemLossDb
-  });
-
-  $effect(() => {
-    sync.push(values);
-    return () => sync.cancel();
-  });
-
-  let shareLink = $derived(buildShareLink(page.url.pathname, values, RADAR_PARAMS));
-  let canReset = $derived(hasNonDefaults(values, RADAR_PARAMS));
-
-  let wavelengthM = $derived(frequencyHz > 0 ? frequencyToWavelength(frequencyHz) : 0);
-
-  let radarParams = $derived<RadarParameters>({
+  const wavelengthM = $derived(frequencyToWavelength(calc.values.f));
+  const paramsFor = $derived((txPowerW: number, rcsM2: number) => ({
     txPowerW,
-    antennaGainDbi,
+    antennaGainDbi: calc.values.g,
     wavelengthM,
     rcsM2,
-    systemLossDb
-  });
+    systemLossDb: calc.values.l
+  }));
+  const rangeAt = $derived((watts: number, rcs: number) =>
+    calculateRadarMaxRange(paramsFor(watts, rcs), calc.values.smin)
+  );
+  const rangeM = $derived(rangeAt(calc.values.pt, calc.values.rcs));
 
-  let maxRangeM = $derived(calculateRadarMaxRange(radarParams, rxSensitivityDbm));
-
-  function handleRcsPresetSelect(preset: PresetChip) {
-    rcsPresetId = preset.id;
-    rcsM2 = preset.value;
-  }
-
-  function handleReset() {
-    frequencyHz = RADAR_PARAMS.f.default;
-    txPowerW = RADAR_PARAMS.pt.default;
-    antennaGainDbi = RADAR_PARAMS.g.default;
-    rcsM2 = RADAR_PARAMS.rcs.default;
-    rxSensitivityDbm = RADAR_PARAMS.smin.default;
-    systemLossDb = RADAR_PARAMS.l.default;
-    frequencyUnit = 'GHz';
-    rcsPresetId = null;
-  }
+  const range = $derived(shortLength(rangeM));
+  const power = $derived(formatPowerWatts(calc.values.pt));
+  const target = $derived(formatSquareMeters(calc.values.rcs));
+  const echoes = $derived(
+    POWER_SAMPLE_RANGES_M.map((distance) => {
+      const dbm = calculateRadarReceivedPowerDbm(paramsFor(calc.values.pt, calc.values.rcs), distance);
+      return { distance, dbm, detectable: dbm >= calc.values.smin };
+    })
+  );
 </script>
 
-<div class="calc">
-  <div class="calc__bar">
-    <p class="calc__sub">Radargleichung nach Skolnik</p>
-    <CalculatorActions {shareLink} {canReset} onreset={handleReset} />
-  </div>
-  <div class="radar">
-    <RadarRangeInputs
-      bind:frequencyHz
-      bind:frequencyUnit
-      bind:txPowerW
-      bind:antennaGainDbi
-      bind:rcsM2
-      bind:rxSensitivityDbm
-      bind:systemLossDb
-      {rcsPresetId}
-      onrcspreset={handleRcsPresetSelect}
+<CalculatorShell
+  href="/rechner/radar/"
+  state={calc}
+  result={{
+    label: 'Maximale Reichweite',
+    value: range,
+    detail: `${formatNumber(rangeM / getDistanceFactor('nmi'), 1)} Seemeilen für ein Ziel mit ${target} bei ${shortFrequency(calc.values.f)}`
+  }}
+  readings={[
+    { label: 'Für doppelte Reichweite', value: formatPowerWatts(calc.values.pt * DOUBLING_POWER_FACTOR) },
+    { label: 'Wellenlänge', value: shortLength(wavelengthM) }
+  ]}
+  about="Das Echo fällt mit der vierten Potenz der Entfernung, weil das Signal die Strecke zweimal zurücklegt. Doppelte Reichweite braucht deshalb die 16-fache Sendeleistung, und ein um 10 dB besserer Empfänger bringt nur den Faktor 1,78. Gerechnet ist der freie Raum ohne Störechos."
+  formulas={[
+    {
+      text: 'R_max = ⁴√(P_t · G² · λ² · σ / ((4π)³ · P_min · L))',
+      numbers: `= ⁴√(${power} · ${formatNumber(gainLinearFromDbi(calc.values.g), 0)}² · (${shortLength(wavelengthM)})² · ${target} / ((4π)³ · ${formatPowerWatts(dbmToWatt(calc.values.smin))} · ${formatNumber(dbToPowerRatio(calc.values.l), 1)})) = ${range}`
+    },
+    { text: 'P_r = P_t · G² · λ² · σ / ((4π)³ · R⁴ · L)' }
+  ]}
+  quantities={[
+    { symbol: 'R_max', meaning: 'Maximale Reichweite', value: range },
+    { symbol: 'P_t', meaning: 'Sendeleistung', value: power },
+    { symbol: 'G', meaning: 'Antennengewinn', value: `${formatLocaleNumber(calc.values.g, { maxFrac: 1 })} dBi` },
+    { symbol: 'λ', meaning: 'Wellenlänge', value: shortLength(wavelengthM) },
+    { symbol: 'σ', meaning: 'Radarquerschnitt', value: target },
+    { symbol: 'P_min', meaning: 'Empfindlichkeit', value: formatPowerDbm(calc.values.smin, 0) },
+    { symbol: 'L', meaning: 'Systemverluste', value: formatPowerDb(calc.values.l) },
+    { symbol: 'P_r', meaning: 'Leistung des Echos aus der Entfernung R', value: 'Tabelle „Echo“' }
+  ]}
+  source="Skolnik, Introduction to Radar Systems, Gl. 1.7"
+>
+  {#snippet presets()}
+    <PresetChips
+      label="Vorgaben Frequenz"
+      title="Band"
+      presets={RADAR_FREQUENCY_PRESETS}
+      value={calc.values.f}
+      onselect={(chip) => calc.apply({ f: chip.value })}
     />
-
-    <RadarRangeResults {radarParams} {maxRangeM} {rxSensitivityDbm} {wavelengthM} />
-
-    <FormulaBlock
-      formula="Pᵣ = (Pₜ · G² · λ² · σ) / ((4π)³ · R⁴ · L)"
-      alt="P r gleich P t mal G Quadrat mal Lambda Quadrat mal Sigma geteilt durch 4 Pi hoch 3 mal R hoch 4 mal L"
-      label="Radargleichung"
-      number="(1)"
-      variables={[
-        { symbol: 'Pᵣ', meaning: 'Empfangsleistung des Echos', unit: 'W' },
-        { symbol: 'Pₜ', meaning: 'Sendeleistung', unit: 'W' },
-        { symbol: 'G', meaning: 'Antennengewinn (linear)', unit: '—' },
-        { symbol: 'λ', meaning: 'Wellenlänge', unit: 'm' },
-        { symbol: 'σ', meaning: 'Radarquerschnitt', unit: 'm²' },
-        { symbol: 'R', meaning: 'Zielentfernung', unit: 'm' },
-        { symbol: 'L', meaning: 'Systemverluste (linear)', unit: '—' }
-      ]}
+    <PresetChips
+      label="Vorgaben Ziel"
+      title="Ziel"
+      presets={RCS_PRESETS}
+      value={calc.values.rcs}
+      chosenId={chosenTarget}
+      onselect={(chip) => {
+        calc.apply({ rcs: chip.value });
+        chosenTarget = chip.id;
+      }}
     />
+  {/snippet}
 
-    <FormulaBlock
-      formula="R_max = ⁴√( (Pₜ · G² · λ² · σ) / ((4π)³ · Pᵣ,min · L) )"
-      alt="R max gleich die vierte Wurzel aus P t mal G Quadrat mal Lambda Quadrat mal Sigma geteilt durch 4 Pi hoch 3 mal P r min mal L"
-      label="Maximale Reichweite"
-      number="(2)"
-    />
+  {#snippet inputs()}
+    {#key calc.generation}<RadarRangeInputs bind:values={calc.values} />{/key}
+  {/snippet}
 
-    <Callout tone="info" title="Warum die vierte Wurzel?">
-      Die Echoleistung fällt mit R⁴, weil das Signal zweimal die volle Strecke zurücklegt. Deshalb erfordert eine
-      Verdoppelung der Reichweite die sechzehnfache Sendeleistung — und ein 10 dB besserer Empfänger bringt nur den
-      Faktor 1,78.
-    </Callout>
+  {#snippet chart()}
+    <ChartFrame
+      interactive
+      description="Maximale Reichweite über der Sendeleistung, beide Achsen logarithmisch. Mit {power} sind es {range} für ein Ziel mit {target}. Graue Geraden zeigen andere Radarquerschnitte."
+      footnote="Die Geraden steigen flach: 16-fache Leistung verdoppelt die Reichweite."
+    >
+      <RadarRangeChart
+        txPowerW={calc.values.pt}
+        rcsM2={calc.values.rcs}
+        {rangeAt}
+        powerRange={[TX_POWER_MIN_W, TX_POWER_MAX_W]}
+        onpowerchange={(watts) => (calc.values.pt = watts)}
+      />
+      {#snippet dataTable()}
+        <table>
+          <caption>Maximale Reichweite nach Sendeleistung</caption>
+          <thead>
+            <tr><th scope="col">Sendeleistung</th><th scope="col">Reichweite bei {target}</th></tr>
+          </thead>
+          <tbody>
+            {#each TABLE_POWERS_W as watts (watts)}
+              <tr>
+                <th scope="row">{formatPowerWatts(watts)}</th>
+                <td>{shortLength(rangeAt(watts, calc.values.rcs))}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/snippet}
+    </ChartFrame>
+  {/snippet}
 
-    <RadarPulseParameters {frequencyHz} {wavelengthM} />
-
-    <Callout tone="tip" title="Anwendungsbeispiele">
-      Flugsicherung (L- und S-Band, 200–400 km), Wetterradar (C-Band, 200 km), Marineradar (X-Band, 50–100 km),
-      Kfz-Radar (77 GHz, 200 m).
-    </Callout>
-  </div>
-</div>
+  <CalculatorSection
+    title="Echo"
+    intro="Empfangene Leistung nach Entfernung des Ziels. Erkennbar ist es ab {formatPowerDbm(calc.values.smin, 0)}."
+  >
+    <table class="data-table">
+      <thead>
+        <tr><th scope="col">Entfernung</th><th scope="col">Echo</th><th scope="col">Erkennbar</th></tr>
+      </thead>
+      <tbody>
+        {#each echoes as echo (echo.distance)}
+          <tr>
+            <th scope="row">{formatDistance(echo.distance, 0)}</th>
+            <td>{formatFixed(echo.dbm, 1)} dBm</td>
+            <td>{echo.detectable ? 'ja' : 'zu schwach'}</td>
+          </tr>
+        {/each}
+      </tbody>
+    </table>
+    <p class="examples">
+      Üblich sind: Flugsicherung im L- und S-Band 200 bis 400 km, Wetterradar im C-Band 200 km, Schiffsradar im X-Band
+      50 bis 100 km, Kfz-Radar bei 77 GHz 200 m.
+    </p>
+  </CalculatorSection>
+  <RadarPulseParameters frequencyHz={calc.values.f} {wavelengthM} />
+</CalculatorShell>
 
 <style>
-  .radar {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .calc {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .calc__bar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 0.25rem 0.75rem;
-    padding-bottom: 0.25rem;
-    border-bottom: 1px solid var(--color-line);
-  }
-
-  .calc__sub {
-    margin: 0;
-    font-size: var(--font-size-sm);
-    color: var(--color-ink-subtle);
+  .examples {
+    margin: 0.75rem 0 0;
+    line-height: 1.5rem;
+    color: var(--color-ink-muted);
   }
 </style>

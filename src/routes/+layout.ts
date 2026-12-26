@@ -4,7 +4,7 @@ export const prerender = true;
 // Trailing Slash für alle Routen: Seiten mit Unterseiten werden als
 // verzeichnis/index.html erzeugt statt als verzeichnis.html. Das vermeidet
 // 403-Fehler auf statischen Hostern, wenn ein gleichnamiges Verzeichnis
-// existiert. Alle internen Links müssen deshalb mit „/" enden.
+// existiert. Alle internen Links müssen deshalb mit „/“ enden.
 export const trailingSlash = 'always';
 
 /**

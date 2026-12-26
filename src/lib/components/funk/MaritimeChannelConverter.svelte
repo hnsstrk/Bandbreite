@@ -7,7 +7,6 @@
    * `data/maritimeChannels.ts`; hier sitzt nur die Bedienung.
    */
   import Panel from './Panel.svelte';
-  import Badge from '$lib/components/ui/Badge.svelte';
   import Select from '$lib/components/ui/Select.svelte';
   import NumberInput from '$lib/components/ui/NumberInput.svelte';
   import ResultCard from '$lib/components/ui/ResultCard.svelte';
@@ -80,7 +79,7 @@
 
 <Panel title="Seefunk-Kanal und Frequenz umrechnen" subtitle="UKW-Seefunkband nach VO Funk Appendix 18">
   {#snippet actions()}
-    <Badge tone="info">{filtered.length} Kanäle</Badge>
+    <span role="status">{filtered.length} Kanäle</span>
   {/snippet}
 
   <div class="fields">
@@ -158,7 +157,7 @@
   @media (min-width: 48rem) {
     .fields {
       grid-template-columns: repeat(3, minmax(0, 1fr));
-      align-items: end;
+      align-items: start;
     }
 
     .results {

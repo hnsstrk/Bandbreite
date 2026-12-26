@@ -10,13 +10,16 @@ import { safeDivide } from '$lib/utils/handlers';
 /** Reglerbereich der Radialgeschwindigkeit in m/s */
 export const DOPPLER_VELOCITY_LIMITS = { min: -300, max: 300, default: 30 } as const;
 
+/** Zielsymbol, passend zum Einsatz des Bandes */
+export type DopplerTarget = 'auto' | 'schiff' | 'flugzeug';
+
 /** Auswahl typischer Trägerfrequenzen */
 export const DOPPLER_CARRIERS = [
-  { id: 's', label: 'S-Band 3 GHz (Flugsicherung)', frequencyHz: 3e9 },
-  { id: 'x', label: 'X-Band 10 GHz (Schiffsradar)', frequencyHz: 10e9 },
-  { id: 'k', label: 'K-Band 24,125 GHz (Verkehrsradar)', frequencyHz: 24.125e9 },
-  { id: 'ka', label: 'Ka-Band 34,3 GHz (Verkehrsradar)', frequencyHz: 34.3e9 },
-  { id: 'w', label: 'W-Band 77 GHz (Automotive)', frequencyHz: 77e9 }
+  { id: 's', label: 'S-Band 3 GHz (Flugsicherung)', frequencyHz: 3e9, target: 'flugzeug' },
+  { id: 'x', label: 'X-Band 10 GHz (Schiffsradar)', frequencyHz: 10e9, target: 'schiff' },
+  { id: 'k', label: 'K-Band 24,125 GHz (Verkehrsradar)', frequencyHz: 24.125e9, target: 'auto' },
+  { id: 'ka', label: 'Ka-Band 34,3 GHz (Verkehrsradar)', frequencyHz: 34.3e9, target: 'auto' },
+  { id: 'w', label: 'W-Band 77 GHz (Automotive)', frequencyHz: 77e9, target: 'auto' }
 ] as const;
 
 export const DEFAULT_DOPPLER_CARRIER_ID = 'x';
@@ -52,8 +55,9 @@ export function computeDoppler(
 }
 
 /**
- * Übertriebener Faktor für den Abstand der gezeichneten Wellenfronten:
+ * Übertriebener Faktor für den Abstand der gezeichneten Wellenfronten des Echos:
  * 1 bei Stillstand, < 1 bei Annäherung (gestaucht), > 1 beim Entfernen (gedehnt).
+ * Die Wurzel macht auch kleine Geschwindigkeiten sichtbar.
  */
 export function visualWavelengthFactor(
   radialVelocityMs: number,
@@ -61,7 +65,23 @@ export function visualWavelengthFactor(
   strength: number = DOPPLER_VISUAL_STRENGTH
 ): number {
   const normalized = Math.max(-1, Math.min(1, safeDivide(radialVelocityMs, maxVelocityMs, 0)));
-  return 1 - strength * normalized;
+  return 1 - strength * Math.sign(normalized) * Math.sqrt(Math.abs(normalized));
+}
+
+/**
+ * Faktor am Ziel: Der Hinweg bringt die Hälfte der Verschiebung, denn
+ * f_d = 2·v·f/c besteht aus v·f/c je Richtung.
+ */
+export function oneWayVisualFactor(roundTripFactor: number): number {
+  return (1 + roundTripFactor) / 2;
+}
+
+/**
+ * Drehung der Echophase in Umdrehungen, wenn sich das Ziel um `displacementM`
+ * nähert: Der Weg hin und zurück wird um das Doppelte kürzer.
+ */
+export function echoPhaseTurns(displacementM: number, wavelengthM: number): number {
+  return safeDivide(2 * displacementM, wavelengthM, 0);
 }
 
 /** Geschwindigkeit in km/h für die Anzeige */

@@ -6,6 +6,8 @@ import { describe, it, expect } from 'vitest';
 import {
   componentsForMode,
   computeFmMultiplex,
+  neighbourOverlapHz,
+  NEIGHBOUR_SPACINGS_HZ,
   FM_DEVIATION_LIMITS,
   MPX_COMPONENTS,
   MPX_MODES,
@@ -16,6 +18,7 @@ import {
   blockBandwidthHz,
   carrierSpacingFromSymbol,
   computeDabSfn,
+  guardBoundary,
   delayForPathDifference,
   guardDistanceM,
   maxSpacingForGuardM,
@@ -70,6 +73,13 @@ describe('UKW-Multiplexsignal', () => {
   it('unbekannte Betriebsart fällt auf Stereo zurück', () => {
     expect(computeFmMultiplex(75_000, 'gibt-es-nicht').mode.id).toBe('stereo');
   });
+
+  it('Nachbarn überlappen im nächsten Rasterplatz und sind bei 400 kHz getrennt', () => {
+    const { bandwidthHz } = computeFmMultiplex(75_000, 'stereo-rds');
+    expect(NEIGHBOUR_SPACINGS_HZ).toEqual([100_000, 400_000]);
+    expect(neighbourOverlapHz(bandwidthHz, 100_000)).toBeCloseTo(168_800, 6);
+    expect(neighbourOverlapHz(bandwidthHz, 400_000)).toBe(0);
+  });
 });
 
 describe('DAB-Gleichwellennetz', () => {
@@ -112,6 +122,28 @@ describe('DAB-Gleichwellennetz', () => {
     expect(result.marginM).toBeLessThan(0);
     // Freiraum: neunfache Entfernung sind 10·2·log₁₀(9) ≈ 19,1 dB Unterschied.
     expect(result.levelDifferenceDb).toBeCloseTo(20 * Math.log10(9), 6);
+  });
+
+  it('rechnet auch abseits der Verbindungslinie', () => {
+    // Rechtwinkliges Dreieck 30-40-50: Empfänger 30 km quer über Sender 1.
+    const result = computeDabSfn(40_000, 0, DAB_MODES[0].guardS, 30_000);
+    expect(result.distance1M).toBeCloseTo(30_000, 6);
+    expect(result.distance2M).toBeCloseTo(50_000, 6);
+    expect(result.pathDifferenceM).toBeCloseTo(20_000, 6);
+  });
+
+  it('auf der gezeichneten Grenze füllt der Wegunterschied genau das Schutzintervall', () => {
+    const { guardS } = DAB_MODES[0];
+    const boundary = guardBoundary(120_000, guardS, 50_000);
+    expect(boundary.length).toBeGreaterThan(10);
+    for (const point of boundary) {
+      const { pathDifferenceM } = computeDabSfn(120_000, point.x / 120_000, guardS, point.y);
+      expect(pathDifferenceM).toBeCloseTo(guardDistanceM(guardS), 3);
+    }
+  });
+
+  it('ohne genügend Senderabstand gibt es keine Störgebiete', () => {
+    expect(guardBoundary(60_000, DAB_MODES[0].guardS, 50_000)).toEqual([]);
   });
 
   it('kurze Schutzintervalle verlangen kleine Netze', () => {

@@ -4,7 +4,7 @@
   import MaritimeSeaAreas from '$lib/components/funk/MaritimeSeaAreas.svelte';
   import MaritimeChannelConverter from '$lib/components/funk/MaritimeChannelConverter.svelte';
   import MaritimeDistressTable from '$lib/components/funk/MaritimeDistressTable.svelte';
-  import SectionHeader from '$lib/components/ui/SectionHeader.svelte';
+  import ArticleHeading from '$lib/components/knowledge/ArticleHeading.svelte';
   import Callout from '$lib/components/ui/Callout.svelte';
   import { LEARNING_GOALS, SECTIONS } from '$lib/content/funktechnik/seefunk';
   import { tocItems } from '$lib/content/funktechnik/types';
@@ -20,7 +20,7 @@
 </script>
 
 <ArticleLayout
-  title="Seefunk und GMDSS"
+  title="Seefunk"
   icon="wave"
   lead="Wie ein Notruf auf See eine Rettungsleitstelle erreicht: die vier GMDSS-Seegebiete, das UKW-Kanalraster nach Appendix 18, digitaler Selektivruf, NAVTEX, AIS und die Seenotfunkbake."
   meta={[
@@ -41,7 +41,7 @@
   <ArticleSection section={section('gmdss')} />
 
   <section aria-labelledby="seegebiete">
-    <SectionHeader
+    <ArticleHeading
       title="Karte der Seegebiete"
       id="seegebiete"
       description="Welches Funksystem trägt wo — schematisch von der Küste auf die offene See."
@@ -52,7 +52,7 @@
   <ArticleSection section={section('ukw-seefunk')} />
 
   <section aria-labelledby="kanalrechner">
-    <SectionHeader
+    <ArticleHeading
       title="Kanalumrechner"
       id="kanalrechner"
       description="Kanalnummer und Frequenz in beide Richtungen, gefiltert nach Nutzungsart."
@@ -64,7 +64,7 @@
   <ArticleSection section={section('grenzwelle-kurzwelle')} />
 
   <section aria-labelledby="gmdss-frequenzen">
-    <SectionHeader
+    <ArticleHeading
       title="Frequenztabelle"
       id="gmdss-frequenzen"
       description="Not- und Sicherheitsfrequenzen auf Grenz- und Kurzwelle nach Band geordnet."

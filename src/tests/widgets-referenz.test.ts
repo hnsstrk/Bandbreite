@@ -27,12 +27,9 @@ import {
 } from '$lib/utils/fresnelMath';
 import { fieldSamples, frontVector } from '$lib/components/widgets/EmWaveModel';
 import { computeFieldStrength, fieldStrengthDbuvPerM } from '$lib/utils/fieldStrength';
-import {
-  generateWindowCurve,
-  findNearestPoint
-} from '$lib/components/widgets/AttenuationWindowsModel';
 import { calculateAtmosphericAttenuation } from '$lib/utils/atmosphericAttenuation';
 import {
+  classifyMode,
   computePropagationScene,
   estimateGroundWaveRangeKm
 } from '$lib/components/widgets/PropagationModel';
@@ -69,7 +66,12 @@ import {
   calculateSkinDepth
 } from '$lib/utils/calculations';
 import { GEOSTATIONARY_ALTITUDE_M, orbitalPeriod, SIDEREAL_DAY_S } from '$lib/utils/orbitMath';
-import { criticalFrequency, maximumUsableFrequency } from '$lib/components/charts/ionosphericData';
+import {
+  criticalFrequency,
+  lowestUsableFrequency,
+  maximumUsableFrequency
+} from '$lib/components/charts/ionosphericData';
+import { reflectingLayers } from '$lib/components/charts/skyWaveRays';
 
 const C = 299_792_458;
 
@@ -123,13 +125,14 @@ describe('Sekundärradar-Widget (ICAO Annex 10 Vol. IV, Kap. 3.1)', () => {
     expect(t.totalUs).toBeCloseTo(670.1, 1);
   });
 
-  it('Modus A/C: P3 bei 8 bzw. 21 µs; Modus S: P6 beginnt 4,75 µs nach P1', () => {
+  it('Modus A/C: P3 bei 8 bzw. 21 µs; Modus S: P6 beginnt 3,5 µs nach P1', () => {
     expect(interrogationPulses('a').find((p) => p.id === 'p3')?.startUs).toBe(8);
     expect(interrogationPulses('c').find((p) => p.id === 'p3')?.startUs).toBe(21);
     expect(interrogationPulses('s').find((p) => p.id === 'p6')?.startUs).toBe(
       P1_P2_SPACING_US + MODE_S_P6_OFFSET_US
     );
-    expect(P1_P2_SPACING_US + MODE_S_P6_OFFSET_US).toBeCloseTo(4.75, 6);
+    // Annex 10, 3.1.2.1.5.2.4: Phasenumkehr 2,75 µs nach P2, P6 beginnt 1,25 µs davor.
+    expect(P1_P2_SPACING_US + MODE_S_P6_OFFSET_US).toBeCloseTo(3.5, 6);
   });
 
   it('Antwortrahmen: F2 bei 20,3 µs, Raster 1,45 µs, Reihenfolge C1 A1 C2 A2 C4 A4 X B1 D1 B2 D2 B4 D4', () => {
@@ -247,17 +250,19 @@ describe('Dämpfungsfenster-Widget (ITU-R P.676-13, 1013,25 hPa, 15 °C, 7,5 g/m
   });
 
   it('Fenster: 35 GHz ≈ 0,1 dB/km, 94 GHz ≈ 0,4 dB/km; trockene Luft senkt nur den Wasserdampfanteil', () => {
-    const curve = generateWindowCurve(7.5);
-    expect(findNearestPoint(curve, 35)?.total).toBeGreaterThan(0.07);
-    expect(findNearestPoint(curve, 35)?.total).toBeLessThan(0.15);
-    expect(findNearestPoint(curve, 94)?.total).toBeGreaterThan(0.3);
-    expect(findNearestPoint(curve, 94)?.total).toBeLessThan(0.6);
-    const dry = generateWindowCurve(0);
-    expect(findNearestPoint(dry, 22.235)?.waterVapor).toBe(0);
+    const air = (ghz: number, waterVaporDensity: number) =>
+      calculateAtmosphericAttenuation(ghz, {
+        temperatureK: 288.15,
+        pressureHpa: 1013.25,
+        waterVaporDensity
+      });
+    expect(air(35, 7.5).total).toBeGreaterThan(0.07);
+    expect(air(35, 7.5).total).toBeLessThan(0.15);
+    expect(air(94, 7.5).total).toBeGreaterThan(0.3);
+    expect(air(94, 7.5).total).toBeLessThan(0.6);
+    expect(air(22.235, 0).waterVapor).toBe(0);
     // Der Sauerstoffanteil hängt über den Trockenluftdruck p − e nur schwach vom Wasserdampf ab (< 2 %).
-    const oxygenDry = findNearestPoint(dry, 60)?.oxygen ?? 0;
-    const oxygenStandard = findNearestPoint(curve, 60)?.oxygen ?? 1;
-    expect(Math.abs(oxygenDry / oxygenStandard - 1)).toBeLessThan(0.02);
+    expect(Math.abs(air(60, 0).oxygen / air(60, 7.5).oxygen - 1)).toBeLessThan(0.02);
   });
 });
 
@@ -283,10 +288,34 @@ describe('Ausbreitungs-Sandkasten und Ionosphären-Diagramm (ITU-R P.834, P.1239
     expect(calculateSkipDistanceForFrequency(30, 5.5, 300)).toBeNull();
   });
 
-  it('Ionosphären-Diagramm: F10,7 = 100 → foF2 5,5 MHz, MUF ≈ 18 MHz', () => {
+  it('Ionosphären-Diagramm: F10,7 = 100 → foF2 6,9 MHz, MUF ≈ 23 MHz', () => {
     const foF2 = criticalFrequency(100, false);
-    expect(foF2).toBeCloseTo(5.5, 1);
-    expect(maximumUsableFrequency(foF2)).toBeCloseTo(18, 0);
+    expect(foF2).toBeCloseTo(6.9, 1);
+    expect(maximumUsableFrequency(foF2)).toBeCloseTo(22.7, 0);
+  });
+
+  it('Ionosphären-Diagramm: 40 m ist mittags bei F10,7 = 100 offen, 20 m auch bei 300', () => {
+    expect(lowestUsableFrequency(100, false)).toBeLessThan(7);
+    expect(lowestUsableFrequency(300, false)).toBeLessThan(14);
+    expect(lowestUsableFrequency(100, true)).toBeCloseTo(1, 6);
+  });
+
+  it('Reflexionsschicht: nachts nur F2, am Tag E bis 3 MHz und F1 bis 4,5 MHz', () => {
+    const layers = (isNight: boolean) =>
+      reflectingLayers({ solarFlux: 100, isNight, sporadicE: false });
+    expect(layers(false).map((layer) => layer.heightKm)).toEqual([110, 200, 300]);
+    expect(layers(false).map((layer) => layer.criticalMHz)).toEqual([
+      3,
+      4.5,
+      criticalFrequency(100, false)
+    ]);
+    expect(layers(true).map((layer) => layer.heightKm)).toEqual([300]);
+  });
+
+  it('empfiehlt über 30 MHz die Sichtverbindung, nie Sporadic-E', () => {
+    expect(classifyMode(14e6)).toBe('raumwelle');
+    expect(classifyMode(50e6)).toBe('sichtlinie');
+    expect(classifyMode(145e6)).toBe('sichtlinie');
   });
 
   it('Bodenwellen-Faustregel läuft monoton von 300 km (30 kHz) auf 30 km (3 MHz)', () => {

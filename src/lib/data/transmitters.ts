@@ -48,8 +48,10 @@ export type TransmitterSubtype =
  * - 'tx'   Senderausgangsleistung
  * - 'erp'  effektive Strahlungsleistung (Bezug Halbwellendipol)
  * - 'eirp' äquivalente isotrope Strahlungsleistung
+ * - 'radiated' gesamte abgestrahlte Leistung ohne Bezugsantenne, also
+ *   Leistung am Antenneneingang mal Wirkungsgrad (üblich bei Längstwelle)
  */
-export type PowerType = 'tx' | 'erp' | 'eirp';
+export type PowerType = 'tx' | 'erp' | 'eirp' | 'radiated';
 
 /**
  * Transmitter status
@@ -83,6 +85,10 @@ export interface Transmitter {
   coverage?: string;
   operator?: string;
   notes?: string;
+  /** Gelesene Primärquelle der Leistungsangabe */
+  quelle?: string;
+  /** Grund, warum die Angabe noch nicht belegt ist („Wert wird geprüft“) */
+  pruefung?: string;
   /** Monat der letzten Prüfung im Format YYYY-MM */
   lastVerified?: string;
 }

@@ -86,3 +86,47 @@ export function computeStagger(
 export function msToKmh(velocityMs: number): number {
   return velocityMs * 3.6;
 }
+
+/** Unterhalb dieser normierten Antwort gilt ein Ziel als unterdrückt. */
+export const SUPPRESSION_THRESHOLD = 0.2;
+
+/** Die Achse zeigt höchstens so viele Lücken der ersten PRF. */
+const MAX_SHOWN_ORDERS = 12;
+
+/** Antwort eines Zweipuls-Festzeichenfilters, normiert: |sin(π·v/v_b)|. */
+export function filterResponse(velocityMs: number, blindSpeedMs: number): number {
+  if (blindSpeedMs <= 0) return 0;
+  return Math.abs(Math.sin((Math.PI * velocityMs) / blindSpeedMs));
+}
+
+/**
+ * Antwort bei Staffelung von Impuls zu Impuls: Die Leistungen beider
+ * Pulsabstände mitteln sich, √((a₁² + a₂²)/2) (Skolnik, §3.3).
+ */
+export function staggeredResponse(
+  velocityMs: number,
+  blindSpeed1Ms: number,
+  blindSpeed2Ms: number
+): number {
+  return (
+    Math.hypot(
+      filterResponse(velocityMs, blindSpeed1Ms),
+      filterResponse(velocityMs, blindSpeed2Ms)
+    ) * Math.SQRT1_2
+  );
+}
+
+/** Halbe Breite des unterdrückten Bereichs um jede Blindgeschwindigkeit in m/s. */
+export function blindHalfWidthMs(blindSpeedMs: number): number {
+  return (Math.asin(SUPPRESSION_THRESHOLD) / Math.PI) * blindSpeedMs;
+}
+
+/**
+ * Ende der Geschwindigkeitsachse: bis zur ersten gemeinsamen Lücke, mindestens
+ * vier und höchstens zwölf Lücken der ersten PRF.
+ */
+export function velocityAxisEndMs(firstBlindSpeedMs: number, commonBlindSpeedMs: number): number {
+  const least = BLIND_SPEED_ORDERS * firstBlindSpeedMs;
+  const most = MAX_SHOWN_ORDERS * firstBlindSpeedMs;
+  return Math.min(most, Math.max(least, commonBlindSpeedMs)) * 1.04;
+}

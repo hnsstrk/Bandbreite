@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
    * Rendert einen einzelnen Inhaltsblock eines Wissen-Kapitels.
-   * Textblöcke bleiben in der Lesebreite (`.prose`), Widgets brechen
-   * über `.article-wide` auf die volle Spaltenbreite aus.
+   * Wo er steht — Text, Rand oder volle Breite —, entscheidet
+   * `articleColumns.ts`; die Formelzeichen einer Formel stehen dort im Rand.
    */
   import { untrack } from 'svelte';
   import { page } from '$app/state';
@@ -12,6 +12,7 @@
   import ArticleTable from './ArticleTable.svelte';
   import ArticleCards from './ArticleCards.svelte';
   import { WIDGETS } from './widgetRegistry';
+  import { subscriptHtml } from '$lib/utils/subscript';
   import { parseWidgetParam, widgetAnchorId } from '$lib/data/widgets';
   import { setWidgetId } from './widgetContext';
 
@@ -51,15 +52,15 @@
 </script>
 
 {#if block.type === 'paragraph'}
-  <p class="prose">{@html block.html}</p>
+  <p>{@html subscriptHtml(block.html)}</p>
 {:else if block.type === 'list'}
   {#if block.ordered}
-    <ol class="prose">
-      {#each block.items as item, i (i)}<li>{@html item}</li>{/each}
+    <ol>
+      {#each block.items as item, i (i)}<li>{@html subscriptHtml(item)}</li>{/each}
     </ol>
   {:else}
-    <ul class="prose">
-      {#each block.items as item, i (i)}<li>{@html item}</li>{/each}
+    <ul>
+      {#each block.items as item, i (i)}<li>{@html subscriptHtml(item)}</li>{/each}
     </ul>
   {/if}
 {:else if block.type === 'formula'}
@@ -68,21 +69,20 @@
     alt={block.alt}
     label={block.label}
     number={block.number}
-    variables={block.variables}
-    class="prose"
+    class="article-formula"
   />
 {:else if block.type === 'callout'}
-  <Callout tone={block.tone} title={block.title} source={block.source} class="prose">
-    {@html block.html}
+  <Callout tone={block.tone} title={block.title} source={block.source}>
+    {@html subscriptHtml(block.html)}
   </Callout>
 {:else if block.type === 'table'}
   <ArticleTable {block} />
 {:else if block.type === 'definitions'}
-  <dl class="prose definitions definitions--{block.variant ?? 'symbol'}">
+  <dl class="definitions definitions--{block.variant ?? 'symbol'}">
     {#each block.items as item (item.term)}
       <div class="definition">
-        <dt>{@html item.term}</dt>
-        <dd>{@html item.description}</dd>
+        <dt>{@html subscriptHtml(item.term)}</dt>
+        <dd>{@html subscriptHtml(item.description)}</dd>
       </div>
     {/each}
   </dl>
@@ -102,61 +102,104 @@
     <Widget />
   </div>
 {:else if block.type === 'question'}
-  <details class="question prose">
-    <summary class="question__summary">Verständnisfrage: {@html block.question}</summary>
-    <p class="question__answer">{@html block.answer}</p>
+  <details class="question">
+    <summary class="question__summary">Verständnisfrage: {@html subscriptHtml(block.question)}</summary>
+    <p class="question__answer">{@html subscriptHtml(block.answer)}</p>
   </details>
 {/if}
 
 <style>
+  /* Formel als Zeile im Text: Formel, Bezeichnung, Nummer am rechten Rand. */
+  :global(.ui-formula.article-formula) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.125rem 1.25rem;
+    margin-bottom: 0;
+    padding: 0.5625rem 0;
+    border: 0;
+    border-block: 1px solid var(--color-line-subtle);
+    border-radius: 0;
+  }
+
+  /* Formel nach Formel oder Begriffsliste: deren Unterlinie genügt. */
+  :global(.ui-formula.article-formula + .ui-formula.article-formula),
+  .definitions + :global(.ui-formula.article-formula) {
+    margin-top: 0;
+    border-top: 0;
+  }
+
+  :global(.article-formula .ui-formula__body) {
+    display: contents;
+  }
+
+  :global(.article-formula .ui-formula__math) {
+    flex: 0 1 auto;
+    max-width: 100%;
+  }
+
+  :global(.article-formula .ui-formula__text) {
+    font-size: 1.0625rem;
+    line-height: 1.5rem;
+  }
+
+  :global(.article-formula .ui-formula__caption) {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--color-ink-muted);
+  }
+
+  :global(.article-formula .ui-formula__number) {
+    order: 1;
+    margin-left: auto;
+    font-size: 0.8125rem;
+    color: var(--color-ink-subtle);
+  }
+
+  /* Schmal: Nummer neben der Formel, Bezeichnung darunter. */
+  @container article (max-width: 599px) {
+    :global(.article-formula .ui-formula__caption) {
+      order: 2;
+      flex-basis: 100%;
+    }
+  }
+
   .definitions {
-    display: grid;
-    gap: 0.25rem;
-    margin: 0.75rem 0;
+    border-bottom: 1px solid var(--color-line-subtle);
   }
 
   .definition {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.25rem 0.75rem;
+    gap: 0.25rem 1.25rem;
     padding: 0.5rem 0;
-    border-bottom: 1px solid var(--color-line-subtle);
+    border-top: 1px solid var(--color-line-subtle);
   }
 
   .definition dt {
-    font-family: var(--font-mono);
     font-weight: var(--font-weight-semibold);
     color: var(--color-ink);
   }
 
-  /* Ausgeschriebene Fachbegriffe stehen im Fließtextschnitt und brauchen
-	   mehr Platz als kurze Formelzeichen. */
-  .definitions--term .definition dt {
-    font-family: inherit;
-  }
-
-  @media (min-width: 40rem) {
-    .definitions--symbol .definition {
-      grid-template-columns: 8rem minmax(0, 1fr);
-    }
-
-    .definitions--term .definition {
-      grid-template-columns: minmax(8rem, 14rem) minmax(0, 1fr);
-    }
-  }
-
   .definition dd {
     margin: 0;
-    color: var(--color-ink-muted);
+    color: var(--color-ink);
+  }
+
+  @container article (min-width: 600px) {
+    .definition {
+      grid-template-columns: 11.875rem minmax(0, 1fr);
+    }
+
+    /* Kurze Formelzeichen brauchen weniger Platz als Fachbegriffe. */
+    .definitions--symbol .definition {
+      grid-template-columns: 7rem minmax(0, 1fr);
+    }
   }
 
   .question {
-    margin: 0.75rem 0;
-    padding: 0.25rem 0 0.25rem 0.75rem;
-    border: 0;
-    border-left: 2px solid var(--color-brand);
-    border-radius: 0;
-    background-color: transparent;
+    padding: 0.125rem 0 0.125rem 0.875rem;
+    border-left: 2px solid var(--color-line-strong);
   }
 
   .question__summary {
@@ -166,18 +209,15 @@
   }
 
   .question__answer {
-    margin: 0.625rem 0 0;
+    margin: 0.5rem 0 0;
   }
 
   .article-wide {
-    width: 100%;
-    max-width: none;
-    scroll-margin-top: 3.5rem;
-    border-radius: var(--radius-card);
+    margin-top: 1rem;
   }
 
   /* Kurzes Aufleuchten nach einem Sprung über `?w=<id>`; der Tastaturfokus
-	   bekommt denselben Ring. */
+     bekommt denselben Ring. */
   .article-wide--linked,
   .article-wide:focus-visible {
     outline: 2px solid var(--color-focus-ring);

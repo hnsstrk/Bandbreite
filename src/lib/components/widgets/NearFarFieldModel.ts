@@ -1,25 +1,31 @@
 /**
  * Rechenmodell des Nah-/Fernfeld-Diagramms (Widget `NearFarFieldWidget`).
  *
- * Reine Funktionen ohne DOM-Bezug: die drei Zonengrenzen um eine Antenne und
- * ihre Lage auf einer logarithmischen Abstandsachse.
+ * Reine Funktionen ohne DOM-Bezug: die drei Zonengrenzen um eine Antenne, die
+ * Bedingungen für das Fernfeld und der Phasenfehler über der Antenne.
  *
- * Modell (Balanis, *Antenna Theory*, 3. Aufl., Abschnitt 2.2.4):
- *  - **reaktives Nahfeld**  R < 0,62·√(D³/λ)
- *  - **strahlendes Nahfeld (Fresnel)**  0,62·√(D³/λ) ≤ R < 2·D²/λ
- *  - **Fernfeld (Fraunhofer)**  R ≥ 2·D²/λ
+ * Modell (Nikolova, McMaster University, Antenna Engineering, Lecture 3;
+ * dieselben Zonen bei Balanis, *Antenna Theory*, Abschnitt 2.2.4):
+ *  - **reaktives Nahfeld**  R < 0,62·√(D³/λ), Gl. (3.34)
+ *  - **strahlendes Nahfeld (Fresnel)**  dazwischen
+ *  - **Fernfeld (Fraunhofer)**  R ≥ max(2·D²/λ; 2·λ; 2·D), Gl. (3.53)–(3.55)
  *
  * Für elektrisch **kleine** Antennen (D ≲ λ) läuft 0,62·√(D³/λ) gegen null;
  * dort gilt die klassische Grenze λ/2π (Meinke/Gundlach). Annahme: Als
  * reaktive Grenze wird das Maximum beider Ausdrücke verwendet, damit die
  * Darstellung über den ganzen Reglerbereich stetig bleibt.
  *
- * Die Formeln λ/2π und 2·D²/λ selbst stehen bereits in `EmWaveModel.ts` und
- * werden von dort importiert — nicht dupliziert.
+ * λ/2π steht in `EmWaveModel.ts`, der Beginn des Fernfelds in
+ * `$lib/utils/antennaMath` — beide werden importiert, nicht dupliziert.
  */
 
 import { frequencyToWavelength } from '$lib/utils/calculations';
-import { safeDivide, safeLog, clamp } from '$lib/utils/handlers';
+import { safeDivide } from '$lib/utils/handlers';
+import {
+  farFieldCondition,
+  farFieldDistanceM,
+  type FarFieldCondition
+} from '$lib/utils/antennaMath';
 import { fraunhoferDistanceM, reactiveNearFieldM } from './EmWaveModel';
 
 /** Vorfaktor der reaktiven Grenze nach Balanis: R = 0,62·√(D³/λ). */
@@ -71,8 +77,10 @@ export interface ZoneBoundaries {
   radiatingStartM: number;
   /** Obere Grenze des reaktiven Nahfelds (Maximum der beiden vorigen) */
   reactiveEndM: number;
-  /** 2·D²/λ */
+  /** Beginn des Fernfelds: max(2·D²/λ; 2·λ; 2·D) */
   farFieldStartM: number;
+  /** Welche der Bedingungen den Beginn des Fernfelds festlegt */
+  farFieldCondition: FarFieldCondition;
   /** Apertur in Wellenlängen — sagt, welche Näherung trägt */
   apertureInWavelengths: number;
 }
@@ -83,13 +91,13 @@ export function zoneBoundaries(frequencyHz: number, apertureM: number): ZoneBoun
   const lambdaOverTwoPiM = reactiveNearFieldM(wavelengthM);
   const radiatingStartM = radiatingNearFieldStartM(apertureM, wavelengthM);
   const reactiveEndM = Math.max(lambdaOverTwoPiM, radiatingStartM);
-  const farFieldStartM = Math.max(fraunhoferDistanceM(apertureM, wavelengthM), reactiveEndM);
   return {
     wavelengthM,
     lambdaOverTwoPiM,
     radiatingStartM,
     reactiveEndM,
-    farFieldStartM,
+    farFieldStartM: farFieldDistanceM(apertureM, wavelengthM),
+    farFieldCondition: farFieldCondition(apertureM, wavelengthM),
     apertureInWavelengths: safeDivide(apertureM, wavelengthM, 0)
   };
 }
@@ -102,30 +110,68 @@ export function zoneAt(distanceM: number, boundaries: ZoneBoundaries): FieldZone
 }
 
 /**
- * Ist die Fernfeldformel überhaupt anwendbar? Sie setzt eine Apertur voraus,
- * die groß gegen die Wellenlänge ist (Balanis: D > λ).
+ * Ist die Antenne größer als eine Wellenlänge? Nur dann entscheidet 2·D²/λ
+ * über den Beginn des Fernfelds, sonst 2·λ.
  */
 export function isElectricallyLarge(boundaries: ZoneBoundaries): boolean {
   return boundaries.apertureInWavelengths > 1;
 }
 
 /**
- * Lage eines Abstands auf einer logarithmischen Achse, 0 … 1.
- * Werte außerhalb werden auf die Achsenenden geklemmt.
+ * Eine der drei Bedingungen für das Fernfeld. Es beginnt erst, wenn alle drei
+ * erfüllt sind, also beim größten der drei Werte.
  */
-export function logPosition(valueM: number, minM: number, maxM: number): number {
-  if (valueM <= 0 || minM <= 0 || maxM <= minM) return 0;
-  const span = safeLog(safeDivide(maxM, minM, 1), 10, 0);
-  const offset = safeLog(safeDivide(valueM, minM, 1), 10, 0);
-  return clamp(safeDivide(offset, span, 0), 0, 1);
+export interface FarFieldRequirement {
+  id: 'phase' | 'wellenlaenge' | 'abmessung';
+  name: string;
+  formula: string;
+  distanceM: number;
+  /** Diese Bedingung legt den Beginn fest */
+  decisive: boolean;
 }
 
-/** Dekadenmarken einer logarithmischen Achse zwischen min und max. */
-export function decadeTicks(minM: number, maxM: number): number[] {
-  if (minM <= 0 || maxM <= minM) return [];
-  const first = Math.ceil(Math.log10(minM));
-  const last = Math.floor(Math.log10(maxM));
-  const ticks: number[] = [];
-  for (let exponent = first; exponent <= last; exponent++) ticks.push(10 ** exponent);
-  return ticks;
+/** Die drei Bedingungen mit ihren Abständen (Nikolova, Gl. 3.53–3.55). */
+export function farFieldRequirements(
+  apertureM: number,
+  boundaries: ZoneBoundaries
+): FarFieldRequirement[] {
+  const { wavelengthM, farFieldCondition: decisive } = boundaries;
+  return [
+    {
+      id: 'phase',
+      name: 'Wellenfront fast eben',
+      formula: '2·D²/λ',
+      distanceM: fraunhoferDistanceM(apertureM, wavelengthM),
+      decisive: decisive === 'phase'
+    },
+    {
+      id: 'wellenlaenge',
+      name: 'Weit gegen λ',
+      formula: '2·λ',
+      distanceM: 2 * wavelengthM,
+      decisive: decisive === 'wellenlaenge'
+    },
+    {
+      id: 'abmessung',
+      name: 'Weit gegen D',
+      formula: '2·D',
+      distanceM: 2 * apertureM,
+      // 2·D ist nie allein der größte Wert: Ab D = λ ist 2·D²/λ größer, darunter 2·λ.
+      decisive: false
+    }
+  ];
+}
+
+/**
+ * Größter Phasenfehler über der Antenne in Grad: Der Rand liegt um D²/(8·d)
+ * weiter weg als die Mitte, das sind 360°·D²/(8·d·λ). Bei d = 2·D²/λ ergibt
+ * das 22,5°. Die Näherung gilt nur für d ab etwa 2·D, darunter `null`.
+ */
+export function aperturePhaseErrorDeg(
+  distanceM: number,
+  apertureM: number,
+  wavelengthMeters: number
+): number | null {
+  if (distanceM < 2 * apertureM) return null;
+  return 360 * safeDivide(apertureM ** 2, 8 * distanceM * wavelengthMeters, 0);
 }

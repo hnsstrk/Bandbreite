@@ -1,5 +1,5 @@
 /**
- * Komponententests für FrequencyConverter (geschützte Kernkomponente, E3 / P0-1).
+ * Komponententests für FrequencyConverter.
  *
  * Fixiert das Sollverhalten der `$bindable`-Synchronisation in beide Richtungen:
  * (a) Prop-Änderung von außen (Bandklick auf /spektrum/) erreicht die Anzeige
@@ -11,8 +11,8 @@
  *
  * Geprüft werden Prop-Werte, Einheiten-Selects und geparste Feldwerte — keine
  * formatierten Dezimalstrings. Die Sync-Tests nutzen bewusst Werte, die in der
- * gewählten Einheit ganzzahlig sind; die Dezimalanzeige im `number`-Feld hat
- * einen eigenen Test am Ende.
+ * gewählten Einheit ganzzahlig sind; Dezimalkomma und Tippen haben eigene Tests
+ * am Ende.
  */
 import { describe, it, expect } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/svelte';
@@ -27,6 +27,8 @@ import {
 } from '$lib/utils/conversions';
 import { frequencyToWavelength, wavelengthToFrequency } from '$lib/utils/calculations';
 import { FREQUENCY_CONVERTER_PRESETS } from '$lib/data/presets';
+import { shortFrequency } from '$lib/components/plot/format';
+import { parseLocaleNumber } from '$lib/utils/handlers';
 
 const START_HZ = convertToHz(100, 'MHz');
 /** Bandmitte als „Bandklick" — ganzzahlig in GHz, damit die Anzeige prüfbar bleibt. */
@@ -42,7 +44,7 @@ function felder() {
 }
 
 function wert(input: HTMLInputElement): number {
-  return parseFloat(input.value);
+  return parseLocaleNumber(input.value);
 }
 
 function mitHost(start: number | null = START_HZ) {
@@ -172,7 +174,9 @@ describe('FrequencyConverter: (d) Presets', () => {
   it('setzt Prop, Anzeige und Einheit GHz für jedes Preset', async () => {
     const { host, f } = mitHost();
     for (const preset of FREQUENCY_CONVERTER_PRESETS) {
-      const button = screen.getByTitle(new RegExp(`^${preset.label.replace('.', '\\.')} - `));
+      const button = screen.getByRole('button', {
+        name: `${shortFrequency(preset.hz)} ${preset.descriptionDE}`
+      });
       await fireEvent.click(button);
       expect(host.value).toBe(preset.hz);
       expect(f.frequenzEinheit.value).toBe('GHz');
@@ -205,9 +209,7 @@ describe('FrequencyConverter: (e) ungültige Eingaben', () => {
   });
 });
 
-describe('FrequencyConverter: Dezimalanzeige im number-Feld', () => {
-  // `<input type="number">` akzeptiert laut HTML-Spezifikation nur den
-  // Dezimalpunkt; ein Komma-String wird vom Browser zu „" bereinigt.
+describe('FrequencyConverter: Dezimalkomma und Tippen', () => {
   it('zeigt nicht ganzzahlige Werte (2,4 GHz, λ = 2,998 m) im Feld an', async () => {
     const { host, f } = mitHost();
     expect(wert(f.wellenlaenge)).toBeCloseTo(
@@ -216,6 +218,26 @@ describe('FrequencyConverter: Dezimalanzeige im number-Feld', () => {
     );
     host.value = 2.4e9;
     flushSync();
-    expect(wert(f.frequenz)).toBeCloseTo(2.4, 6);
+    expect(f.frequenz.value).toBe('2,4');
+  });
+
+  it('nimmt Komma und Punkt an und lässt den Text beim Tippen stehen', async () => {
+    const { host, f } = mitHost();
+    for (const roh of ['2,40', '2.40']) {
+      await fireEvent.input(f.frequenz, { target: { value: roh } });
+      expect(host.value).toBeCloseTo(convertToHz(2.4, 'MHz'), 3);
+      expect(f.frequenz.value).toBe(roh);
+    }
+    await fireEvent.blur(f.frequenz);
+    expect(f.frequenz.value).toBe('2,4');
+  });
+
+  it('kennzeichnet unlesbaren Text und verwirft ihn beim Verlassen', async () => {
+    const { f } = mitHost();
+    await fireEvent.input(f.frequenz, { target: { value: 'abc' } });
+    expect(f.frequenz.getAttribute('aria-invalid')).toBe('true');
+    await fireEvent.blur(f.frequenz);
+    expect(f.frequenz.value).toBe('');
+    expect(f.frequenz.hasAttribute('aria-invalid')).toBe(false);
   });
 });

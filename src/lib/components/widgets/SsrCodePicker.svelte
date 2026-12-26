@@ -10,10 +10,9 @@
   interface Props {
     /** Vierstelliger Code, Ziffern in der Reihenfolge A B C D */
     code: string;
-    disabled?: boolean;
   }
 
-  let { code = $bindable(), disabled = false }: Props = $props();
+  let { code = $bindable() }: Props = $props();
 
   const DIGIT_LABELS = ['Ziffer A', 'Ziffer B', 'Ziffer C', 'Ziffer D'] as const;
   const OCTAL_OPTIONS = Array.from({ length: 8 }, (_, value) => ({
@@ -31,7 +30,7 @@
   }
 </script>
 
-<fieldset class="picker" {disabled}>
+<fieldset class="picker">
   <legend class="picker__legend">Squawk-Code (Modus A)</legend>
   <div class="picker__digits">
     {#each DIGIT_LABELS as label, index (label)}
@@ -68,7 +67,7 @@
   }
 
   .picker__legend {
-    padding: 0 0.25rem;
+    padding: 0;
     font-size: var(--font-size-xs);
     font-weight: var(--font-weight-semibold);
     color: var(--color-ink-subtle);

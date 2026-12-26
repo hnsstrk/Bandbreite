@@ -11,6 +11,7 @@ import {
   coChannelCirDb,
   hexCells,
   hexCenter,
+  hexCorner,
   hexPoints,
   reuseDistanceM,
   reuseRatio,
@@ -102,6 +103,13 @@ describe('Einfärbung des Sechseckrasters', () => {
       const distance = Math.hypot(center.x, center.y);
       expect(distance, `N=${option.n}`).toBeCloseTo(size * Math.sqrt(3 * option.n), 6);
     }
+  });
+
+  it('Zellradius R endet an der Ecke, Nachbarn liegen √3·R entfernt', () => {
+    const corner = hexCorner(0, 0, 10, 0);
+    expect(Math.hypot(corner.x, corner.y)).toBeCloseTo(10, 10);
+    expect(hexPoints(0, 0, 10).split(' ')[0]).toBe(`${corner.x.toFixed(2)},${corner.y.toFixed(2)}`);
+    expect(hexCenter(1, 0, 10).x).toBeCloseTo(10 * Math.sqrt(3), 10);
   });
 
   it('hexCells liefert 1 + 3·n·(n+1) Zellen und hexPoints sechs Ecken', () => {

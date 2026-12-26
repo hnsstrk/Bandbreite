@@ -1,78 +1,64 @@
 <script lang="ts">
-  /**
-   * Merkregel-Tabelle des Pegelrechners: dB-Stufe, Leistungs- und
-   * Spannungsfaktor. Die Zahlen werden gerechnet, nicht abgeschrieben.
-   */
-  import { formatNumberAuto } from '$lib/utils/formatting';
+  /** Merkregeln: dB-Stufe mit Leistungs- und Spannungsfaktor, gerechnet statt abgeschrieben. */
+  import { shortNumber } from '$lib/components/plot';
   import { buildDecibelTable } from '$lib/utils/decibel';
+  import { formatPowerDb } from '$lib/utils/formatting';
+  import CalculatorSection from './CalculatorSection.svelte';
 
   interface Props {
-    /** Aktuell gewähltes Verhältnis in dB — die passende Zeile wird markiert. */
+    /** Eingestelltes Verhältnis in dB; der passende Eintrag wird markiert. */
     activeDb?: number;
   }
 
   let { activeDb }: Props = $props();
 
-  const rows = buildDecibelTable();
+  const rows = buildDecibelTable().sort((a, b) => a.db - b.db);
 </script>
 
-<div class="table-scroll">
-  <table class="memo">
-    <caption>Merkregeln: dB, Leistungsfaktor und Spannungsfaktor</caption>
-    <thead>
-      <tr>
-        <th scope="col">Pegel</th>
-        <th scope="col">Leistung ×</th>
-        <th scope="col">Spannung ×</th>
-      </tr>
-    </thead>
-    <tbody>
-      {#each rows as row (row.db)}
-        <tr class:memo__row--active={activeDb === row.db}>
-          <th scope="row">{row.db > 0 ? '+' : ''}{row.db} dB</th>
-          <td>{formatNumberAuto(row.powerRatio)}</td>
-          <td>{formatNumberAuto(row.voltageRatio)}</td>
-        </tr>
-      {/each}
-    </tbody>
-  </table>
-</div>
+<CalculatorSection title="Merkregeln">
+  <ul>
+    {#each rows as row (row.db)}
+      <li aria-current={activeDb === row.db ? 'true' : undefined}>
+        <strong>{formatPowerDb(row.db, 0, true)}</strong>
+        <span>Leistung × {shortNumber(row.powerRatio)}</span>
+        <span>Spannung × {shortNumber(row.voltageRatio)}</span>
+      </li>
+    {/each}
+  </ul>
+</CalculatorSection>
 
 <style>
-  .memo {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
+  ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+    gap: 0 1rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
 
-  .memo caption {
-    text-align: left;
-    padding-bottom: 0.5rem;
-    font-size: var(--font-size-xs);
-    color: var(--color-ink-subtle);
-  }
-
-  .memo th,
-  .memo td {
-    padding: 0.375rem 0.75rem;
-    text-align: right;
+  li {
+    padding: 0.375rem 0.5rem;
     border-bottom: 1px solid var(--color-line-subtle);
+    font-size: var(--font-size-sm);
+    line-height: 1.125rem;
     font-variant-numeric: tabular-nums;
-  }
-
-  .memo thead th {
-    text-align: right;
     color: var(--color-ink-muted);
-    font-weight: var(--font-weight-semibold);
   }
 
-  .memo tbody th {
-    text-align: left;
-    font-family: var(--font-mono);
-  }
-
-  .memo__row--active {
+  li[aria-current] {
     background-color: var(--color-brand-soft);
     color: var(--color-brand-ink);
+  }
+
+  strong,
+  span {
+    display: block;
+  }
+
+  strong {
+    font-size: var(--font-size-base);
+    line-height: 1.375rem;
+    color: var(--color-ink);
   }
 </style>

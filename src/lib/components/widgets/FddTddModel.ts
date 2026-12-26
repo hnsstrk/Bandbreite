@@ -147,6 +147,43 @@ export function guardTimeS(symbols: number, subcarrierSpacingHz: number): number
   return Math.max(0, Math.round(symbols)) * symbolDurationS(subcarrierSpacingHz);
 }
 
+/** Anteil des Downlinks an den belegten Symbolen des Sonderslots. Annahme: 70 %. */
+const SPECIAL_DL_SHARE = 0.7;
+
+/**
+ * Aufteilung des Sonderslots in Symbole: Downlink, Schutzzeit, Uplink. Die Norm
+ * lässt viele Formate zu (TS 38.213 §11.1); gezeichnet wird ein typisches.
+ */
+export function specialSlotSymbols(guardSymbols: number): {
+  dl: number;
+  guard: number;
+  ul: number;
+} {
+  const guard = Math.min(SYMBOLS_PER_SLOT, Math.max(0, Math.round(guardSymbols)));
+  const dl = Math.round((SYMBOLS_PER_SLOT - guard) * SPECIAL_DL_SHARE);
+  return { dl, guard, ul: SYMBOLS_PER_SLOT - guard - dl };
+}
+
+/** Ein Zeitabschnitt mit einer Richtung; `from` und `to` in Slots. */
+export interface DuplexSegment {
+  direction: 'dl' | 'ul';
+  from: number;
+  to: number;
+}
+
+/** Belegte Zeitabschnitte eines Musters; die Schutzzeit bleibt als Lücke. */
+export function duplexSegments(pattern: SlotKind[], guardSymbols: number): DuplexSegment[] {
+  const special = specialSlotSymbols(guardSymbols);
+  return pattern.flatMap((kind, slot): DuplexSegment[] => {
+    if (kind === 'D') return [{ direction: 'dl', from: slot, to: slot + 1 }];
+    if (kind === 'U') return [{ direction: 'ul', from: slot, to: slot + 1 }];
+    return [
+      { direction: 'dl', from: slot, to: slot + special.dl / SYMBOLS_PER_SLOT },
+      { direction: 'ul', from: slot + 1 - special.ul / SYMBOLS_PER_SLOT, to: slot + 1 }
+    ];
+  });
+}
+
 /**
  * Größte Zellentfernung, die eine Schutzzeit erlaubt: In der Lücke muss das
  * letzte Downlink-Symbol den entferntesten Teilnehmer erreicht haben und

@@ -1,7 +1,7 @@
 // @vitest-environment node
 /**
  * Render-Tests (SSR): Die Wissen-Widgets und die vier Kapitel rendern ohne Fehler,
- * enthalten SVG, Regler, sr-only-Wertetabellen, korrekte Überschriftenhierarchie
+ * enthalten SVG, Regler, aufklappbare Wertetabellen, korrekte Überschriftenhierarchie
  * und eindeutige IDs.
  *
  * Läuft bewusst in der Node-Umgebung: Dann kompiliert Vite die Komponenten für den
@@ -16,7 +16,6 @@ import { JSDOM } from 'jsdom';
 import type { Component } from 'svelte';
 import RadarPulseWidget from '$lib/components/widgets/RadarPulseWidget.svelte';
 import DopplerWidget from '$lib/components/widgets/DopplerWidget.svelte';
-import RcsComparisonWidget from '$lib/components/widgets/RcsComparisonWidget.svelte';
 import FresnelWidget from '$lib/components/widgets/FresnelWidget.svelte';
 import DecibelPlayground from '$lib/components/widgets/DecibelPlayground.svelte';
 import AttenuationWindowsWidget from '$lib/components/widgets/AttenuationWindowsWidget.svelte';
@@ -25,7 +24,6 @@ import FmcwWidget from '$lib/components/widgets/FmcwWidget.svelte';
 import BlindSpeedWidget from '$lib/components/widgets/BlindSpeedWidget.svelte';
 import SsrInterrogationWidget from '$lib/components/widgets/SsrInterrogationWidget.svelte';
 import EmWaveWidget from '$lib/components/widgets/EmWaveWidget.svelte';
-import FieldStrengthWidget from '$lib/components/widgets/FieldStrengthWidget.svelte';
 import NearFarFieldWidget from '$lib/components/widgets/NearFarFieldWidget.svelte';
 import PolarizationLossWidget from '$lib/components/widgets/PolarizationLossWidget.svelte';
 import LogLinearWidget from '$lib/components/widgets/LogLinearWidget.svelte';
@@ -70,16 +68,14 @@ function renderToDom(component: AnyComponent, props: Record<string, unknown> = {
 const WIDGETS: { name: string; component: AnyComponent; sliders: number }[] = [
   { name: 'RadarPulseWidget', component: RadarPulseWidget, sliders: 3 },
   { name: 'DopplerWidget', component: DopplerWidget, sliders: 1 },
-  { name: 'RcsComparisonWidget', component: RcsComparisonWidget, sliders: 0 },
   { name: 'FresnelWidget', component: FresnelWidget, sliders: 5 },
-  { name: 'DecibelPlayground', component: DecibelPlayground, sliders: 6 },
+  { name: 'DecibelPlayground', component: DecibelPlayground, sliders: 5 },
   { name: 'AttenuationWindowsWidget', component: AttenuationWindowsWidget, sliders: 2 },
-  { name: 'PropagationSandbox', component: PropagationSandbox, sliders: 3 },
+  { name: 'PropagationSandbox', component: PropagationSandbox, sliders: 2 },
   { name: 'FmcwWidget', component: FmcwWidget, sliders: 3 },
   { name: 'BlindSpeedWidget', component: BlindSpeedWidget, sliders: 3 },
   { name: 'SsrInterrogationWidget', component: SsrInterrogationWidget, sliders: 1 },
   { name: 'EmWaveWidget', component: EmWaveWidget, sliders: 2 },
-  { name: 'FieldStrengthWidget', component: FieldStrengthWidget, sliders: 3 },
   { name: 'NearFarFieldWidget', component: NearFarFieldWidget, sliders: 3 },
   { name: 'PolarizationLossWidget', component: PolarizationLossWidget, sliders: 1 },
   { name: 'LogLinearWidget', component: LogLinearWidget, sliders: 2 },
@@ -89,10 +85,10 @@ const WIDGETS: { name: string; component: AnyComponent; sliders: number }[] = [
   { name: 'TwoRayWidget', component: TwoRayWidget, sliders: 4 },
   { name: 'IonosphereDayNightWidget', component: IonosphereDayNightWidget, sliders: 2 },
   { name: 'DipoleCurrentWidget', component: DipoleCurrentWidget, sliders: 1 },
-  { name: 'OfdmWidget', component: OfdmWidget, sliders: 2 },
+  { name: 'OfdmWidget', component: OfdmWidget, sliders: 3 },
   { name: 'CellReuseWidget', component: CellReuseWidget, sliders: 3 },
   { name: 'FmMultiplexWidget', component: FmMultiplexWidget, sliders: 1 },
-  { name: 'DabSfnWidget', component: DabSfnWidget, sliders: 2 },
+  { name: 'DabSfnWidget', component: DabSfnWidget, sliders: 3 },
   { name: 'ModeBandwidthWidget', component: ModeBandwidthWidget, sliders: 0 },
   { name: 'VorWidget', component: VorWidget, sliders: 2 },
   { name: 'LeoPassWidget', component: LeoPassWidget, sliders: 3 },
@@ -109,11 +105,13 @@ const WIDGETS: { name: string; component: AnyComponent; sliders: number }[] = [
 
 describe('Widgets rendern', () => {
   for (const widget of WIDGETS) {
-    it(`${widget.name}: SVG, Regler, sr-only-Wertetabelle, Titel als h3`, () => {
+    it(`${widget.name}: SVG, Regler, aufklappbare Wertetabelle, Titel als h3`, () => {
       const root = renderToDom(widget.component);
       expect(root.querySelector('svg')).not.toBeNull();
       expect(root.querySelectorAll('input[type="range"]')).toHaveLength(widget.sliders);
-      expect(root.querySelector('.sr-only table')).not.toBeNull();
+      // Die Frequenzzuweisung ist selbst eine Tabelle und braucht keine zweite
+      const table = widget.name === 'RadioServiceFlowWidget' ? 'table' : 'details table';
+      expect(root.querySelector(table)).not.toBeNull();
       expect(root.querySelector('h3')).not.toBeNull();
       // Jeder Regler hat ein verbundenes Label
       for (const input of root.querySelectorAll('input[type="range"]')) {
@@ -122,12 +120,16 @@ describe('Widgets rendern', () => {
     });
   }
 
-  it('Animierte Widgets haben einen Pause-Button mit aria-pressed', () => {
+  it('Animierte Widgets stehen anfangs und haben den Knopf „Abspielen"', () => {
     for (const component of [
       RadarPulseWidget,
       DopplerWidget,
+      FmcwWidget,
+      BlindSpeedWidget,
+      SsrInterrogationWidget,
+      EmWaveWidget,
+      VorWidget,
       LogLinearWidget,
-      InverseSquareWidget,
       PhasorWidget,
       IonosphereDayNightWidget,
       DipoleCurrentWidget,
@@ -135,19 +137,21 @@ describe('Widgets rendern', () => {
       CospasSarsatChainWidget
     ]) {
       const root = renderToDom(component);
-      expect(root.querySelector('button[aria-pressed]')).not.toBeNull();
+      const start = [...root.querySelectorAll('button')].find(
+        (b) => b.textContent?.trim() === 'Abspielen'
+      );
+      expect(start).toBeDefined();
     }
   });
 
-  it('RadioServiceFlowWidget: vier anklickbare Stufen, genau eine ausgewählt', () => {
+  it('RadioServiceFlowWidget: fünf anklickbare Stufen, genau eine ausgewählt', () => {
     const root = renderToDom(RadioServiceFlowWidget);
-    expect(root.querySelector('[role="listbox"]')).not.toBeNull();
-    expect(root.querySelectorAll('[role="option"]')).toHaveLength(4);
-    expect(root.querySelectorAll('[role="option"][aria-selected="true"]')).toHaveLength(1);
+    expect(root.querySelectorAll('tbody th button')).toHaveLength(5);
+    expect(root.querySelectorAll('tbody th button[aria-pressed="true"]')).toHaveLength(1);
   });
 
-  it('RcsComparisonWidget: Listbox mit allen Referenzobjekten', () => {
-    const root = renderToDom(RcsComparisonWidget);
+  it('RadarRangeWidget: Listbox mit allen Referenzobjekten', () => {
+    const root = renderToDom(RadarRangeWidget);
     expect(root.querySelector('[role="listbox"]')).not.toBeNull();
     expect(root.querySelectorAll('[role="option"]')).toHaveLength(RCS_REFERENCE.length);
     expect(root.querySelectorAll('[role="option"][aria-selected="true"]')).toHaveLength(1);
@@ -169,7 +173,7 @@ describe('Kapitel rendern', () => {
       const root = renderToDom(ArticleLayout, { article });
       expect(root.querySelector('h1')?.textContent).toContain(article.title);
       expect(root.querySelectorAll('.ui-goals li').length).toBe(article.goals.length);
-      expect(root.querySelectorAll('.ui-toc__link').length).toBeGreaterThanOrEqual(
+      expect(root.querySelectorAll('.toc a').length).toBeGreaterThanOrEqual(
         article.sections.length
       );
       for (const section of article.sections) {

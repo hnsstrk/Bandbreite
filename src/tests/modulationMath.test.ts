@@ -4,6 +4,7 @@ import {
   amSidebandPowerRatio,
   amplitudeToDb,
   besselJ,
+  besselSeries,
   carsonBandwidthHz,
   constellationPoints,
   gaussianFrom,
@@ -159,12 +160,42 @@ describe('Besselreihe und Spektrum', () => {
     const bpsk = spectrumLines('bpsk', BASE);
     const erste = (lines: typeof ask, offset: number) =>
       lines.find((line) => line.offsetHz === offset)?.amplitude ?? 0;
-    expect(erste(ask, BASE.messageHz)).toBeCloseTo(1 / Math.PI, 12);
-    expect(erste(ask, 3 * BASE.messageHz)).toBeCloseTo(1 / (3 * Math.PI), 12);
-    expect(erste(ask, BASE.messageHz)).toBeCloseTo(erste(bpsk, BASE.messageHz) / 2, 12);
+    // Ein Symbol dauert 1/f_m, die Folge 1-0-1-0 also 2/f_m: Grundfrequenz f_m/2.
+    const grundHz = BASE.messageHz / 2;
+    expect(erste(ask, grundHz)).toBeCloseTo(1 / Math.PI, 12);
+    expect(erste(ask, 3 * grundHz)).toBeCloseTo(1 / (3 * Math.PI), 12);
+    expect(erste(ask, grundHz)).toBeCloseTo(erste(bpsk, grundHz) / 2, 12);
     // Der Träger bleibt bei ASK erhalten.
     expect(erste(ask, 0)).toBeCloseTo(0.5, 12);
   });
+
+  it.each(['ask', 'bpsk'] as const)(
+    'zeigt bei %s genau die Linien, die im gezeichneten Zeitsignal stecken',
+    (kind) => {
+      // Fourier-Analyse des Zeitsignals über acht Symbole. Eine Linie mit der
+      // Ablage Δ trägt die Amplitude 2·|∫ s(t)·e^(−j2π(f_c+Δ)t) dt| / Dauer.
+      const durationS = 8 / BASE.messageHz;
+      const count = 64_000;
+      const wave = generateWaveform(kind, BASE, count + 1, durationS);
+      const measured = (offsetHz: number) => {
+        let re = 0;
+        let im = 0;
+        for (let n = 0; n < count; n += 1) {
+          const angle = 2 * Math.PI * (BASE.carrierHz + offsetHz) * wave.time[n];
+          re += wave.modulated[n] * Math.cos(angle);
+          im -= wave.modulated[n] * Math.sin(angle);
+        }
+        return (2 * Math.hypot(re, im)) / count;
+      };
+      const lines = spectrumLines(kind, BASE);
+      for (let half = -4; half <= 4; half += 1) {
+        const offsetHz = (half * BASE.messageHz) / 2;
+        const drawn = lines.find((line) => line.offsetHz === offsetHz)?.amplitude ?? 0;
+        // Toleranz: Die Spiegelanteile um −f_c verschieben die Werte leicht.
+        expect(Math.abs(measured(offsetHz) - drawn)).toBeLessThan(0.02);
+      }
+    }
+  );
 
   it('lässt bei BPSK den Träger weg', () => {
     const lines = spectrumLines('bpsk', BASE);
@@ -177,6 +208,38 @@ describe('Besselreihe und Spektrum', () => {
     const lower = lines.filter((line) => line.offsetHz < 0);
     expect(upper.length).toBe(lower.length);
     expect(upper.length).toBeGreaterThan(3);
+  });
+
+  it('bleibt bei großem Modulationsindex richtig', () => {
+    // Referenz: Integraldarstellung J_n(x) = 1/π·∫₀^π cos(nτ − x·sin τ) dτ.
+    const integral = (n: number, x: number) => {
+      const steps = 4000;
+      let sum = 0;
+      for (let k = 0; k < steps; k += 1) {
+        const tau = ((k + 0.5) * Math.PI) / steps;
+        sum += Math.cos(n * tau - x * Math.sin(tau));
+      }
+      return sum / steps;
+    };
+    for (const x of [0.01, 1, 20, 75, 240]) {
+      const series = besselSeries(300, x);
+      for (const n of [0, 1, 2, 19, 60, 239, 260]) {
+        expect(series[n]).toBeCloseTo(integral(n, x), 9);
+      }
+    }
+    expect(besselJ(1, -2)).toBeCloseTo(-besselJ(1, 2), 12);
+  });
+
+  it('zeigt bei FM mit β = 240 die volle Breite und die ganze Leistung', () => {
+    const params = { ...BASE, deviationHz: 120_000, messageHz: 500 };
+    const lines = spectrumLines('fm', params);
+    const edgeHz = Math.max(...lines.map((line) => line.offsetHz));
+    expect(edgeHz).toBeGreaterThan(params.deviationHz);
+    expect(edgeHz).toBeLessThan(1.1 * params.deviationHz);
+    // Die Hüllkurve ist konstant, also bleibt die Leistungssumme 1.
+    const power = lines.reduce((sum, line) => sum + line.amplitude ** 2, 0);
+    expect(power).toBeGreaterThan(0.99);
+    expect(power).toBeLessThanOrEqual(1 + 1e-9);
   });
 
   it('begrenzt den Pegel nach unten', () => {
@@ -229,6 +292,47 @@ describe('Gray-Codierung und Konstellationen', () => {
     expect(points).toHaveLength(64);
     expect(points.every((point) => point.bits.length === 6)).toBe(true);
     expect(idealSpectralEfficiency('qam64')).toBe(6);
+  });
+
+  // 3GPP TS 36.211 V10.0.0, Tab. 7.1.2-1 (QPSK), 7.1.3-1 (16-QAM), 7.1.4-1 (64-QAM):
+  // Bitmuster → I und Q in Vielfachen von 1/√2, 1/√10 und 1/√42.
+  it.each([
+    ['qpsk', 2, '00', 1, 1],
+    ['qpsk', 2, '01', 1, -1],
+    ['qpsk', 2, '10', -1, 1],
+    ['qpsk', 2, '11', -1, -1],
+    ['qam16', 10, '0000', 1, 1],
+    ['qam16', 10, '0001', 1, 3],
+    ['qam16', 10, '0010', 3, 1],
+    ['qam16', 10, '0111', 3, -3],
+    ['qam16', 10, '1001', -1, 3],
+    ['qam16', 10, '1110', -3, -1],
+    ['qam64', 42, '000000', 3, 3],
+    ['qam64', 42, '000001', 3, 1],
+    ['qam64', 42, '000100', 3, 5],
+    ['qam64', 42, '000111', 1, 7],
+    ['qam64', 42, '001010', 7, 3],
+    ['qam64', 42, '010001', 3, -1],
+    ['qam64', 42, '101110', -7, 5]
+  ] as const)('%s ordnet nach TS 36.211 zu (1/√%i): %s → (%i, %i)', (scheme, norm, bits, i, q) => {
+    const point = constellationPoints(scheme).find((entry) => entry.bits === bits);
+    expect(point?.i).toBeCloseTo(i / Math.sqrt(norm), 12);
+    expect(point?.q).toBeCloseTo(q / Math.sqrt(norm), 12);
+  });
+
+  it('unterscheidet benachbarte Rasterpunkte senkrecht wie waagerecht in einem Bit', () => {
+    for (const scheme of ['qpsk', 'qam16', 'qam64'] as const) {
+      const points = constellationPoints(scheme);
+      const step = Math.min(
+        ...points.slice(1).map((p) => Math.hypot(p.i - points[0].i, p.q - points[0].q))
+      );
+      for (const a of points) {
+        for (const b of points) {
+          if (Math.abs(Math.hypot(a.i - b.i, a.q - b.q) - step) > 1e-9) continue;
+          expect([...a.bits].filter((bit, k) => bit !== b.bits[k])).toHaveLength(1);
+        }
+      }
+    }
   });
 
   it('legt BPSK auf die reelle Achse', () => {

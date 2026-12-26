@@ -3,7 +3,6 @@
    * Detailtafel zu einem ausgewählten Funkdienst: Beschreibung, alle
    * Zuweisungen mit Status, Beispielsysteme und Quellenangabe.
    */
-  import Badge from '$lib/components/ui/Badge.svelte';
   import { formatFrequencyRange } from '$lib/data/bands';
   import type { RadioService } from '$lib/data/radioServices';
   import { ALLOCATION_STATUS_LABELS } from './serviceSpectrum.svelte';
@@ -19,13 +18,13 @@
 <div class="detail">
   <div class="detail__head">
     <h4>{service.nameDE}</h4>
-    <Badge tone="brand">{groupLabel}</Badge>
+    <span class="detail__group">{groupLabel}</span>
   </div>
   <p class="detail__en">{service.nameEN}</p>
   <p>{service.descriptionDE}</p>
 
   <div class="table-scroll">
-    <table>
+    <table class="data-table">
       <caption>Zuweisungen in ITU-Region 1</caption>
       <thead>
         <tr>
@@ -81,15 +80,10 @@
   }
 
   .detail__en,
+  .detail__group,
   .detail__source {
     font-size: var(--font-size-xs);
     color: var(--color-ink-subtle);
-  }
-
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: var(--font-size-sm);
   }
 
   caption {
@@ -97,17 +91,5 @@
     padding-bottom: 0.375rem;
     font-size: var(--font-size-xs);
     color: var(--color-ink-subtle);
-  }
-
-  th,
-  td {
-    padding: 0.375rem 0.75rem 0.375rem 0;
-    text-align: left;
-    border-bottom: 1px solid var(--color-line-subtle);
-    color: var(--color-ink-muted);
-  }
-
-  thead th {
-    color: var(--color-ink);
   }
 </style>

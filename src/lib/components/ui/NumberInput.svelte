@@ -5,7 +5,7 @@
    * `value` ist immer der Wert in der Basiseinheit. Das sichtbare Feld
    * zeigt ihn in der gewählten Einheit; Feld und Regler schreiben denselben
    * gebundenen Wert. Die Abbildungs- und Prüflogik liegt in
-   * `numberInput.svelte.ts`.
+   * `numberInputLogic.svelte.ts`.
    */
   import {
     SLIDER_RESOLUTION,
@@ -20,8 +20,10 @@
     type NumberPreset,
     type ScaleMode,
     type UnitOption
-  } from './numberInput.svelte';
+  } from './numberInputLogic.svelte';
   import NumberInputPresets from './NumberInputPresets.svelte';
+  import MathText from './MathText.svelte';
+  import { spokenSubscripts } from '$lib/utils/subscript';
 
   interface Props {
     label: string;
@@ -73,6 +75,7 @@
 
   const uid = $props.id();
   const fieldId = $derived(id ?? uid);
+  const spokenLabel = $derived(spokenSubscripts(label));
   const messageId = $derived(`${fieldId}-msg`);
   const unitId = $derived(`${fieldId}-unit`);
 
@@ -146,12 +149,7 @@
 </script>
 
 <div class="ui-number {klass}">
-  <div class="ui-number__top">
-    <label class="ui-number__label" for={fieldId}>{label}</label>
-    {#if presets.length > 0}
-      <NumberInputPresets {label} {presets} {value} {disabled} onselect={applyPreset} />
-    {/if}
-  </div>
+  <label class="ui-number__label" for={fieldId}><MathText text={label} /></label>
 
   <div class="ui-number__row">
     <input
@@ -169,7 +167,7 @@
       onkeydown={handleKeydown}
     />
     {#if units.length > 1}
-      <label class="sr-only" for={unitId}>Einheit für {label}</label>
+      <label class="sr-only" for={unitId}>Einheit für {spokenLabel}</label>
       <select id={unitId} class="ui-number__unit" value={activeUnit?.id} {disabled} onchange={handleUnitChange}>
         {#each units as option (option.id)}
           <option value={option.id}>{option.symbol}</option>
@@ -189,10 +187,14 @@
       step="1"
       value={sliderPosition}
       {disabled}
-      aria-label="{label} — Schieberegler"
+      aria-label="{spokenLabel} — Schieberegler"
       aria-valuetext="{displayValue}{activeUnit ? ` ${activeUnit.symbol}` : ''}"
       oninput={handleSlider}
     />
+  {/if}
+
+  {#if presets.length > 0}
+    <NumberInputPresets {label} {presets} {value} {disabled} onselect={applyPreset} />
   {/if}
 
   {#if message}
@@ -200,7 +202,7 @@
       {message}
     </p>
   {:else if hint}
-    <p class="ui-number__message" id={messageId}>{hint}</p>
+    <p class="ui-number__message" id={messageId}><MathText text={hint} /></p>
   {/if}
 </div>
 
@@ -212,46 +214,43 @@
     min-width: 0;
   }
 
-  .ui-number__top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.75rem;
-    flex-wrap: wrap;
-  }
   .ui-number__label {
     font-size: var(--font-size-xs);
-    font-weight: var(--font-weight-medium);
-    color: var(--color-ink-muted);
+    color: var(--color-ink-subtle);
   }
 
   .ui-number__row {
     display: flex;
-    gap: 0.375rem;
     min-width: 0;
   }
 
   .ui-number__field,
   .ui-number__unit {
-    min-height: 2rem;
+    min-height: 2.25rem;
     padding: 0.25rem 0.5rem;
     background-color: var(--color-input);
     color: var(--color-ink);
     border: 1px solid var(--color-line-strong);
     border-radius: var(--radius-control);
-    font-size: var(--font-size-sm);
+    font-size: var(--font-size-base);
     transition: border-color var(--transition-fast);
   }
 
   .ui-number__field {
     flex: 1 1 auto;
     min-width: 0;
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
 
+  /* Die Einheit sitzt am Feld. */
+  .ui-number__field:not(:last-child) {
+    border-right: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+
   .ui-number__field[aria-invalid='true'] {
-    border-color: var(--color-danger);
+    border: 2px solid var(--color-danger);
   }
 
   .ui-number__unit {
@@ -259,12 +258,20 @@
     font-family: inherit;
     cursor: pointer;
   }
+  .ui-number__unit,
+  .ui-number__unit-static {
+    border: 1px solid var(--color-line-strong);
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    background-color: var(--color-elevated);
+  }
   .ui-number__unit-static {
     display: inline-flex;
     align-items: center;
     padding-inline: 0.5rem;
+    border-radius: var(--radius-control);
     font-size: var(--font-size-sm);
-    color: var(--color-ink-subtle);
+    color: var(--color-ink-muted);
   }
 
   .ui-number__message {
@@ -274,5 +281,13 @@
   }
   .ui-number__message--error {
     color: var(--color-danger-ink);
+  }
+
+  @media (max-width: 767px) {
+    .ui-number__field,
+    .ui-number__unit {
+      min-height: 2.5rem;
+      font-size: 16px; /* verhindert den iOS-Zoom beim Fokussieren */
+    }
   }
 </style>

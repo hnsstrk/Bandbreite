@@ -39,9 +39,9 @@ export function bandSpan(band: MobileBand): { minHz: number; maxHz: number } {
   };
 }
 
-/** Gepaarte Bandbreite je Richtung in Hz (bei TDD die gemeinsame Bandbreite). */
+/** Bandbreite je Richtung in Hz; bei TDD und reinen Downlink-Bändern die des Downlinks. */
 export function bandwidthHz(band: MobileBand): number {
-  return band.duplex === 'TDD'
+  return band.duplex !== 'FDD'
     ? band.downlinkMaxHz - band.downlinkMinHz
     : Math.min(band.uplinkMaxHz - band.uplinkMinHz, band.downlinkMaxHz - band.downlinkMinHz);
 }

@@ -4,8 +4,7 @@
    * Regler, Fußnote und aufklappbare Wertetabelle.
    *
    * Neue Diagramme setzen einen `Plot` hinein (siehe `plot/README.md`); er misst
-   * seine Breite selbst. `width`, `minWidth` und `legend` brauchen nur noch
-   * Diagramme mit `viewBox`.
+   * seine Breite selbst.
    */
   import type { Snippet } from 'svelte';
   import Stage from '$lib/components/plot/Stage.svelte';
@@ -21,12 +20,6 @@
     interactive?: boolean;
     /** Regler immer unter das Diagramm */
     stacked?: boolean;
-    /** Gemessene Breite der Zeichenfläche in Pixeln */
-    width?: number;
-    /** Mindestbreite von Diagrammen mit `viewBox`; darunter wird gescrollt */
-    minWidth?: number;
-    /** Legende unter dem Titel */
-    legend?: Snippet;
     /** Ablesung über dem Diagramm: `ResultCard`s */
     readout?: Snippet;
     /** Regler neben oder unter dem Diagramm */
@@ -48,9 +41,6 @@
     description,
     interactive = false,
     stacked = false,
-    width = $bindable(0),
-    minWidth = 500,
-    legend,
     readout,
     controls,
     dataTable,
@@ -77,22 +67,7 @@
     </div>
   {/if}
 
-  {#if legend}
-    <div class="ui-chart__legend">{@render legend()}</div>
-  {/if}
-
-  <Stage
-    {description}
-    {interactive}
-    {stacked}
-    bind:width
-    {minWidth}
-    {readout}
-    {controls}
-    {dataTable}
-    {footnote}
-    {children}
-  />
+  <Stage {description} {interactive} {stacked} {readout} {controls} {dataTable} {footnote} {children} />
 </figure>
 
 <style>
@@ -123,14 +98,5 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.375rem;
-  }
-
-  .ui-chart__legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem 1rem;
-    margin-bottom: 0.375rem;
-    font-size: var(--font-size-xs);
-    color: var(--color-ink-muted);
   }
 </style>

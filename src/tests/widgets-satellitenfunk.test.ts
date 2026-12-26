@@ -104,7 +104,7 @@ describe('Randdurchgänge', () => {
     expect(knapp.durationS).toBeGreaterThan(0);
   });
 
-  it('sampleAt findet die nächstgelegene Stützstelle', () => {
+  it('sampleAt liest zwischen den Stützstellen und bleibt im Durchgang', () => {
     const profile = passProfile(
       LEO_PASS_LIMITS.altitudeM.default,
       LEO_PASS_LIMITS.maxElevationDeg.default,
@@ -113,5 +113,11 @@ describe('Randdurchgänge', () => {
     );
     expect(sampleAt(profile, 0)?.timeS).toBeCloseTo(0, 6);
     expect(sampleAt(profile, -1e9)?.timeS).toBe(profile.samples[0].timeS);
+    expect(sampleAt(profile, 1e9)?.timeS).toBe(profile.samples[20].timeS);
+
+    const [from, to] = profile.samples.slice(4, 6);
+    const middle = sampleAt(profile, (from.timeS + to.timeS) / 2);
+    expect(middle?.elevationDeg).toBeCloseTo((from.elevationDeg + to.elevationDeg) / 2, 6);
+    expect(middle?.dopplerHz).toBeCloseTo((from.dopplerHz + to.dopplerHz) / 2, 6);
   });
 });

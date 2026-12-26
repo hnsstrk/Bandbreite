@@ -283,7 +283,6 @@ Die Regler stehen ab 1184 px Rahmenbreite neben der Bühne, sonst darunter.
   stehen. Ohne die Angabe ist die Bühne für Screenreader ein Bild und die Bedienung unsichtbar.
 - `children` bekommt die gemessene Bühnenbreite, 0 vor der Messung. Damit mehrere `Plot`s
   neben- oder untereinander stellen.
-- Alte Diagramme mit `viewBox` laufen in beiden Rahmen weiter. Nach dem Umbau `minWidth` weglassen.
 
 ## Beispiel: Diagramm
 

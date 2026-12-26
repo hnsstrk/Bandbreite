@@ -39,7 +39,6 @@
 
 <ChartFrame
   description="Betrag der Spannung entlang der Speiseleitung bis zur Antenne. Bei Anpassung ist sie überall gleich. Je schlechter die Anpassung, desto weiter liegen Maxima und Minima auseinander; sie folgen im Abstand einer halben Wellenlänge aufeinander."
-  minWidth={0}
   footnote="Spannung bezogen auf die hinlaufende Welle; gestrichelt: angepasste Leitung. Gerechnet für eine verlustfreie Leitung und eine reelle Antennenimpedanz über dem Wellenwiderstand. Auf einer Leitung mit Dämpfung sinkt das SWR zum Sender hin."
 >
   {#snippet readout()}

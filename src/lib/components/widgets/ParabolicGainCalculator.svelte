@@ -106,7 +106,6 @@
   <ChartFrame
     description={`Gewinn einer Parabolantenne über der Frequenz, beide Achsen im logarithmischen Maß. Drei parallele Geraden für halben, eingestellten und doppelten Durchmesser; jede Verdopplung bringt 6 dB. Eingestellt: ${formatNumber(gainDbi, 1)} dBi bei ${formatFrequency(frequencyHz)}.`}
     interactive
-    minWidth={0}
   >
     {#snippet readout()}
       <ResultCard

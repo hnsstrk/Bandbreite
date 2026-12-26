@@ -331,7 +331,7 @@ Unterkomponenten: `[C-LBIN]` `LinkBudgetInputs`, `[C-LBATM]` `LinkBudgetAtmosphe
 
 - **`[C-CHARTFRAME]`** — `charts/ChartFrame.svelte`
   Rahmen für alle Diagramme, gebaut auf `[C-STAGE]`: Titel, Ablesung, Zeichenfläche, Regler, Fußnote, aufklappbare Wertetabelle.
-  Props: `description` (Pflicht), `title?`, `level?`, `interactive?`, `stacked?`, `footnote?` · Snippets: `readout`, `controls`, `dataTable`, `actions`. `width`, `minWidth` und `legend` sind nur noch für Diagramme mit `viewBox` da.
+  Props: `description` (Pflicht), `title?`, `level?`, `interactive?`, `stacked?`, `footnote?` · Snippets: `readout`, `controls`, `dataTable`, `actions`.
 - **`[C-ATTEN]`** — `charts/AttenuationChart.svelte` · `charts/AttenuationPlot.svelte` · `charts/attenuationChartData.ts`
   Atmosphärische Dämpfung nach ITU-R P.676-13 (line-by-line), P.838-3 und P.840. `AttenuationPlot` ist das gemeinsame Diagramm der Dämpfungsseite und des Widgets `attenuation-windows`; Tabelle `[C-ATTTAB]` `charts/AttenuationTable.svelte`.
 - **`[C-FSPLCHART]`** — `charts/FSPLChart.svelte` · `charts/fsplChartData.ts` — Freiraumdämpfung über der Entfernung, auf Wunsch für mehrere Frequenzen.

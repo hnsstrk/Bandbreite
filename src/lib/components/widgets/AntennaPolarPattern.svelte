@@ -116,7 +116,6 @@
 
   <ChartFrame
     {description}
-    minWidth={0}
     footnote="Yagi und Parabol: Gaußkeule mit Rückkeule, Breite aus dem Gewinn. Nebenkeulen: gleichmäßig ausgeleuchtete Kreisapertur. Gruppe: Gruppenfaktor ohne Einzelstrahler."
   >
     {#snippet readout()}

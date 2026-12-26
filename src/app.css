@@ -663,32 +663,6 @@ input[type='range']:disabled {
 }
 
 /* ============================================
-   Chart Utility Classes
-   ============================================
-   Nur noch für `widgets/LeoPassWidget.svelte`.
-   ============================================ */
-
-.chart-grid-line {
-  stroke: var(--color-grid);
-  stroke-width: 1;
-}
-
-.chart-axis-line {
-  stroke: var(--color-axis);
-  stroke-width: 1;
-}
-
-.chart-axis-text {
-  fill: var(--color-ink-muted);
-  font-size: 12px;
-}
-
-.chart-legend-text {
-  fill: var(--color-ink-subtle);
-  font-size: 11px;
-}
-
-/* ============================================
    Responsive Adjustments
    ============================================ */
 

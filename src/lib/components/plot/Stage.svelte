@@ -14,8 +14,6 @@
     description: string;
     /** Gemessene Breite der Zeichenfläche in px */
     width?: number;
-    /** Mindestbreite alter Diagramme mit `viewBox`; darunter wird gescrollt */
-    minWidth?: number;
     /** Die Grafik ist selbst bedienbar: Gruppe statt Bild */
     interactive?: boolean;
     /** Regler immer unter die Grafik */
@@ -32,7 +30,6 @@
   let {
     description,
     width = $bindable(0),
-    minWidth = 0,
     interactive = false,
     stacked = false,
     readout,
@@ -59,12 +56,7 @@
   {#if readout}<div class="stage__readout">{@render readout()}</div>{/if}
   <div class="stage__grid" class:stage__grid--side={controls && !stacked}>
     <div class="stage__figure" bind:this={figure}>
-      <div
-        class="stage__canvas"
-        style:--canvas-min="{minWidth}px"
-        role={interactive ? 'group' : 'img'}
-        aria-label={description}
-      >
+      <div role={interactive ? 'group' : 'img'} aria-label={description}>
         {@render children(width)}
       </div>
     </div>
@@ -111,21 +103,6 @@
 
   .stage__figure:has(:global(.ui-plot)) {
     padding: 0.625rem 0.75rem;
-  }
-
-  .stage__canvas {
-    min-width: var(--canvas-min);
-  }
-
-  .stage__canvas:has(:global(.ui-plot)) {
-    min-width: 0;
-  }
-
-  /* Noch nicht umgebaute Diagramme: skalieren mit ihrer viewBox. */
-  .stage__canvas :global(svg[viewBox]:not(.ui-icon)) {
-    display: block;
-    width: 100%;
-    height: auto;
   }
 
   .stage__controls {

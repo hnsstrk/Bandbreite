@@ -72,7 +72,7 @@
   reducedMotion={loop.reducedMotion}
   ontoggle={handleToggle}
   interactive
-  footnote="Normierte Antwort eines Zweipuls-Festzeichenfilters (Skolnik, §3.2 und §3.3). Graue Bereiche: Antwort unter {percent(
+  footnote="Normierte Antwort eines Zweipuls-Festzeichenfilters (Skolnik, 3. Aufl., §3.2 und §3.3). Graue Bereiche: Antwort unter {percent(
     SUPPRESSION_THRESHOLD
   )} — Annahme für „unterdrückt“."
 >

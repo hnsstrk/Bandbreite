@@ -21,7 +21,7 @@ export const radarGrundlagenArticle: KnowledgeArticle = {
   icon: 'signal',
   lead: 'Ein Radar sendet elektromagnetische Energie aus und wertet aus, was zurückkommt. Dieses Unterkapitel klärt die vier Größen, die alles Weitere tragen: Laufzeit, Leistungsbilanz, Rückstreuquerschnitt und die Grenzen von Auflösung und Eindeutigkeit.',
   meta: [
-    { label: 'Quelle', value: 'Skolnik, Introduction to Radar Systems' },
+    { label: 'Quelle', value: 'MIT Lincoln Laboratory · Skolnik' },
     { label: 'Rechner', value: 'Radar-Reichweite' }
   ],
   goals: [
@@ -124,7 +124,7 @@ export const radarGrundlagenArticle: KnowledgeArticle = {
             'Die Empfangsleistung sinkt mit der <strong>vierten Potenz</strong> der Entfernung.',
             'Doppelte Reichweite erfordert <strong>16-fache</strong> Sendeleistung (+12 dB) – oder 16-fachen Radarquerschnitt.',
             'Der Antennengewinn wirkt quadratisch, weil dieselbe Antenne sendet und empfängt.',
-            'Systemverluste L (typisch 3–10 dB) stehen im Nenner und verkürzen die Reichweite spürbar.',
+            'Systemverluste L (Beispiel Flughafenradar: 8 dB) stehen im Nenner und verkürzen die Reichweite spürbar.',
             'Beim Sekundärradar gilt das nicht: dort läuft jede Richtung nur einmal, also mit 1/R² – siehe <a href="/wissen/radar/sekundaerradar/">Sekundärradar</a>.'
           ]
         },
@@ -155,7 +155,7 @@ export const radarGrundlagenArticle: KnowledgeArticle = {
             '<strong>Material:</strong> Metall reflektiert stark, Verbundwerkstoffe und absorbierende Beschichtungen weniger.',
             '<strong>Aspektwinkel:</strong> Der RCS ändert sich mit der Blickrichtung oft um Größenordnungen.',
             '<strong>Frequenz:</strong> Ob ein Objekt groß oder klein gegenüber λ ist, entscheidet über den Streumechanismus (Rayleigh-, Resonanz-, optischer Bereich).',
-            '<strong>Stealth:</strong> Formgebung und Absorber drücken den RCS eines Kampfflugzeugs von einigen m² auf wenige hundertstel m².'
+            '<strong>Stealth:</strong> Formgebung und Absorber drücken den RCS eines Kampfflugzeugs weit unter die sonst üblichen 2 bis 6 m². Belegte Zahlen sind nicht veröffentlicht.'
           ]
         },
         {
@@ -267,8 +267,8 @@ export const radarGrundlagenArticle: KnowledgeArticle = {
     }
   ],
   sources: [
-    'M. I. Skolnik, <em>Introduction to Radar Systems</em>, 3. Aufl., McGraw-Hill 2001 – Radargleichung (Gl. 1.7), Auflösung und Eindeutigkeit (Kap. 1 und 2).',
-    'MIT Lincoln Laboratory, <em>Introduction to Radar Systems</em>, Tafel „Examples of Radar Cross Sections“ – Radarquerschnitte.',
+    'M. I. Skolnik, <em>Introduction to Radar Systems</em>, 3. Aufl., McGraw-Hill 2001 – Radargleichung (Kap. 1 und 2), Systemverluste (§2.12), Pulswiederholfrequenz (§2.10).',
+    'MIT Lincoln Laboratory, <em>Introduction to Radar Systems</em>, „The Radar Equation“, Folien 10 und 29, und Tafel „Examples of Radar Cross Sections“ – Radargleichung, Verluste, Radarquerschnitte.',
     'IEEE Std 521-2002, <em>Standard Letter Designations for Radar-Frequency Bands</em>.'
   ]
 };

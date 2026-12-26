@@ -99,7 +99,8 @@
   <span>Zwischen gefüllt und offen liegt der Antennengewinn.</span>
   <span class="mark">
     <PowerKey kind="radiated" review /><PowerKey kind="transmitter" review />
-    oder „?“: Wert wird geprüft ({reviewed} Einträge)
+    oder „?“: Wert wird geprüft ({reviewed}
+    {reviewed === 1 ? 'Eintrag' : 'Einträge'})
   </span>
 </p>
 

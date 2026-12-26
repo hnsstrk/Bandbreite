@@ -33,7 +33,7 @@ export const RCS_MAX_M2 = 1e5;
 export const SENSITIVITY_MIN_DBM = -140;
 export const SENSITIVITY_MAX_DBM = -30;
 
-/** Systemverluste in dB (Skolnik: typisch 3–10 dB). */
+/** Systemverluste in dB (Beispiel Flughafenradar: 8 dB, MIT Lincoln Laboratory, „The Radar Equation“, Folie 29). */
 export const SYSTEM_LOSS_MIN_DB = 0;
 export const SYSTEM_LOSS_MAX_DB = 30;
 
@@ -73,7 +73,7 @@ export const RADAR_FREQUENCY_PRESETS: PresetChip[] = [
   { id: 'w', label: '77 GHz', value: 77e9, hint: 'Kfz-Radar' }
 ];
 
-/** Vollständige RCS-Liste aus der zentralen Referenztabelle (Skolnik). */
+/** Vollständige RCS-Liste aus der zentralen Referenztabelle. */
 export const RCS_PRESETS: PresetChip[] = RCS_REFERENCE.map((entry) => ({
   id: entry.id,
   label: entry.nameDE,

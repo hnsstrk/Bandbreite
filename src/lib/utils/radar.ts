@@ -2,9 +2,12 @@
  * Radar-Grundrechnungen (monostatisches Pulsradar).
  *
  * Quellen:
- * - Skolnik, Introduction to Radar Systems, 3. Aufl., Gl. (1.7) Radargleichung mit Systemverlusten,
- *   §2.x Doppler, §2.10 eindeutige Entfernung/Geschwindigkeit
- * - Skolnik, Radar Handbook, Kap. 1
+ * - MIT Lincoln Laboratory, Introduction to Radar Systems (R. M. O'Donnell, 2002), Vorträge
+ *   „The Radar Equation“, „Clutter Rejection“ und „Pulse Compression“
+ * - NPTEL, CW and FM-CW Radars, Gl. (3.18): Schwebungsfrequenz
+ * - Skolnik, Introduction to Radar Systems, 3. Aufl. 2001. Gelesen ist nur das
+ *   Inhaltsverzeichnis: §2.10 PRF, §2.12 Systemverluste, §3.1 Doppler, §3.2 Canceler,
+ *   §3.3 gestaffelte PRF, §6.5 Pulskompression
  *
  * Alle Funktionen sind reine Funktionen ohne UI-Abhängigkeit (testbar).
  */
@@ -29,7 +32,7 @@ export interface RadarParameters {
   wavelengthM: number;
   /** Radarquerschnitt σ in m² */
   rcsM2: number;
-  /** Systemverluste L in dB (≥ 0, typ. 3–10 dB; Standard 0) */
+  /** Systemverluste L in dB (≥ 0; Standard 0) */
   systemLossDb?: number;
 }
 
@@ -46,7 +49,7 @@ function radarNumerator(p: RadarParameters): number {
 }
 
 /**
- * Maximale Radarreichweite (Skolnik Gl. 1.7):
+ * Maximale Radarreichweite (MIT Lincoln Laboratory, „The Radar Equation“, Folie 10):
  *   R_max = ⁴√( Pₜ·G²·λ²·σ / ((4π)³ · P_min · L) )
  *
  * @param params - Radarparameter
@@ -151,7 +154,7 @@ export function calculateRoundTripTime(rangeM: number, c: number = speedOfLight.
  *
  * Gilt für FMCW-Radare und für Pulskompression gleichermaßen: Nicht die
  * Sendedauer, sondern die belegte Bandbreite bestimmt die Auflösung.
- * (Skolnik, Introduction to Radar Systems, 3. Aufl., §6.5 „Pulse compression")
+ * (MIT Lincoln Laboratory, „Pulse Compression“, Folie 26; Skolnik, 3. Aufl., §6.5)
  *
  * @param bandwidthHz - Signalbandbreite B in Hz
  * @returns Auflösung in m (0 bei ungültigen Eingaben)
@@ -168,7 +171,7 @@ export function calculateBandwidthRangeResolution(
  * Beat-Frequenz eines FMCW-Radars mit linearer Frequenzrampe:
  *   f_b = 2·R·B / (c·T)   (Rampensteilheit S = B/T, f_b = S·τ, τ = 2R/c)
  *
- * (Skolnik, Introduction to Radar Systems, 3. Aufl., §3.3 „FM-CW radar")
+ * (NPTEL, CW and FM-CW Radars, Gl. (3.18) mit f′ = B/T)
  *
  * @param rangeM - Zielentfernung in m
  * @param bandwidthHz - Hub der Rampe B in Hz
@@ -191,7 +194,7 @@ export function calculateBeatFrequency(
  *
  * Bei diesen Radialgeschwindigkeiten dreht sich die Phase von Impuls zu
  * Impuls um ein Vielfaches von 2π; der MTI-Filter hält das Ziel für stehend.
- * (Skolnik, Introduction to Radar Systems, 3. Aufl., §3.2 „Delay-line canceler")
+ * (MIT Lincoln Laboratory, „Clutter Rejection“, Folie 14; Skolnik, 3. Aufl., §3.2)
  *
  * @param order - Ordnung n (1, 2, 3 …)
  * @param wavelengthM - Wellenlänge λ in m
@@ -208,7 +211,8 @@ export function calculateBlindSpeed(order: number, wavelengthM: number, prfHz: n
  *
  * Ein Impuls der Dauer τ mit dem Frequenzhub B wird im Empfänger auf etwa
  * 1/B verkürzt; das Signal-Rausch-Verhältnis steigt um denselben Faktor.
- * (Skolnik, Introduction to Radar Systems, 3. Aufl., §6.5)
+ * (C. Allen, Radar Pulse Compression, University of Kansas 2006, Folie 19;
+ * Skolnik, 3. Aufl., §6.5)
  *
  * @param bandwidthHz - Chirp-Bandbreite B in Hz
  * @param pulseWidthS - Sendeimpulsdauer τ in s
@@ -227,7 +231,7 @@ export const MAX_BLIND_SPEED_ORDER = 200;
  * („staggered PRF"): Gesucht ist das kleinste n mit n·PRF₁ = m·PRF₂ (m ganz).
  * Erst dort liegt wieder eine echte Lücke im Geschwindigkeitsbereich —
  * die Staffelung schiebt die erste Blindgeschwindigkeit also weit nach oben.
- * (Skolnik, Introduction to Radar Systems, 3. Aufl., §3.3 „Staggered PRF")
+ * (MIT Lincoln Laboratory, „Clutter Rejection“, Folie 18; Skolnik, 3. Aufl., §3.3)
  *
  * @param prf1Hz - erste Pulswiederholfrequenz in Hz
  * @param prf2Hz - zweite Pulswiederholfrequenz in Hz

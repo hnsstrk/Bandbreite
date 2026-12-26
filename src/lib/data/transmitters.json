@@ -209,7 +209,7 @@
       "nameDE": "Allouis (Langwelle 162 kHz)",
       "type": "time_signal",
       "frequencyHz": 162000,
-      "powerWatts": 800000,
+      "powerWatts": 675000,
       "powerType": "tx",
       "location": {
         "name": "Allouis",
@@ -222,7 +222,7 @@
       "descriptionDE": "Langwellensender, der jahrzehntelang ein französisches Hörfunkprogramm ausstrahlte. Seit 2017 überträgt er nur noch den auf den Träger phasenmodulierten nationalen Zeitcode, der unter anderem für die Steuerung von Netzleittechnik genutzt wird.",
       "operator": "TDF / LNE-SYRTE",
       "lastVerified": "2026-12",
-      "pruefung": "Die Quellen widersprechen sich: Die ITU-Liste vom 6. März 2026 nennt 2000 kW, ein Fachvortrag rund 800 kW. Eine Angabe des Betreibers lag nicht vor."
+      "quelle": "Telesatellite, 3. April 2026, nach der französischen Frequenzbehörde ANFR: 675 kW seit 31. März 2026, zuvor 800 kW; ITU-R TF.768, Tabelle 2: 1000 bis 2000 kW (Stand 1991)"
     },
     {
       "id": "rbu",

@@ -818,12 +818,11 @@ export const GLOSSARY: GlossaryEntry[] = [
     term: 'RCS (Radarquerschnitt)',
     short:
       'Fläche, die ein Ziel dem Radar scheinbar entgegenstellt. Sie hängt von Form, Material, Frequenz und Blickwinkel ab, nicht nur von der Größe.',
-    long: 'Die Spanne ist enorm: ein Vogel liegt bei etwa 0,01 m², ein Mensch bei 1 m², ein Verkehrsflugzeug bei 40 bis 100 m². Stealth-Konstruktionen lenken die Energie weg vom Sender und erreichen Werte um 0,001 bis 0,01 m².',
+    long: 'Die Spanne ist enorm: ein Vogel liegt bei etwa 0,01 m², ein Mensch bei 1 m², ein Verkehrsflugzeug bei 40 bis 100 m². Stealth-Konstruktionen lenken die Energie weg vom Sender. Belegte Zahlen dafür sind nicht veröffentlicht.',
     unit: 'm²',
     related: ['/rechner/radar/', '/wissen/radar/', '#radar'],
     category: 'radar',
-    source:
-      'MIT Lincoln Laboratory, Introduction to Radar Systems; Stealth-Werte: Annahme nach öffentlichen Schätzungen'
+    source: 'MIT Lincoln Laboratory, Introduction to Radar Systems'
   },
   {
     id: 'prf',

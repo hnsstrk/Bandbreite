@@ -212,7 +212,7 @@ export const SECTIONS: ArticleSection[] = [
           [
             'MIT Lincoln Laboratory: Introduction to Radar Systems',
             'Radarquerschnitte',
-            'Vergleichswerte vom Insekt bis zum Schiff; Stealth-Jet, Drohne und kleines Schiff sind Annahmen'
+            'Vergleichswerte vom Insekt bis zum Schiff; der Stealth-Jet ist eine Annahme'
           ],
           [
             'N. K. Nikolova: Antenna Engineering (McMaster University)',

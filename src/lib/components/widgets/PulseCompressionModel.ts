@@ -15,9 +15,9 @@
  * B·t/τ übrig. Der Test rechnet das Integral numerisch nach. Die Breite 1/B gilt
  * bei −4 dB; von Nullstelle zu Nullstelle sind es 2/B.
  *
- * Quelle der Kennwerte: Skolnik, Introduction to Radar Systems, 3. Aufl., §6.5
- * „Pulse compression" — Kompressionsgewinn B·τ, erster Nebenzipfel eines
- * ungewichteten Chirps −13,2 dB (genauer −13,26 dB).
+ * Quellen der Kennwerte: C. Allen, Radar Pulse Compression, University of Kansas
+ * 2006, Folie 19 (Kompressionsgewinn B·τ); A. W. Doerry, SAND2017-4042, S. 33
+ * (erster Nebenzipfel der si-Funktion −13,26 dB); Skolnik, 3. Aufl., §6.5.
  */
 import {
   calculateBandwidthRangeResolution,
@@ -33,8 +33,8 @@ export const PULSE_COMPRESSION_LIMITS = {
 } as const;
 
 /**
- * Erster Nebenzipfel des ungewichteten Chirps in dB. Skolnik (§6.5) nennt
- * −13,2 dB; der genaue Wert des Maximums der si-Funktion ist −13,26 dB.
+ * Erster Nebenzipfel des ungewichteten Chirps in dB: Maximum der si-Funktion
+ * (Doerry, SAND2017-4042, S. 33). Gilt für ein großes Zeit-Bandbreite-Produkt.
  */
 export const FIRST_SIDELOBE_DB = -13.26;
 

@@ -273,7 +273,7 @@ export const radarVerfahrenArticle: KnowledgeArticle = {
     ...RADAR_SIGNAL_SECTIONS
   ],
   sources: [
-    'M. I. Skolnik, <em>Introduction to Radar Systems</em>, 3. Aufl., McGraw-Hill 2001 – MTI und Blindgeschwindigkeiten (Kap. 3), FM-CW (§3.3), Pulskompression (§6.5), CFAR (Kap. 5), Phased Array (Kap. 9), SAR (Kap. 14).',
+    'M. I. Skolnik, <em>Introduction to Radar Systems</em>, 3. Aufl., McGraw-Hill 2001 – MTI und Blindgeschwindigkeiten (Kap. 3), CFAR (§5.7), Pulskompression (§6.5), Phased Array (§9.5).',
     'ETSI EN 301 091-1 V2.1.1 (2017-01), Kap. 1 – Kfz-Radar von 76 bis 77 GHz.',
     'ETSI EN 302 264 V2.1.1 (2017-05), Kap. 1 – Kfz-Radar kurzer Reichweite von 77 bis 81 GHz.'
   ]

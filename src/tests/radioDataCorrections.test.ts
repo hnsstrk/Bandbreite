@@ -435,7 +435,8 @@ describe('transmitters — Korrekturen und Ergänzungen', () => {
     ['galileo-e1', 560, 'eirp'],
     ['galileo-e5a', 470, 'eirp'],
     ['glonass-l1-k0', 400, 'eirp'],
-    ['dwd-radar-c', 500e3, 'tx']
+    ['dwd-radar-c', 500e3, 'tx'],
+    ['allouis-162', 675e3, 'tx']
   ])('führt %s mit belegter Leistung und Leistungsart', (id, watts, type) => {
     const t = transmitter(id);
     expect(t.powerWatts).toBe(watts);
@@ -534,12 +535,28 @@ describe('applications — Messort und Bezug der Leistung', () => {
     expect(applicationPowerWatt({ value: 43, unit: 'dBm' })).toBeCloseTo(19.95, 2);
   });
 
-  // ITU-R BS.561-2: EMRP ist die Bezugsgröße auf Lang- und Mittelwelle
-  it('verwendet für Lang- und Mittelwelle EMRP', () => {
-    for (const id of ['lw-broadcast', 'mw-broadcast']) {
-      expect(app(id).power!.typical!.reference).toBe('EMRP');
-      expect(app(id).power!.max!.reference).toBe('EMRP');
+  // ITU-R TF.768, HFCC B26: Belegt sind Trägerleistungen, keine EMRP oder ERP
+  it('führt Lang-, Mittel- und Kurzwelle mit der Trägerleistung am Sender', () => {
+    for (const id of ['lw-broadcast', 'mw-broadcast', 'sw-broadcast']) {
+      expect(app(id).power!.typical!.stage, id).toBe('transmitter');
+      expect(app(id).power!.max!.stage, id).toBe('transmitter');
     }
+  });
+
+  // Belegprüfung vom 26. Dezember 2026, Fundstellen im Feld `quelle`
+  it.each([
+    ['fm-broadcast', 'typical', { value: 6, unit: 'kW', reference: 'ERP' }],
+    ['dvb-t-uhf', 'max', { value: 200, unit: 'kW', reference: 'ERP' }],
+    ['gps-l5', 'typical', { value: 85, unit: 'W', stage: 'transmitter' }],
+    ['gps-l2', 'typical', { value: 76, unit: 'W', stage: 'transmitter' }],
+    ['radar-police-ka', 'max', { value: 50, unit: 'mW', stage: 'transmitter' }],
+    ['radar-automotive-77', 'typical', { value: 10, unit: 'mW', stage: 'transmitter' }],
+    ['mil-radar-l', 'typical', { value: 100, unit: 'kW', measure: 'peak' }],
+    ['nav-ndb', 'max', { value: 2, unit: 'kW', stage: 'transmitter' }],
+    ['ism-24g', 'typical', { value: 16, unit: 'dBm', reference: 'EIRP' }]
+  ] as const)('hält den belegten Wert von %s (%s) fest', (id, key, expected) => {
+    expect(app(id).power![key]).toMatchObject(expected);
+    expect(app(id).quelle).toBeTruthy();
   });
 
   // ETSI TS 145 005, 136 101, 138 101-1: Leistungsklassen gelten am Antennenanschluss
@@ -613,7 +630,7 @@ describe('applications — Messort und Bezug der Leistung', () => {
 
   it('begründet jeden offenen Wert', () => {
     const open = ALL_APPLICATIONS.filter((a) => a.pruefung !== undefined);
-    expect(open.length).toBeGreaterThan(0);
+    expect(open.map((a) => a.id)).toEqual(['ham-4m']);
     for (const a of open) expect(a.pruefung!.length, a.id).toBeGreaterThan(20);
   });
 });

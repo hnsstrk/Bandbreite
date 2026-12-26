@@ -13,8 +13,8 @@
   let { view, frequencyHz }: Props = $props();
 
   const ROWS: { key: RowKey; label: string }[] = [
-    { key: 'itu', label: 'ITU' },
     { key: 'ieee', label: 'IEEE' },
+    { key: 'itu', label: 'ITU' },
     { key: 'nato', label: 'NATO' },
     { key: 'service', label: 'Dienste' }
   ];

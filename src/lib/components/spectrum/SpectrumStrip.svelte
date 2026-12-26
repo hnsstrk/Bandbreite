@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
    * Das ganze Spektrum als Streifen, im `Plot` zu zeichnen: Wellenlängen, Strahlungsarten
-   * mit den Mikrowellen als Klammer, ITU-Bänder und Frequenzen. Auf Startseite, Spektrum
+   * mit den Mikrowellen als Klammer, IEEE-Bänder und Frequenzen. Auf Startseite, Spektrum
    * und Frequenzrechner derselbe.
    */
   import {
@@ -16,7 +16,7 @@
   import { visibleLightGradientStops } from '$lib/components/spectrumBands';
   import { VISIBLE_LIGHT } from '$lib/data/spectrum';
   import { SPEED_OF_LIGHT_EXACT } from '$lib/utils/constants';
-  import { ITU_ROW, LIGHT_ID, MICROWAVES, OVERLAP_ID, REGIONS } from './spectrumData';
+  import { IEEE_ROW, LIGHT_ID, MICROWAVES, OVERLAP_ID, REGIONS, bandHeading } from './spectrumData';
   import { ROW_GAP, placeRegionNames, type StripLayout } from './stripLayout';
 
   interface Props {
@@ -41,6 +41,9 @@
   const plot = getPlotContext();
   const compact = $derived(plot.frame.compact);
   const middle = $derived(layout.top + layout.regionHeight / 2 + 5);
+  /** Die Einteilung nach IEEE Std 521 reicht nur von 3 MHz bis 300 GHz. */
+  const NO_BAND = ['unter 3 MHz keine IEEE-Bänder', 'erst ab 3 MHz'];
+  const firstBand = $derived(scale(IEEE_ROW[0].from));
   const isActive = (band: Band) => active !== undefined && active >= band.from && active < band.to;
   const centerOf = (band: Band) => scale(Math.sqrt(band.from * band.to));
 
@@ -72,18 +75,32 @@
     return { x0, x1, current, textX: compact ? undefined : nameStart(MICROWAVES.name, x0 + 2, x1, current) };
   });
 
-  /** Eng fehlt die ITU-Reihe; der Name des Bands steht dann neben der Marke, rechts oder links. */
-  function ituBesideMarker(place: (names: { name: string; at: number }[]) => unknown[]) {
-    const band = ITU_ROW.find(isActive);
-    if (!band || active === undefined) return [];
-    const shift = LINE_GAP + 2 + measureText(band.name) / 2;
-    const sides = [scale(active) + shift, scale(active) - shift].map((at) => ({ name: band.name, at }));
+  const activeBand = $derived(IEEE_ROW.find(isActive));
+  const noBand = $derived.by(() => {
+    const lines = active === undefined ? cuts : [...cuts, scale(active)];
+    for (const text of NO_BAND) {
+      const need = measureText(text) + 2 * PADDING;
+      const span = freeSpans(plot.frame.left, firstBand, lines, LINE_GAP).findLast(([a, b]) => b - a >= need);
+      if (span) return { text, x: span[1] - PADDING };
+    }
+    return undefined;
+  });
+
+  /** Eng fehlt die IEEE-Reihe; der Name des Bands steht dann neben der Marke, rechts oder links. */
+  function bandBesideMarker(place: (names: { name: string; at: number }[]) => unknown[]) {
+    if (!activeBand || active === undefined) return [];
+    const name = bandHeading(activeBand);
+    const shift = LINE_GAP + 2 + measureText(name) / 2;
+    const sides = [scale(active) + shift, scale(active) - shift].map((at) => ({ name, at }));
     return sides.filter((side) => place([side]).length > 0).slice(0, 1);
   }
 
   /** Namen unter dem Streifen: eng die wichtigsten, sonst nur Licht und Überlappung. */
   const below = $derived.by(() => {
-    const bounds = [compact ? plot.frame.left : scale(ITU_ROW[ITU_ROW.length - 1].to) + 10, plot.frame.width] as const;
+    const bounds = [
+      compact ? plot.frame.left : scale(IEEE_ROW[IEEE_ROW.length - 1].to) + 10,
+      plot.frame.width
+    ] as const;
     const lines = active === undefined ? cuts : [...cuts, scale(active)];
     const place = (names: { name: string; at: number }[]) =>
       placeRegionNames(names, (text) => measureText(text), bounds, lines);
@@ -94,7 +111,7 @@
         .reverse()
         .map(({ region }) => ({ name: region.name, at: centerOf(region) }));
       return place([
-        ...ituBesideMarker(place),
+        ...bandBesideMarker(place),
         { name: MICROWAVES.name, at: centerOf(MICROWAVES) },
         { name: 'Licht', at: entry(LIGHT_ID) },
         ...missing
@@ -158,29 +175,31 @@
 
 {#if !compact}
   <BandRow
-    bands={ITU_ROW.map(({ id, name, from, to }) => ({ id, name, from, to }))}
+    bands={IEEE_ROW.map(({ id, name, from, to }) => ({ id, name, from, to }))}
     {scale}
-    y={layout.ituY}
-    height={layout.ituHeight}
-    label="ITU-Band"
+    y={layout.bandY}
+    height={layout.bandHeight}
+    label="IEEE-Band"
     {active}
     overview
     {cuts}
   />
+  {#if noBand}<text x={noBand.x} y={layout.bandY + 16} class="none">{noBand.text}</text>{/if}
 {/if}
 {#each leaders as x (x)}
-  <line x1={x} x2={x} y1={layout.ituY - ROW_GAP} y2={layout.ituY + 5} class="leader" />
+  <line x1={x} x2={x} y1={layout.bandY - ROW_GAP} y2={layout.bandY + 5} class="leader" />
 {/each}
-{#each below as { name, x } (name)}<text {x} y={layout.ituY + (compact ? 12 : 18)}>{name}</text>{/each}
+{#each below as { name, x } (name)}<text {x} y={layout.bandY + (compact ? 12 : 18)}>{name}</text>{/each}
 
 <FrequencyAxis {scale} wavelength grid={false} at={{ top: layout.top, bottom: layout.axisY }} {cuts} />
 
 {#if active !== undefined}
   {@const x = scale(active)}
-  <!-- Die Marke läuft hinter der ITU-Reihe durch, damit das blaue Band seinen Namen behält. -->
-  {@const line = compact
-    ? `M${x} ${layout.top}V${layout.axisY}`
-    : `M${x} ${layout.top}V${layout.ituY - ROW_GAP}M${x} ${layout.ituY + layout.ituHeight}V${layout.axisY + 7}`}
+  <!-- Die Marke läuft hinter der IEEE-Reihe durch, damit das blaue Band seinen Namen behält. -->
+  {@const line =
+    compact || !activeBand
+      ? `M${x} ${layout.top}V${layout.axisY + (compact ? 0 : 7)}`
+      : `M${x} ${layout.top}V${layout.bandY - ROW_GAP}M${x} ${layout.bandY + layout.bandHeight}V${layout.axisY + 7}`}
   <path d={line} class="edge" />
   <path d={line} class="marker" />
   <path d="M{x - 5} {layout.top - 6}h10l-5 7z" class="tip" />
@@ -195,6 +214,11 @@
 
   .head.compact {
     font-size: 12px;
+  }
+
+  .none {
+    text-anchor: end;
+    fill: var(--color-ink-muted);
   }
 
   .region {

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Das ganze Spektrum als Streifen: Strahlungsarten, ITU-Bänder, Frequenz und
+   * Das ganze Spektrum als Streifen: Strahlungsarten, IEEE-Bänder, Frequenz und
    * Wellenlänge, dazu bekannte Funkanwendungen. Ein Klick öffnet die Stelle im Spektrum.
    */
   import { scaleLog } from 'd3-scale';
@@ -18,7 +18,17 @@
   import { valueAt } from '$lib/components/plot/pointerValue';
   import SpectrumStrip from '$lib/components/spectrum/SpectrumStrip.svelte';
   import { stripLayout } from '$lib/components/spectrum/stripLayout';
-  import { EXAMPLES, ITU_ROW, MICROWAVES, REGIONS, STRIP_DOMAIN, placeExamples, spectrumHref } from './portalSpectrum';
+  import {
+    EXAMPLES,
+    IEEE_ROW,
+    ITU_ROW,
+    MICROWAVES,
+    REGIONS,
+    STRIP_DOMAIN,
+    bandHeading,
+    placeExamples,
+    spectrumHref
+  } from './portalSpectrum';
 
   const EXAMPLE_ROW = 20;
 
@@ -47,7 +57,8 @@
     const hz = hovered;
     const within = (band: { from: number; to: number }) => hz >= band.from && hz < band.to;
     const kind = within(MICROWAVES) ? MICROWAVES : REGIONS.find(within);
-    return [shortFrequency(hz), shortLength(frequencyToWavelength(hz)), kind?.name, ITU_ROW.find(within)?.name]
+    const band = IEEE_ROW.find(within) ?? ITU_ROW.find(within);
+    return [shortFrequency(hz), shortLength(frequencyToWavelength(hz)), kind?.name, band && bandHeading(band)]
       .filter(Boolean)
       .join(' · ');
   });
@@ -74,7 +85,7 @@
     bind:width
     onhover={handleHover}
     role="group"
-    aria-label="Elektromagnetisches Spektrum von 3 Hz bis 30 ZHz mit Strahlungsarten, ITU-Bändern und Beispielen"
+    aria-label="Elektromagnetisches Spektrum von 3 Hz bis 30 ZHz mit Strahlungsarten, IEEE-Bändern und Beispielen"
   >
     <SpectrumStrip {scale} layout={strip} />
 

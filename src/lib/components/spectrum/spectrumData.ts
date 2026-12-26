@@ -295,7 +295,7 @@ export function bandList(hz: number): SpectrumBand[] {
   const { radiation, itu, ieee, nato, services } = bandsAt(hz);
   const radio = RADIATION.find((band) => band.id === RADIO_ID);
   const outer = radiation?.id === MICROWAVE_ID ? radio : undefined;
-  return [itu, ieee, nato, radiation, outer, ...services]
+  return [ieee, itu, nato, radiation, outer, ...services]
     .filter((band) => band !== undefined)
     .map(wholeBand);
 }

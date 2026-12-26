@@ -2,7 +2,7 @@
   /** Ablesung über dem Spektrum: die eingestellte Frequenz und alles, was an ihr liegt. */
   import { shortFrequency, shortLength } from '$lib/components/plot';
   import { frequencyToWavelength } from '$lib/utils/calculations';
-  import { MICROWAVES, PROPAGATION, bandsAt, photonEnergyText } from './spectrumData';
+  import { MICROWAVES, PROPAGATION, bandsAt, photonEnergyText, rangeText } from './spectrumData';
 
   interface Props {
     frequencyHz: number;
@@ -29,8 +29,13 @@
     }
     return [
       ...start,
-      { label: 'ITU', value: itu.title },
-      { label: 'IEEE', value: ieee?.name ?? '–', kind: 'minor' },
+      // IEEE zählt zuerst; unter 3 MHz gibt es dort kein Band, dann steht schmal die ITU.
+      {
+        label: 'IEEE',
+        value: ieee ? `${ieee.name} · ${rangeText(ieee.from, ieee.to)}` : '–',
+        kind: ieee ? undefined : 'minor'
+      },
+      { label: 'ITU', value: itu.title, kind: ieee ? 'minor' : undefined },
       { label: 'NATO', value: nato?.name ?? '–', kind: 'minor' },
       { label: 'Ausbreitung', value: PROPAGATION[itu.propagation].name, kind: 'minor' },
       { label: 'Dienste', value: services.map((service) => service.name).join(', ') || '–', kind: 'minor' }

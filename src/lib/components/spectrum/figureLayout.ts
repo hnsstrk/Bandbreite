@@ -27,8 +27,8 @@ export interface FigureRow {
 }
 
 const HEIGHTS = {
-  wide: { radiation: 40, itu: 40, ieee: 32, nato: 32, gap: 6 },
-  compact: { radiation: 34, itu: 34, ieee: 28, nato: 28, gap: 4 }
+  wide: { radiation: 40, ieee: 40, itu: 32, nato: 32, gap: 6 },
+  compact: { radiation: 34, ieee: 34, itu: 28, nato: 28, gap: 4 }
 };
 /** Linie und Wort der Ausbreitungsart unter der ITU-Reihe */
 export const PROPAGATION_HEIGHT = 22;
@@ -67,12 +67,12 @@ export function figureRows(
 
   // Unter 300 GHz ist alles Radiowelle; das sagt schon die Übersicht.
   if (shown[1] > MICROWAVES.to * 1.01) add('radiation', RADIATION);
+  if (enabled.ieee) add('ieee', IEEE_ROW);
   if (enabled.itu && visible(ITU_ROW)) {
     add('itu', ITU_ROW);
     propagationY = y - size.gap + 3;
     y = propagationY + PROPAGATION_HEIGHT + size.gap;
   }
-  if (enabled.ieee) add('ieee', IEEE_ROW);
   if (enabled.nato) add('nato', NATO_ROW);
   const servicesY = y + 2;
   const end = servicesHeight > 0 ? servicesY + servicesHeight : y;

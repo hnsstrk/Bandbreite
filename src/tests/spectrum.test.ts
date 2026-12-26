@@ -73,8 +73,8 @@ describe('Nachschlagen', () => {
 
   it('listet alle Einteilungen und Dienste einer Frequenz', () => {
     expect(bandList(100e6).map(({ system }) => system)).toEqual([
-      'itu',
       'ieee',
+      'itu',
       'nato',
       'radiation',
       'service'
@@ -202,7 +202,7 @@ describe('Anordnung im Diagramm', () => {
     figureRows(0, shown, rows, false, 0).rows.map(({ system }) => system);
 
   it('zeigt nur Reihen mit Bändern im Ausschnitt', () => {
-    expect(systems([3e6, 300e9])).toEqual(['itu', 'ieee', 'nato']);
+    expect(systems([3e6, 300e9])).toEqual(['ieee', 'itu', 'nato']);
     expect(systems([3e12, 3e15])).toEqual(['radiation']);
     expect(systems([3e6, 300e9], { ...all, ieee: false })).toEqual(['itu', 'nato']);
   });
@@ -212,8 +212,8 @@ describe('Anordnung im Diagramm', () => {
     for (let i = 1; i < rows.length; i++) {
       expect(rows[i].y).toBeGreaterThan(rows[i - 1].y + rows[i - 1].height);
     }
-    expect(propagationY).toBeGreaterThan(rows[1].y + rows[1].height);
-    expect(propagationY).toBeLessThan(rows[2].y);
+    expect(propagationY).toBeGreaterThan(rows[2].y + rows[2].height);
+    expect(propagationY).toBeLessThan(rows[3].y);
     expect(bottom).toBeGreaterThan(rows[rows.length - 1].y + 60);
   });
 
@@ -224,8 +224,11 @@ describe('Anordnung im Diagramm', () => {
     const at = (px: number, py: number) =>
       hitAt({ x: px, y: py }, scale.invert(px), figure, lanes, SERVICES, (name) => name.length * 6);
 
-    const itu = figure.rows[0];
-    expect(at(scale(100e6), itu.y + 5)).toMatchObject({ service: false, band: { name: 'VHF' } });
+    const [ieee] = figure.rows;
+    expect(at(scale(100e6), ieee.y + 5)).toMatchObject({
+      service: false,
+      band: { system: 'ieee', name: 'VHF' }
+    });
 
     const bar = lanes.bars.find(({ labelX, x1 }) => labelX !== undefined && labelX > x1)!;
     const y =

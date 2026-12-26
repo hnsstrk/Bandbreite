@@ -4,9 +4,9 @@ export interface StripLayout {
   /** Lage der Wellenlängenachse, zugleich Oberkante der Strahlungsarten */
   top: number;
   regionHeight: number;
-  /** Oberkante der ITU-Reihe; eng: Namen der Strahlungsarten */
-  ituY: number;
-  ituHeight: number;
+  /** Oberkante der IEEE-Reihe; eng: Namen der Strahlungsarten */
+  bandY: number;
+  bandHeight: number;
   /** Lage der Frequenzachse */
   axisY: number;
   /** Unterkante der Achsenwerte */
@@ -21,10 +21,10 @@ const AXIS_SPACE = 27;
 
 export function stripLayout(compact: boolean, top = STRIP_HEAD): StripLayout {
   const regionHeight = compact ? 40 : 46;
-  const ituHeight = compact ? 17 : 22;
-  const ituY = top + regionHeight + ROW_GAP;
-  const axisY = ituY + ituHeight + ROW_GAP;
-  return { top, regionHeight, ituY, ituHeight, axisY, bottom: axisY + AXIS_SPACE };
+  const bandHeight = compact ? 17 : 22;
+  const bandY = top + regionHeight + ROW_GAP;
+  const axisY = bandY + bandHeight + ROW_GAP;
+  return { top, regionHeight, bandY, bandHeight, axisY, bottom: axisY + AXIS_SPACE };
 }
 
 const NEIGHBOUR_GAP = 10;

@@ -1,7 +1,9 @@
 /** Daten und Anordnung des Spektrumstreifens auf der Startseite. */
 export {
   FULL_DOMAIN as STRIP_DOMAIN,
+  IEEE_ROW,
   ITU_ROW,
+  bandHeading,
   MICROWAVES,
   REGIONS
 } from '$lib/components/spectrum/spectrumData';

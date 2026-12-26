@@ -6,7 +6,6 @@
    */
   import {
     Axis,
-    BandRow,
     FrequencyAxis,
     INITIAL_WIDTH,
     Label,
@@ -17,7 +16,7 @@
     shortPower
   } from '$lib/components/plot';
   import { labelWidth } from '$lib/components/plot/labels';
-  import { ITU_ROW } from '$lib/components/spectrum/spectrumData';
+  import IeeeRow from '$lib/components/spectrum/IeeeRow.svelte';
   import { wattToDbm } from '$lib/utils/conversions';
   import { ApplicationScene, BAND_HEIGHT, HEAD, RING } from './applicationScene.svelte';
   import { BAR_HEIGHT, HALO } from './applicationLayout';
@@ -96,7 +95,7 @@
     class={pointed ? 'has-target' : ''}
   >
     <FrequencyAxis scale={scene.x} wavelength />
-    <BandRow bands={ITU_ROW} scale={scene.x} y={HEAD} height={BAND_HEIGHT} label="ITU" />
+    <IeeeRow scale={scene.x} y={HEAD} height={BAND_HEIGHT} label="IEEE" />
     <Axis scale={scene.y} side="left" format={shortPower} values={scene.powerMarks} />
     {#if !scene.base.compact}
       <Axis

@@ -5,7 +5,6 @@
    * und Frequenzrechner derselbe.
    */
   import {
-    BandRow,
     FrequencyAxis,
     freeSpans,
     getPlotContext,
@@ -16,6 +15,7 @@
   import { visibleLightGradientStops } from '$lib/components/spectrumBands';
   import { VISIBLE_LIGHT } from '$lib/data/spectrum';
   import { SPEED_OF_LIGHT_EXACT } from '$lib/utils/constants';
+  import IeeeRow from './IeeeRow.svelte';
   import { IEEE_ROW, LIGHT_ID, MICROWAVES, OVERLAP_ID, REGIONS, bandHeading } from './spectrumData';
   import { ROW_GAP, placeRegionNames, type StripLayout } from './stripLayout';
 
@@ -41,9 +41,6 @@
   const plot = getPlotContext();
   const compact = $derived(plot.frame.compact);
   const middle = $derived(layout.top + layout.regionHeight / 2 + 5);
-  /** Die Einteilung nach IEEE Std 521 reicht nur von 3 MHz bis 300 GHz. */
-  const NO_BAND = ['unter 3 MHz keine IEEE-Bänder', 'erst ab 3 MHz'];
-  const firstBand = $derived(scale(IEEE_ROW[0].from));
   const isActive = (band: Band) => active !== undefined && active >= band.from && active < band.to;
   const centerOf = (band: Band) => scale(Math.sqrt(band.from * band.to));
 
@@ -76,15 +73,6 @@
   });
 
   const activeBand = $derived(IEEE_ROW.find(isActive));
-  const noBand = $derived.by(() => {
-    const lines = active === undefined ? cuts : [...cuts, scale(active)];
-    for (const text of NO_BAND) {
-      const need = measureText(text) + 2 * PADDING;
-      const span = freeSpans(plot.frame.left, firstBand, lines, LINE_GAP).findLast(([a, b]) => b - a >= need);
-      if (span) return { text, x: span[1] - PADDING };
-    }
-    return undefined;
-  });
 
   /** Eng fehlt die IEEE-Reihe; der Name des Bands steht dann neben der Marke, rechts oder links. */
   function bandBesideMarker(place: (names: { name: string; at: number }[]) => unknown[]) {
@@ -174,17 +162,7 @@
 </g>
 
 {#if !compact}
-  <BandRow
-    bands={IEEE_ROW.map(({ id, name, from, to }) => ({ id, name, from, to }))}
-    {scale}
-    y={layout.bandY}
-    height={layout.bandHeight}
-    label="IEEE-Band"
-    {active}
-    overview
-    {cuts}
-  />
-  {#if noBand}<text x={noBand.x} y={layout.bandY + 16} class="none">{noBand.text}</text>{/if}
+  <IeeeRow {scale} y={layout.bandY} height={layout.bandHeight} label="IEEE-Band" {active} overview {cuts} />
 {/if}
 {#each leaders as x (x)}
   <line x1={x} x2={x} y1={layout.bandY - ROW_GAP} y2={layout.bandY + 5} class="leader" />
@@ -214,11 +192,6 @@
 
   .head.compact {
     font-size: 12px;
-  }
-
-  .none {
-    text-anchor: end;
-    fill: var(--color-ink-muted);
   }
 
   .region {

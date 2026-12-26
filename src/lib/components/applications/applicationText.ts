@@ -60,7 +60,7 @@ export function factsOf(entry: Entry): [term: string, text: string][] {
   const { app, from, to } = entry;
   const { itu, ieee } = bandNames(entry);
   const lengths = [to, from].map((hz) => shortLength(frequencyToWavelength(hz)));
-  const bands = [itu.length && `ITU ${itu.join(', ')}`, ieee.length && `IEEE ${ieee.join(', ')}`];
+  const bands = [ieee.length && `IEEE ${ieee.join(', ')}`, itu.length && `ITU ${itu.join(', ')}`];
   const facts: [string, string | undefined][] = [
     [
       'Frequenz',

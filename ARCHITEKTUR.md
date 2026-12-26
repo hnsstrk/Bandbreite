@@ -176,6 +176,7 @@ Die Bausteine der Kernseite, mitgeschützt mit `[C-SPECTRUM]`.
 - **`[C-SPECCTRL]`** — `spectrum/SpectrumControls.svelte` — Reihen ein- und ausblenden, Ausschnitt wählen, zoomen.
 - **`[C-SPECREAD]`** — `spectrum/SpectrumReadout.svelte` — Ablesung über dem Diagramm: Frequenz, Wellenlänge, Band.
 - **`[C-SPECSTRIP]`** — `spectrum/SpectrumStrip.svelte` · `stripLayout.ts` — Übersichtsstreifen des ganzen Spektrums. Derselbe Streifen steht auf Startseite, Spektrum und Frequenzrechner.
+- **`[C-IEEEROW]`** — `spectrum/IeeeRow.svelte` — Reihe der IEEE-Bänder mit Hinweis unter 3 MHz. Verwendet im Übersichtsstreifen und im Diagramm der Funkanwendungen.
 - **`[C-SPECPLACE]`** — `spectrum/SpectrumPlace.svelte` — Lage einer Frequenz auf dem Streifen, ohne Bedienung. Props: `frequencyHz`
 - **`[C-SPECPROP]`** — `spectrum/PropagationRow.svelte` — Reihe der Ausbreitungsarten.
 - **`[C-BANDFACTS]`** — `spectrum/BandFacts.svelte` — Kennwerte des gewählten Bandes. Props: `frequencyHz`, `band`
